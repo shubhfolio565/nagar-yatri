@@ -21,6 +21,8 @@ The November 22 OpenFreeMap snapshot exposes 16 vector source layers and the spr
 
 Compare matched viewport crops using geometry/coverage, label hierarchy, contrast, route/search relevance and viewport usability. Score each observed dimension 0–2 and report the denominator with every percentage. Recheck at multiple zooms and on mobile before generalizing. Style validation and both 36-stop 500-D direction/shape checks passed before publication.
 
+Version 4 (3152cf4) was published and browser-tested on 5 December. Desktop WebGL and mobile Canvas both loaded route 500-D, switched direction, showed its Demo marker and returned both 215-B directions for Anjanapura RTO Office. A same-centre Google z21 observation showed a residential street spanning roughly 50 CSS pixels. The follow-up scales local roads from neighbourhood lines to approximately 46 pixels at that scale, with distinct service-road and arterial widths. A Delhi tile also contained a Devanagari-only name:en tag with a Latin proper-name counterpart. The follow-up handles this observed case.
+
 ## Keeping this handoff current
 
 Share the GitHub `main` link so future contributors see the latest revision. Each editor owns the update for their work, including research and tests that produce no deployment. Refresh the table above when status changes and retain dated decisions and source evidence below. Repository-wide editor instructions live in [AGENTS.md](AGENTS.md).
