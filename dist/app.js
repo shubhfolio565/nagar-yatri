@@ -5,6 +5,24 @@ const buckets=new Map();
 function say(text){$('notice').textContent=text}
 function button(parent,text,action){const b=document.createElement('button');b.textContent=text;b.onclick=action;parent.append(b)}
 function showStop(id){const [name,x,y]=stops[id];if(!map)return;popup?.remove();popup=new maplibregl.Popup().setLngLat([x,y]).setText(name).addTo(map);map.easeTo({center:[x,y],zoom:15})}
+function addNetworkStops() {
+ if (!ready || !Object.keys(stops).length || map.getSource('network-stops')) return;
+ const features = Object.entries(stops).map(([id, [name, lon, lat]]) => ({
+  type: 'Feature', geometry: {type: 'Point', coordinates: [lon, lat]}, properties: {id, name}
+ }));
+ map.addSource('network-stops', {type: 'geojson', data: {type: 'FeatureCollection', features}});
+ map.addLayer({
+  id: 'nearby-stops', type: 'symbol', source: 'network-stops', minzoom: 14,
+  layout: {
+   'icon-image': 'bus', 'icon-size': 0.72,
+   'text-field': ['step', ['zoom'], '', 16, ['get', 'name']],
+   'text-font': ['Noto Sans Regular'], 'text-size': 11,
+   'text-anchor': 'left', 'text-offset': [0.9, 0], 'text-optional': true
+  },
+  paint: {'text-color': '#476674', 'text-halo-color': '#ffffff', 'text-halo-width': 1.3}
+ }, 'route-line');
+ map.on('click', 'nearby-stops', event => showStop(event.features[0].properties.id));
+}
 function draw(){
  if(!ready||current<0)return;
  const ids=routes[current][2];
@@ -46,6 +64,6 @@ try{
  map.on('load',()=>{for(const id of ['path','stations'])map.addSource(id,{type:'geojson',data:{type:'FeatureCollection',features:[]}});
  map.addLayer({id:'route-line',type:'line',source:'path',paint:{'line-color':'#116c59','line-width':4}});
  map.addLayer({id:'stop-points',type:'circle',source:'stations',paint:{'circle-color':'white','circle-stroke-color':'#126951','circle-stroke-width':2,'circle-radius':4}});
- map.on('click','stop-points',e=>showStop(e.features[0].properties.id));ready=true;draw()})
+ map.on('click','stop-points',e=>showStop(e.features[0].properties.id));ready=true;addNetworkStops();draw()})
 }catch{say('Map unavailable. Browse routes and stops below.')}
-Promise.all([json('data/routes.json'),json('data/stops.json')]).then(([r,s])=>{routes=r;stops=s;selectRoute(Math.max(0,routes.findIndex(v=>v[0]==='500-D')));search()}).catch(()=>{$('summary').textContent='Route data could not load. Please refresh.'})
+Promise.all([json('data/routes.json'),json('data/stops.json')]).then(([r,s])=>{routes=r;stops=s;addNetworkStops();selectRoute(Math.max(0,routes.findIndex(v=>v[0]==='500-D')));search()}).catch(()=>{$('summary').textContent='Route data could not load. Please refresh.'})
