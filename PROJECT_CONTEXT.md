@@ -11,6 +11,16 @@ Updated 5 December 2026 (IST). This is an edited project history for contributor
 | Live fleet study | The recorded single-sample result and study methodology appear below. The final weeklong scorecard has yet to be incorporated into this handoff. | Retrieve both original task results, add sample dates, gaps, freshness and route matching, and link the evidence. |
 | Production data access | Redistribution terms, a dependable live feed and independent in-service counts remain open. | Document reuse rights and measure coverage against dispatch or field observations before promising fleet-wide accuracy. |
 
+## Map styling audit · 5 December 2026
+
+The English Google Maps desktop sample showed a pale local-road grid, stronger blue-grey arterial roads, mint parks, cyan water, category icons and selective street labels. At Majestic, building outlines, bus-bay geometry and one-way arrows remained visible at close scale. The previous Liberty style hid its only footprint layer at zoom 14. A production browser without WebGL showed a blank map alongside a working 500-D list.
+
+The candidate revision retains flat footprints above zoom 14, adds address numbers from 18, extends named relief features, differentiates motorway/arterial/local colours and adds a sprite fallback for POIs. Source ranks still control symbol eligibility at zooms 13/14/15.5. Bus stops enter at 14 and names at 16. English labels use tagged English names or the tile's English compatibility field when it matches its Latin proper name. Missing names leave the available icon or geometry. The timetable keeps its supplied stop names. A lazy-loaded OpenLayers Canvas renderer uses the same open style when MapLibre initialization fails. Rotation is disabled on both renderers. The Canvas vendor module is bundled from scripts/canvas/vendor.js using ol 10.11.0, ol-mapbox-style 13.10.0 and esbuild 0.28.2.
+
+The November 22 OpenFreeMap snapshot exposes 16 vector source layers and the sprite index has 264 entries including variants. One z14 source tile at Anjanapura RTO Office contained 482 POI features, 38 explicit name:en values and 176 features with neither a class nor subclass sprite. Corresponding POI counts were 2,389 at Majestic, 1,624 at Central Silk Board, 2,293 at Connaught Place, 1,570 in Mumbai, one near Nanjangud and 5,070 in central London. These counts include tile buffers and precede rank/zoom filters and collisions. The static timetable separately contains 10,165 Bengaluru stop records.
+
+Compare matched viewport crops using geometry/coverage, label hierarchy, contrast, route/search relevance and viewport usability. Score each observed dimension 0–2 and report the denominator with every percentage. Recheck at multiple zooms and on mobile before generalizing. Style validation and both 36-stop 500-D direction/shape checks passed before publication.
+
 ## Keeping this handoff current
 
 Share the GitHub `main` link so future contributors see the latest revision. Each editor owns the update for their work, including research and tests that produce no deployment. Refresh the table above when status changes and retain dated decisions and source evidence below. Repository-wide editor instructions live in [AGENTS.md](AGENTS.md).
@@ -31,7 +41,7 @@ Search timetable routes and stops, choose a direction or trip pattern, see its l
 
 The map is flat MapLibre GL JS with a customized OpenFreeMap Liberty style. Keep 3-D buildings off. The visual priorities are a subtle directional marker, legible route number, muted local streets, stronger major-road names, mint parks and readable landmarks. OpenStreetMap-derived tiles update on the provider’s schedule. The bundled timetable requires a separate refresh. Preserve source and licence attribution.
 
-The Anjanapura audit compared street hierarchy, park shading, POI density and bilingual labels. Priority POIs now begin at zoom 13, nearby timetable stops at 14 and stop names at 16. Kannada is displayed when supplied. A roughly 2.4 km square around Anjanapura contained 28 distinct place-name records, 10 with Kannada names, and 31 timetable stop records. Coverage differs across streets. For a repeatable visual check, search **Anjanapura RTO Office** and zoom in. For route checks, search **500-D**, switch between Hebbala and Central Silk Board, and toggle the demo marker.
+The Anjanapura audit compared street hierarchy, park shading, POI density and bilingual labels. Priority POIs now begin at zoom 13, nearby timetable stops at 14 and stop names at 16. That release displayed Kannada when supplied. The December English-only revision supersedes this behaviour. A roughly 2.4 km square around Anjanapura contained 28 distinct place-name records, 10 with Kannada names, and 31 timetable stop records. Coverage differs across streets. For a repeatable visual check, search **Anjanapura RTO Office** and zoom in. For route checks, search **500-D**, switch between Hebbala and Central Silk Board, and toggle the demo marker.
 
 ## Source and deployment
 

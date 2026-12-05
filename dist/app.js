@@ -1,11 +1,12 @@
 const $=id=>document.getElementById(id);
 const json=async url=>{const res=await fetch(url);if(!res.ok)throw Error(res.status);return res.json()};
-let map,ready=false,routes=[],stops={},current=-1,line=[],bus,popup,version=0;
+let map,canvasMap,ready=false,routes=[],stops={},current=-1,line=[],bus,popup,version=0;
 const buckets=new Map();
 function say(text){$('notice').textContent=text}
 function button(parent,text,action){const b=document.createElement('button');b.textContent=text;b.onclick=action;parent.append(b)}
-function showStop(id){const [name,x,y]=stops[id];if(!map)return;popup?.remove();popup=new maplibregl.Popup().setLngLat([x,y]).setText(name).addTo(map);map.easeTo({center:[x,y],zoom:15})}
+function showStop(id){if(canvasMap){canvasMap.showStop(stops[id]);return}const [name,x,y]=stops[id];if(!map)return;popup?.remove();popup=new maplibregl.Popup().setLngLat([x,y]).setText(name).addTo(map);map.easeTo({center:[x,y],zoom:15})}
 function addNetworkStops() {
+ if (canvasMap) {canvasMap.setNetwork(stops);return}
  if (!ready || !Object.keys(stops).length || map.getSource('network-stops')) return;
  const features = Object.entries(stops).map(([id, [name, lon, lat]]) => ({
   type: 'Feature', geometry: {type: 'Point', coordinates: [lon, lat]}, properties: {id, name}
@@ -26,17 +27,19 @@ function addNetworkStops() {
 function draw(){
  if(!ready||current<0)return;
  const ids=routes[current][2];
+ if(canvasMap){canvasMap.draw(line,ids,stops);demo();return}
  map.getSource('path').setData({type:'FeatureCollection',features:line.length>1?[{type:'Feature',geometry:{type:'LineString',coordinates:line},properties:{}}]:[]});
  map.getSource('stations').setData({type:'FeatureCollection',features:ids.map(id=>({type:'Feature',geometry:{type:'Point',coordinates:stops[id].slice(1)},properties:{id}}))});
  if(line.length){const bounds=new maplibregl.LngLatBounds();line.forEach(p=>bounds.extend(p));map.fitBounds(bounds,{padding:48,maxZoom:15,duration:350})}
  demo();
 }
 function demo(){
- bus?.remove();bus=null;if(!ready||!$('demo').checked||line.length<2)return;
+ bus?.remove();bus=null;canvasMap?.setVehicle(undefined,undefined);if(!ready||!$('demo').checked||line.length<2)return;
  const i=Math.floor((line.length-1)/2),p=line[i],q=line[i+1],dx=(q[0]-p[0])*Math.cos(p[1]*Math.PI/180),dy=q[1]-p[1];
  const el=document.createElement('button');el.className='marker';el.setAttribute('aria-label','Demo bus details');
  const arrow=document.createElement('i');arrow.textContent=dx||dy?'▲':'●';arrow.style.transform='rotate('+Math.atan2(dx,dy)*180/Math.PI+'deg)';
  const label=document.createElement('b');label.textContent=routes[current][0]+' · Demo';el.append(arrow,label);
+ if(canvasMap){el.title='Demo position · toward '+routes[current][1];el.onclick=()=>say(el.title);canvasMap.setVehicle(el,p);return}
  bus=new maplibregl.Marker({element:el}).setLngLat(p).setPopup(new maplibregl.Popup().setText('Demo position · toward '+routes[current][1])).addTo(map)
 }
 async function selectRoute(index){
@@ -65,5 +68,14 @@ try{
  map.addLayer({id:'route-line',type:'line',source:'path',paint:{'line-color':'#116c59','line-width':4}});
  map.addLayer({id:'stop-points',type:'circle',source:'stations',paint:{'circle-color':'white','circle-stroke-color':'#126951','circle-stroke-width':2,'circle-radius':4}});
  map.on('click','stop-points',e=>showStop(e.features[0].properties.id));ready=true;addNetworkStops();draw()})
-}catch{say('Map unavailable. Browse routes and stops below.')}
+}catch{
+ map?.remove();
+ map=null;
+ $('map').replaceChildren();
+ const stylesheet=document.createElement('link');
+ stylesheet.rel='stylesheet';stylesheet.href='vendor/canvas-map.css';document.head.append(stylesheet);
+ import('./canvas-map.mjs').then(module=>module.createCanvasMap($('map'),showStop)).then(renderer=>{
+  canvasMap=renderer;ready=true;addNetworkStops();draw()
+ }).catch(()=>say('Map unavailable. Browse routes and stops below.'))
+}
 Promise.all([json('data/routes.json'),json('data/stops.json')]).then(([r,s])=>{routes=r;stops=s;addNetworkStops();selectRoute(Math.max(0,routes.findIndex(v=>v[0]==='500-D')));search()}).catch(()=>{$('summary').textContent='Route data could not load. Please refresh.'})
