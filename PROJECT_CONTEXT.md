@@ -8,7 +8,7 @@ Updated 5 December 2026 (IST). This is an edited project history for contributor
 |---|---|---|
 | Published site | Public Site v5 (`5f205a6`) was verified live on 5 December. English map labels, close-zoom street widths, persistent building footprints, POI fallbacks and a Canvas renderer shipped. | Use v5 as the baseline. See the [visual audit and zoom sequence](docs/map-audit/README.md). |
 | Map and interaction checks | Desktop WebGL and phone-sized Canvas smoke checks passed for route 500-D, both 36-stop directions, the Demo marker and Anjanapura search. Five same-centre desktop zoom comparisons scored 19/30 (63.3%) on visual similarity. | Repeat the 500-D and Anjanapura checks after map or data changes. Record the device, release and any regressions. |
-| Live fleet study | The recorded single-sample result and study methodology appear below. The final weeklong scorecard has yet to be incorporated into this handoff. | Retrieve both original task results, add sample dates, gaps, freshness and route matching, and link the evidence. |
+| Live fleet study | 28 scheduled snapshots, Nov 29–Dec 5, plus the Nov 28 historical baseline. Of 93,458 position records, 16,193 met the 90-second target. [Dated fleet and direction rows](research/2026-12-05-feed-scorecard.csv). | Keep demo labeling. Confirm live reuse rights, investigate unmatched trips against a current static feed, and validate active buses independently. |
 | Production data access | Redistribution terms, a dependable live feed and independent in-service counts remain open. | Document reuse rights and measure coverage against dispatch or field observations before promising fleet-wide accuracy. |
 
 ## Map styling audit · 5 December 2026
