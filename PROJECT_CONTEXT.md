@@ -1,0 +1,45 @@
+# Nagar Yatri — shared project handoff
+
+Updated 5 December 2026 (IST). This is an edited project history for contributors starting a fresh Codex chat. Check the current repository and deployed version before acting on this snapshot.
+
+## Start here
+
+- [GitHub repository](https://github.com/shubhfolio565/nagar-yatri), branch `main`. Each contributor uses their own GitHub access.
+- [Existing public Nagar Yatri Site](https://nagar-yatri.beigemotor3.chatgpt.site). Sites project ID `appgprj_6b13f5ef29e48191b38b775ce900cad9` is tracked in `.openai/hosting.json`. An editor needs edit access to this same Site as well as write access to the GitHub repo.
+- Last confirmed application release: `d691846`. Earlier releases: `3e6412f` introduced the citywide explorer and `5397ec6` introduced the cooler street style. This handoff is a subsequent documentation change.
+
+## Product decisions
+
+Nagar Yatri is the chosen pan-India name. Phase one covers Bengaluru buses citywide. The three routes in the feed study are measurement examples only. Later possibilities include Chennai, Mumbai, Hyderabad, metros, a city switcher and current-location selection. The owner expects at least 10,000 monthly users and wants zero map spend. Google Maps is the visual reference. BengaluruBus.one is a rider-experience reference. The project uses its own interface and open map sources. ChatGPT Sites currently hosts the site. A free Vercel domain was discussed for later. Domain registration, live fleet completeness, and future hosting economics remain unconfirmed.
+
+## What riders can use today
+
+Search timetable routes and stops, choose a direction or trip pattern, see its line and ordered stops, tap stops and find serving routes. A static import contains 9,350 patterns, 5,211 distinct displayed route names and 10,165 stop records. These counts describe a timetable snapshot. A stop record can represent one side of a road. The optional directional bus marker says **Demo** and uses an illustrative position on the selected route. Live GPS, verified arrivals, fare calculation and multimodal journey planning remain future work.
+
+The map is flat MapLibre GL JS with a customized OpenFreeMap Liberty style. Keep 3-D buildings off. The visual priorities are a subtle directional marker, legible route number, muted local streets, stronger major-road names, mint parks and readable landmarks. OpenStreetMap-derived tiles update on the provider’s schedule. The bundled timetable requires a separate refresh. Preserve source and licence attribution.
+
+The Anjanapura audit compared street hierarchy, park shading, POI density and bilingual labels. Priority POIs now begin at zoom 13, nearby timetable stops at 14 and stop names at 16. Kannada is displayed when supplied. A roughly 2.4 km square around Anjanapura contained 28 distinct place-name records, 10 with Kannada names, and 31 timetable stop records. Coverage differs across streets. For a repeatable visual check, search **Anjanapura RTO Office** and zoom in. For route checks, search **500-D**, switch between Hebbala and Central Silk Board, and toggle the demo marker.
+
+## Source and deployment
+
+The site is buildless HTML/CSS/JS. Start at `dist/index.html`, `dist/app.js` and `dist/style.css`. The basemap layers and zoom rules are in `dist/liberty.json`. MapLibre is bundled under `dist/vendor/`. Generated routes, stops and shape buckets are in `dist/data/`. Read `scripts/import_gtfs.py` before regenerating them. Static hosting serves `dist/`. No production live-feed service or application database has been deployed.
+
+For two or three editors, fetch the latest GitHub main and compare it with the existing Sites source before editing. Work on a short branch when edits overlap, merge on GitHub, and choose one editor to publish a given release. Use the Sites workflow for the project ID above, reconcile any newer Site changes, and publish the merged application commit to the existing audience. GitHub and Sites have separate source remotes. A GitHub push alone has not been configured to publish the Site. Verify the deployment succeeded and record its commit here. Keep private credentials in the platform connection. This document can travel between accounts without them.
+
+## Live-data investigation and open decisions
+
+[Reclaim static GTFS](https://maps.reclaim.city/gtfs/bengaluru.zip) supplies stop, route and trip identifiers. Candidate realtime endpoints are [vehicle positions](https://maps.reclaim.city/bengaluru/rt/vehicle_positions.pb) and [trip updates](https://maps.reclaim.city/bengaluru/rt/trip_updates.pb). Provenance leads include [Reclaim API docs](https://api.reclaim.city/docs/#buses), [India GTFS](https://github.com/reclaimchennai/India_GTFS) and [Vonter BMTC GTFS](https://github.com/Vonter/bmtc-gtfs). A public URL alone does not establish rights to redistribute live positions. Free official BMTC production API access, onboarding terms, service levels and citywide coverage are unresolved.
+
+A recorded 28 November 2026 observation at 22:51:55 IST had 1,335 timestamped Reclaim vehicle records, one aged 0–90 seconds, median age 365 seconds and p90 age 1,374 seconds. Only 306 joined to a static trip and route in that observation. This single sample cannot establish typical freshness, physical fleet completeness or ETA accuracy.
+
+Two scheduled investigations were requested in the original account. One researched BMTC/AVLS access, licensed partners, dispatch evidence and fleet completeness, with a Dec 1 14:00 IST target. The other sampled Reclaim for one week, with a Dec 5 22:00 IST summary target. Retrieve the original task results for final counts and status. A fresh editor chat may not inherit those schedules or workspace files. The original workspace used `work/bmtc-observations.jsonl` and `work/bmtc-research/source-ledger.json`.
+
+Compare exact 500-D, KIA-8 and MF-5 in both directions using paired static identifiers. Record sample time, missing/future timestamps, median/p90 age, share within 90 seconds, route/trip/direction matches, failures and peak/off-peak gaps. Preserve aggregate observations. BengaluruBus.one prohibits automated scraping. Its prior aggregate is historical only. KIA Live returned HTTP 403 and was excluded from polling. The ONDC anecdote concerned metro access and does not establish a BMTC fleet API.
+
+The owner wants four real in-service buses on a road to appear as four markers. To substantiate this, compare matched vehicles by road segment, direction and time against independent dispatch or field counts. Measure missing vehicles, false markers, duplicates and latency. Two apps sharing an upstream feed are insufficient corroboration. Validate ETAs separately against observed arrivals.
+
+A possible next backend, pending permission and quality evidence, is a shared server-side feed reader with a latest-position cache, stable vehicle IDs, timestamp checks and a versioned static GTFS join. Let all users read the cached snapshot. Expose observation age and stale/missing status explicitly. Database vendor, refresh interval and production budget are still open decisions.
+
+## Prompt for a new editor
+
+“Read PROJECT_CONTEXT.md in shubhfolio565/nagar-yatri. Check current main and the existing Nagar Yatri Site against the release noted there. Summarize what is live and any newer changes. Use this existing repository and Site for my next task. After publishing a change, update this handoff with the commit, verification and outstanding work.”
