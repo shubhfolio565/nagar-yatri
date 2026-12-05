@@ -2,6 +2,19 @@
 
 Updated 5 December 2026 (IST). This is an edited project history for contributors starting a fresh Codex chat. Check the current repository and deployed version before acting on this snapshot.
 
+## Team status · 5 December 2026
+
+| Area | Latest recorded evidence | Next step |
+|---|---|---|
+| Published site | Application release `d691846` shipped citywide route and stop search, street styling, nearby stops and a demo vehicle marker. | Use this release as the baseline when checking later deployments. |
+| Map and interaction checks | MapLibre style validation passed. The stop layer loaded 10,165 features in a code check covering delayed loading, repeat initialization and click handling. Earlier mobile checks covered route 500-D and its direction selector. | Repeat the 500-D and Anjanapura checks after map or data changes. Record the device, release and any regressions. |
+| Live fleet study | The recorded single-sample result and study methodology appear below. The final weeklong scorecard has yet to be incorporated into this handoff. | Retrieve both original task results, add sample dates, gaps, freshness and route matching, and link the evidence. |
+| Production data access | Redistribution terms, a dependable live feed and independent in-service counts remain open. | Document reuse rights and measure coverage against dispatch or field observations before promising fleet-wide accuracy. |
+
+## Keeping this handoff current
+
+Share the GitHub `main` link so future contributors see the latest revision. Each editor owns the update for their work, including research and tests that produce no deployment. Refresh the table above when status changes and retain dated decisions and source evidence below. Repository-wide editor instructions live in [AGENTS.md](AGENTS.md).
+
 ## Start here
 
 - [GitHub repository](https://github.com/shubhfolio565/nagar-yatri), branch `main`. Each contributor uses their own GitHub access.
