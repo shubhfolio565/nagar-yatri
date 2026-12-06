@@ -6,8 +6,8 @@ Updated 6 December 2026 (IST). This is an edited project history for contributor
 
 | Area | Latest recorded evidence | Next step |
 |---|---|---|
-| Published site | Public Site v6 (`c656d0b`) was verified live on 6 December. English map labels, close-zoom street widths, persistent building footprints, POI fallbacks and a Canvas renderer shipped. | Use v6 as the baseline. See the [visual audit and zoom sequence](docs/map-audit/README.md). |
-| Map and interaction checks | Desktop WebGL and phone-sized Canvas smoke checks passed for route 500-D, both 36-stop directions, the Demo marker and Anjanapura search. Five same-centre mobile views scored 20/30 (66.7%) for v6 and 17/30 (56.7%) for the reconstructed original style. The earlier v5 desktop sample scored 19/30. | Repeat the 500-D and Anjanapura checks after map or data changes. Record the device, release and any regressions. |
+| Published site | Public Site v7 (`5ec668d`) was verified live on 6 December. Shared marker rules remove generic dots. The Anjanapura 60 Feet Road check went from six unnamed gate symbols to zero. | Use v7 as the baseline. See the [marker audit and release evidence](docs/map-audit/marker-cleanup.md). |
+| Map and interaction checks | Desktop WebGL and phone-sized Canvas smoke checks passed for route 500-D, both 36-stop directions, the Demo marker and Anjanapura search. Five same-centre mobile views scored 20/30 (66.7%) for v7 and v6 and 17/30 (56.7%) for the reconstructed original style. The earlier v5 desktop sample scored 19/30. | Repeat the 500-D and Anjanapura checks after map or data changes. Record the device, release and any regressions. |
 | Live fleet study | 28 scheduled snapshots, Nov 29–Dec 5, plus the Nov 28 historical baseline. Of 93,458 position records, 16,193 met the 90-second target. [Dated fleet and direction rows](research/2026-12-05-feed-scorecard.csv). | Keep demo labeling. The 6 December check found the paired timetable identical. 40,494 of 40,813 unmatched weekly positions lacked a trip ID. Validate active buses independently. |
 | Production data access | IUDX lists a restricted BMTC vehicle stream. Public display rights and cost remain open. [Access evidence, matching breakdown and request brief](research/2026-12-06-live-access-and-route-matching.md). | Owner chose to apply as an individual for Nagar Yatri. Request drafted, submission pending. The documented consumer portal redirected to a path returning HTTP 404 on 6 December. Production GPS remains pending. |
 
@@ -15,7 +15,7 @@ Updated 6 December 2026 (IST). This is an edited project history for contributor
 
 Use the same POI categories, symbols, language and zoom rules across the entire basemap. The Bengaluru timetable is a separate local overlay. A known category can use its verified icon. Other named destinations can use an English label. Unnamed gates and obscure fixtures do not need a generic pin. Keep useful symbols for services such as public transport, hospitals, parking and toilets. The earlier circle fallback described below is superseded.
 
-The two WebGL screenshots of Anjanapura 60 Feet Road showed six unnamed gates before the cleanup and zero after. One complete road label replaced two in the same crop. WebGL and Canvas checks covered delayed route loading, selected-stop focus, zoom-out dismissal, 500-D direction changes and Demo on/off. [Coverage, limitations and screenshots](docs/map-audit/marker-cleanup.md)
+Site v7 published on 6 December at 07:38 IST. The public style and Canvas bus pictogram matched the application commit. The two WebGL screenshots of Anjanapura 60 Feet Road showed six unnamed gates before the cleanup and zero after. One complete road label replaced two in the same crop. WebGL and Canvas checks covered delayed route loading, selected-stop focus, zoom-out dismissal, 500-D direction changes and Demo on/off. [Coverage, limitations and screenshots](docs/map-audit/marker-cleanup.md)
 
 ## Map styling audit · 5 December 2026
 
@@ -43,7 +43,7 @@ Share the GitHub `main` link so future contributors see the latest revision. Eac
 
 - [GitHub repository](https://github.com/shubhfolio565/nagar-yatri), branch `main`. Each contributor uses their own GitHub access.
 - [Existing public Nagar Yatri Site](https://nagar-yatri.beigemotor3.chatgpt.site). Sites project ID `appgprj_6b13f5ef29e48191b38b775ce900cad9` is tracked in `.openai/hosting.json`. An editor needs edit access to this same Site as well as write access to the GitHub repo.
-- Last confirmed application release: `c656d0b` (Site v6). Version 5 (`5f205a6`) expanded street widths at close zoom. Version 4 (`3152cf4`) introduced the English styling and Canvas fallback. Version 3 (`d691846`) shipped nearby stops and landmark changes. Earlier releases: `3e6412f` introduced the citywide explorer and `5397ec6` introduced the cooler street style. This handoff is a subsequent documentation change.
+- Last confirmed application release: `5ec668d` (Site v7). Version 6 (`c656d0b`) adjusted street labels and rail symbols. Version 5 (`5f205a6`) expanded street widths at close zoom. Version 4 (`3152cf4`) introduced the English styling and Canvas fallback. Version 3 (`d691846`) shipped nearby stops and landmark changes. Earlier releases: `3e6412f` introduced the citywide explorer and `5397ec6` introduced the cooler street style. This handoff is a subsequent documentation change.
 
 ## Product decisions
 

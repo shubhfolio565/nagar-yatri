@@ -1,10 +1,12 @@
 # Anjanapura markers and India-wide consistency · 6 December 2026
 
-The six brown dots on Anjanapura 60 Feet Road near TS Convention Hall represented unnamed gates in the OpenStreetMap-derived tile. The old style substituted the brown `circle_11` sprite for any POI without a matching icon. Two nearby gate records competed for the same space, leaving six visible dots. The renderer's POI query and a before-and-after capture confirmed the diagnosis. The new view retains the park, parking, hall and road name.
+The six brown dots on Anjanapura 60 Feet Road near TS Convention Hall represented unnamed gates in the OpenStreetMap-derived tile. The old style substituted the brown `circle_11` sprite for any POI without a matching icon. The source window contained seven distinct gate points. Six were visible after symbol placement. The renderer's POI query and a before-and-after capture confirmed the diagnosis. The new view retains the park, parking, hall and road name.
 
 ![Anjanapura 60 Feet Road at the same centre and scale before and after the cleanup](anjanapura-markers.jpg)
 
 The repeatable centre is 12.87300, 77.56426 at Google zoom 18 (MapLibre 17). The comparison used a 600 × 460 pixel crop of the public WebGL app with the production or revised style. Google showed one road name and no generic gate symbols there. Nagar Yatri changed from two road names and six brown dots to one road name and zero brown dots. Google also names the park and additional businesses in this crop. The available open-map records differ. [Google reference](https://www.google.com/maps/@12.873,77.56426,18z?hl=en&gl=in)
+
+Public Site **v7** published at 07:38 IST on 6 December from `5ec668d`. The public style and fallback bus pictogram matched their GitHub files byte-for-byte. The release check returned zero gate symbols at the screenshot location and retained TS Convention Hall. [Application commit](https://github.com/shubhfolio565/nagar-yatri/commit/5ec668d81f622d5b80851eeeba26700e2143b349) · [Live Site](https://nagar-yatri.beigemotor3.chatgpt.site)
 
 ## Shared rules
 
