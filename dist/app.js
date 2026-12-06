@@ -9,7 +9,32 @@ function motionDuration(pixels) {
  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return 0;
  return Math.round(Math.min(600, 180 + pixels * 0.35));
 }
+function resetShareFeedback() {
+ $('share-status').textContent='';
+ $('manual-link').hidden=true;
+}
+function shareUrl() {
+ const [name,head,,routeId,shape]=routes[current];
+ const url=new URL(location.pathname,location.origin);
+ url.search=new URLSearchParams({route:name,id:routeId,toward:head,shape});
+ if(focusedStopId!==null) url.searchParams.set('stop',focusedStopId);
+ return url.href;
+}
+$('copy-link').onclick=async()=>{
+ const url=shareUrl();
+ resetShareFeedback();
+ try {
+  await navigator.clipboard.writeText(url);
+  $('share-status').textContent='Link copied.';
+ } catch {
+  const field=$('manual-link');
+  field.value=url;field.hidden=false;field.focus();field.select();
+  $('share-status').textContent='Select and copy this link.';
+ }
+};
 function showStop(id) {
+ if(focusedStopId!==id) resetShareFeedback();
+ $('selected-stop').textContent='Stop · '+stops[id][0];
  focusedStopId=id;
  if (!ready) return;
  if (canvasMap) {canvasMap.showStop(stops[id]);return}
@@ -109,12 +134,16 @@ function toggleFleet() {
  clearTimeout(timer); ++requestId; fleet = null; outage = false; $('fleet-outage').disabled = false;
  demo(); if (enabled) refreshFleet();
 }
-async function selectRoute(index){
+async function selectRoute(index,stopId=null){
+ resetShareFeedback();
+ $('selected-stop').textContent='';
+ $('copy-link').disabled=false;
  focusedStopId=null;
  const request=++version;current=index;const [name,head,ids,,shape]=routes[index];
  popup?.remove();demo();$('summary').replaceChildren();const h=document.createElement('h2');h.textContent='Route '+name;$('summary').append(h);
  const dir=$('direction');dir.replaceChildren();routes.forEach((r,i)=>{if(r[0]===name){const option=new Option(r[1]+' · '+r[2].length+' stops',i);dir.add(option)}});dir.value=index;
  $('stops').replaceChildren();ids.forEach(id=>button($('stops'),stops[id][0],()=>showStop(id)));
+ if(stopId!==null)showStop(stopId);
  const bucket=Array.from(new TextEncoder().encode(shape)).reduce((a,b)=>a+b,0)%128;
  let points;try{if(!buckets.has(bucket))buckets.set(bucket,await json('data/shapes-'+bucket+'.json'));points=buckets.get(bucket)[shape]}catch{}
  if(request!==version)return;line=points?.length?points:ids.map(id=>stops[id].slice(1));draw()
@@ -151,4 +180,24 @@ try{
   canvasMap=renderer;ready=true;addNetworkStops();draw()
  }).catch(()=>say('Map unavailable. Browse routes and stops below.'))
 }
-Promise.all([json('data/routes.json'),json('data/stops.json')]).then(([r,s])=>{routes=r;stops=s;addNetworkStops();selectRoute(Math.max(0,routes.findIndex(v=>v[0]==='500-D')));search()}).catch(()=>{$('summary').textContent='Route data could not load. Please refresh.'})
+function openInitialSelection() {
+ const params=new URLSearchParams(location.search);
+ const fallback=Math.max(0,routes.findIndex(r=>r[0]==='500-D'));
+ if(!['route','id','shape','toward','stop'].some(key=>params.has(key))) {
+  selectRoute(fallback);search();return;
+ }
+ const index=routes.findIndex(([name,head,,id,shape])=>
+  name===params.get('route') && id===params.get('id') &&
+  head===params.get('toward') && shape===params.get('shape'));
+ const stop=params.get('stop');
+ if(index>=0 && (stop===null || Object.hasOwn(stops,stop))) {
+  selectRoute(index,stop);return;
+ }
+ selectRoute(index>=0?index:fallback);
+ $('search').value=params.get('route') || '';
+ search();
+ $('share-status').textContent='This link is out of date. Search for a route or stop above.';
+}
+Promise.all([json('data/routes.json'),json('data/stops.json')]).then(([r,s])=>{
+ routes=r;stops=s;addNetworkStops();openInitialSelection();
+}).catch(()=>{$('summary').textContent='Route data could not load. Please refresh.'})

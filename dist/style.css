@@ -11,3 +11,9 @@
 #fleet-controls p{margin:8px 0;font-size:14px}#fleet-outage{background:white;border:1px solid #a9bcb2;border-radius:6px;padding:5px 10px}
 .marker[data-state=stale] b{background:#795832}.marker[data-state=stale]{color:#795832}.marker[data-route=unknown] b{background:#465563}
 .marker b span{display:block;font-size:11px;font-weight:500}
+
+.share{display:flex;align-items:center;gap:12px;margin-top:12px}
+#copy-link{flex:none;background:white;border:1px solid #a9bcb2;border-radius:8px;padding:9px 14px}
+#selected-stop,#share-status{font-size:14px}
+#share-status:empty{display:none}
+#manual-link{width:100%;padding:8px;font:inherit}
