@@ -54,7 +54,17 @@ export async function createCanvasMap(target, onStop, motionDuration) {
    chevron.getImage().setRotation(feature.get('bearing') * Math.PI / 180);
    return chevron;
   }
-  if (!(feature.getGeometry() instanceof LineString)) return zoom >= 11.5 ? selectedStop : undefined;
+  if (!(feature.getGeometry() instanceof LineString)) {
+   if (zoom < 11.5) return;
+   const fraction = Math.min(1, (zoom - 11.5) / 2.5);
+   const dot = selectedStop.getImage();
+   const radius = 1.75 + 3.25 * fraction;
+   if (dot.getRadius() !== radius) {
+    dot.getStroke().setWidth(1 + fraction);
+    dot.setRadius(radius);
+   }
+   return selectedStop;
+  }
   const width = zoom < 11 ? 1.5 + (zoom - 8) / 3 : Math.min(4, 2.5 + (zoom - 11) / 2);
   routeLine.getStroke().setWidth(width);
   casing.getStroke().setWidth(width + 2);

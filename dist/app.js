@@ -320,7 +320,8 @@ async function initializeWebGL() {
  const style = EnglishMapStyle(await json('liberty.json'));
  // MapLibre requires absolute sprite URLs, including the Site's own highway shields.
  for (const sprite of style.sprite) sprite.url = new URL(sprite.url, document.baseURI).href;
- map=new maplibregl.Map({container:'map',style,center:[77.5946,12.9716],zoom:11,pitch:0,maxPitch:0,dragRotate:false,pitchWithRotate:false,touchPitch:false});map.touchZoomRotate.disableRotation();map.addControl(new maplibregl.NavigationControl({showCompass:false}));
+ // Resolve Site-hosted tile URLs before passing them to a Web Worker.
+ map=new maplibregl.Map({container:'map',style,transformRequest:url=>({url:new URL(url,document.baseURI).href}),center:[77.5946,12.9716],zoom:11,pitch:0,maxPitch:0,dragRotate:false,pitchWithRotate:false,touchPitch:false});map.touchZoomRotate.disableRotation();map.addControl(new maplibregl.NavigationControl({showCompass:false}));
  map.on('zoomend',()=>{if(map.getZoom()<14)popup?.remove()});
  map.on('error',()=>say('Some map tiles could not load. Route and stop search is available.'));
  map.on('load',async ()=>{
@@ -344,7 +345,7 @@ async function initializeWebGL() {
   layout:{'icon-image':'direction-chevron','icon-rotate':['get','bearing'],'icon-allow-overlap':true,'icon-ignore-placement':true}
  });
  map.addLayer({id:'stop-points',type:'circle',source:'stations',minzoom:11.5,paint:{
-  'circle-color':'#ffffff','circle-stroke-color':'#126951','circle-stroke-width':2,'circle-radius':4}});
+  'circle-color':'#ffffff','circle-stroke-color':'#126951','circle-stroke-width':['interpolate',['linear'],['zoom'],11.5,1,14,2],'circle-radius':['interpolate',['linear'],['zoom'],11.5,1.75,14,4]}});
  for(const layer of ['stop-points','nearby-stops']){
   map.on('mouseenter',layer,()=>{map.getCanvas().style.cursor='pointer'});
   map.on('mouseleave',layer,()=>{map.getCanvas().style.cursor=''});

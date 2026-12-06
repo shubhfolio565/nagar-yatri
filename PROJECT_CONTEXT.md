@@ -2,6 +2,10 @@
 
 Updated 6 December 2026 (IST). This is an edited project history for contributors starting a fresh Codex chat. Check the current repository and deployed version before acting on this snapshot.
 
+## Worldwide urban roads · 6 December 2026
+
+Codex updated the shared road hierarchy and built worldwide regional-road, locality and landmark tiles. The [four-city audit](docs/map-audit/urban-roads.md) measures street widths and contrast across Bengaluru, Mumbai, London and Tokyo. The earlier 79.2% is the historical four-view Indian score. It does not measure worldwide map similarity. Publication of this update is pending verification.
+
 ## Boarding and map audit · 6 December 2026
 
 The [rider audit](docs/rider-audit/README.md) compares the existing public v13 release against Google Maps and tests new boarding directions, selected-stop symbols, English display, service explanations and map return controls. v13 application `94c6e63` and handoff `6ef6d73` were reconciled before editing. Public Site v14 published application commit `af15f6b` at 20:59 IST on 6 December. The public HTML, JavaScript, style, three symbol images and timetable files matched the release checkout (13 checks); the synthetic endpoint returned three vehicles. Public desktop WebGL and touch-emulated Canvas passed the six rider journeys with a Kannada browser preference. The 500-D outage went from two markers to zero and back to two in 5.4 seconds on each renderer, preserving the selected stop and 36-stop list. Show stop returned within 0.2 CSS px of center. [Verification](docs/rider-audit/verification.md).
