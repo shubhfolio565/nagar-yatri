@@ -2,6 +2,10 @@
 
 Updated 6 December 2026 (IST). This is an edited project history for contributors starting a fresh Codex chat. Check the current repository and deployed version before acting on this snapshot.
 
+## Regional map audit · 6 December 2026
+
+Codex tested the new regional basemap and neighbourhood/street label placement against four matched Google views. The sample scored 19/24 (79.2%), up from 16/24 (66.7%). The candidate retains the v12 sharing and demo fleet changes. Publication verification is pending. [Scorecard, screenshots, sources and remaining gaps](docs/map-audit/regional-labels.md)
+
 ## Team status · 6 December 2026
 
 | Area | Latest recorded evidence | Next step |

@@ -21,7 +21,14 @@ export async function createCanvasMap(target, onStop, motionDuration) {
    named.getText().setText(feature.get('name'));
    return named;
   }}));
- map.addLayer(new VectorLayer({source: route, style: feature => feature.getGeometry() instanceof LineString ? routeLine : selectedStop}));
+ map.addLayer(new VectorLayer({source: route, style(feature, resolution) {
+  const zoom = view.getZoomForResolution(resolution) - zoomOffset;
+  if (zoom < 8) return;
+  if (!(feature.getGeometry() instanceof LineString)) return zoom >= 11.5 ? selectedStop : undefined;
+  const width = zoom < 11 ? 1.5 + (zoom - 8) / 3 : Math.min(4, 2.5 + (zoom - 11) / 2);
+  routeLine.getStroke().setWidth(width);
+  return routeLine;
+ }}));
  map.on('singleclick', event => {
   const id = map.forEachFeatureAtPixel(event.pixel, f => f.get('stopId'), {hitTolerance: 5});
   if (id) onStop(id);

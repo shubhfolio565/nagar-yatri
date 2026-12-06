@@ -195,19 +195,23 @@ function search(){
  if(!found.length&&!matches.length)box.textContent='No matching routes or stops.'
 }
 $('search').oninput=search;$('direction').onchange=e=>selectRoute(Number(e.target.value));$('demo').onchange=toggleFleet;
-try{
- map=new maplibregl.Map({container:'map',style:'liberty.json',center:[77.5946,12.9716],zoom:11,pitch:0,maxPitch:0,dragRotate:false,pitchWithRotate:false,touchPitch:false});map.touchZoomRotate.disableRotation();map.addControl(new maplibregl.NavigationControl({showCompass:false}));
+async function initializeWebGL() {
+ const style = await json('liberty.json');
+ // MapLibre requires absolute sprite URLs, including the Site's own highway shields.
+ for (const sprite of style.sprite) sprite.url = new URL(sprite.url, document.baseURI).href;
+ map=new maplibregl.Map({container:'map',style,center:[77.5946,12.9716],zoom:11,pitch:0,maxPitch:0,dragRotate:false,pitchWithRotate:false,touchPitch:false});map.touchZoomRotate.disableRotation();map.addControl(new maplibregl.NavigationControl({showCompass:false}));
  map.on('zoomend',()=>{if(map.getZoom()<14)popup?.remove()});
  map.on('error',()=>say('Some map tiles could not load. Route and stop search is available.'));
  map.on('load',()=>{for(const id of ['path','stations'])map.addSource(id,{type:'geojson',data:{type:'FeatureCollection',features:[]}});
- map.addLayer({id:'route-line',type:'line',source:'path',paint:{'line-color':'#116c59','line-width':4}});
- map.addLayer({id:'stop-points',type:'circle',source:'stations',paint:{'circle-color':'white','circle-stroke-color':'#126951','circle-stroke-width':2,'circle-radius':4}});
+ map.addLayer({id:'route-line',type:'line',source:'path',minzoom:8,paint:{'line-color':'#116c59','line-width':['interpolate',['linear'],['zoom'],8,1.5,11,2.5,14,4]}});
+ map.addLayer({id:'stop-points',type:'circle',source:'stations',minzoom:11.5,paint:{'circle-color':'white','circle-stroke-color':'#126951','circle-stroke-width':2,'circle-radius':4}});
  for(const layer of ['stop-points','nearby-stops']){
   map.on('mouseenter',layer,()=>{map.getCanvas().style.cursor='pointer'});
   map.on('mouseleave',layer,()=>{map.getCanvas().style.cursor=''});
  }
  map.on('click','stop-points',e=>pickMapStop(e.features[0].properties.id));ready=true;addNetworkStops();draw()})
-}catch{
+}
+initializeWebGL().catch(() => {
  map?.remove();
  map=null;
  $('map').replaceChildren();
@@ -216,7 +220,7 @@ try{
  import('./canvas-map.mjs').then(module=>module.createCanvasMap($('map'),pickMapStop,motionDuration)).then(renderer=>{
   canvasMap=renderer;ready=true;addNetworkStops();draw()
  }).catch(()=>say('Map unavailable. Browse routes and stops below.'))
-}
+});
 function openInitialSelection() {
  const params=new URLSearchParams(location.search);
  const fallback=Math.max(0,routes.findIndex(r=>r[0]==='500-D'));
