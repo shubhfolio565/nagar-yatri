@@ -163,10 +163,10 @@ def run(args):
                 page.locator("#selection-back").click()
                 expect(page.locator("#selected-stop")).to_contain_text("Bellanduru")
                 expect(page.locator("#direction option:checked")).to_contain_text("Hebbala")
-                page.locator(".map-key summary").click()
+                page.locator(".map-key > summary").click()
                 for term in ("Stale", "Zero reported", "unavailable"):
                     expect(page.locator(".map-key")).to_contain_text(term)
-                page.locator(".map-key summary").click()
+                page.locator(".map-key > summary").click()
                 report["boardingBack"] = observe("back")["stop"]
                 # A successful but empty snapshot is a different service state from an outage.
                 page.route("**/api/bengaluru/vehicles",lambda route:route.fulfill(
