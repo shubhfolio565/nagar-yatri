@@ -3,7 +3,7 @@ import {Map, View, Overlay, Feature, VectorLayer, VectorSource, Point, LineStrin
 
 // OpenLayers uses a 256-pixel world at zoom zero, MapLibre uses 512.
 const zoomOffset = 1;
-export async function createCanvasMap(target, onStop) {
+export async function createCanvasMap(target, onStop, motionDuration) {
  const view = new View({center: fromLonLat([77.5946, 12.9716]), zoom: 12, maxZoom: 23, enableRotation: false});
  const map = new Map({target, view});
  await apply(map, 'liberty.json');
@@ -25,6 +25,12 @@ export async function createCanvasMap(target, onStop) {
  map.on('singleclick', event => {
   const id = map.forEachFeatureAtPixel(event.pixel, f => f.get('stopId'), {hitTolerance: 5});
   if (id) onStop(id);
+  else popup.setPosition(undefined);
+ });
+ map.on('pointermove', event => {
+  if (event.dragging || event.originalEvent.pointerType === 'touch') return;
+  const stop = map.forEachFeatureAtPixel(event.pixel, f => f.get('stopId'), {hitTolerance: 5});
+  target.style.cursor = stop ? 'pointer' : '';
  });
  const popup = new Overlay({positioning: 'bottom-center', offset: [0,-8]});
  const vehicle = new Overlay({positioning: 'center-center'});
@@ -33,6 +39,10 @@ export async function createCanvasMap(target, onStop) {
  });
  map.addOverlay(popup);
  map.addOverlay(vehicle);
+ function distanceInPixels(point) {
+  const origin = view.getCenter();
+  return Math.hypot(point[0]-origin[0], point[1]-origin[1]) / view.getResolution();
+ }
  function feature(id, [name,x,y]) {
   return new Feature({geometry: new Point(fromLonLat([x,y])), stopId: id, name});
  }
@@ -48,7 +58,12 @@ export async function createCanvasMap(target, onStop) {
    if (line.length < 2) return;
    const path = new LineString(line.map(p => fromLonLat(p)));
    route.addFeature(new Feature(path));
-   if (fitRoute) view.fit(path, {padding: [48,48,48,48], maxZoom: 16, duration: 350});
+   if (fitRoute) {
+    const [west,south,east,north] = path.getExtent();
+    const distance = distanceInPixels([(west+east)/2,(south+north)/2]);
+    view.cancelAnimations();
+    view.fit(path, {padding: [48,48,48,48], maxZoom: 16, duration: motionDuration(distance)});
+   }
   },
   showStop([name,x,y]) {
    const point = fromLonLat([x,y]);
@@ -58,7 +73,8 @@ export async function createCanvasMap(target, onStop) {
    popup.setElement(label);
    popup.setPosition(point);
    view.cancelAnimations();
-   view.animate({center: point, zoom: Math.max(view.getZoom(), 15 + zoomOffset), duration: 250});
+   const distance = distanceInPixels(point);
+   view.animate({center: point, zoom: Math.max(view.getZoom(), 15 + zoomOffset), duration: motionDuration(distance)});
   },
   setVehicle(element, point) {
    vehicle.setElement(element);

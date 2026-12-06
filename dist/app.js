@@ -5,10 +5,20 @@ const buckets=new Map();
 let focusedStopId=null;
 function say(text){$('notice').textContent=text}
 function button(parent,text,action){const b=document.createElement('button');b.textContent=text;b.onclick=action;parent.append(b)}
-function showStop(id){
+function motionDuration(pixels) {
+ if (matchMedia('(prefers-reduced-motion: reduce)').matches) return 0;
+ return Math.round(Math.min(600, 180 + pixels * 0.35));
+}
+function showStop(id) {
  focusedStopId=id;
- if(!ready)return;
- if(canvasMap){canvasMap.showStop(stops[id]);return}const [name,x,y]=stops[id];if(!map)return;popup?.remove();popup=new maplibregl.Popup().setLngLat([x,y]).setText(name).addTo(map);map.easeTo({center:[x,y],zoom:Math.max(15,map.getZoom())})}
+ if (!ready) return;
+ if (canvasMap) {canvasMap.showStop(stops[id]);return}
+ const [name,x,y]=stops[id], center=[x,y];
+ popup?.remove();
+ popup=new maplibregl.Popup().setLngLat(center).setText(name).addTo(map);
+ const distance=map.project(center).dist(map.project(map.getCenter()));
+ map.easeTo({center,zoom:Math.max(15,map.getZoom()),duration:motionDuration(distance)});
+}
 function addNetworkStops() {
  if (canvasMap) {canvasMap.setNetwork(stops);return}
  if (!ready || !Object.keys(stops).length || map.getSource('network-stops')) return;
@@ -35,7 +45,7 @@ function draw(){
  map.getSource('path').setData({type:'FeatureCollection',features:line.length>1?[{type:'Feature',geometry:{type:'LineString',coordinates:line},properties:{}}]:[]});
  map.getSource('stations').setData({type:'FeatureCollection',features:ids.map(id=>({type:'Feature',geometry:{type:'Point',coordinates:stops[id].slice(1)},properties:{id}}))});
  if(focusedStopId)showStop(focusedStopId);
- else if(line.length){const bounds=new maplibregl.LngLatBounds();line.forEach(p=>bounds.extend(p));map.fitBounds(bounds,{padding:48,maxZoom:15,duration:350})}
+ else if(line.length){const bounds=new maplibregl.LngLatBounds();line.forEach(p=>bounds.extend(p));const distance=map.project(bounds.getCenter()).dist(map.project(map.getCenter()));map.fitBounds(bounds,{padding:48,maxZoom:15,duration:motionDuration(distance)})}
  demo();
 }
 function demo(){
@@ -74,6 +84,10 @@ try{
  map.on('load',()=>{for(const id of ['path','stations'])map.addSource(id,{type:'geojson',data:{type:'FeatureCollection',features:[]}});
  map.addLayer({id:'route-line',type:'line',source:'path',paint:{'line-color':'#116c59','line-width':4}});
  map.addLayer({id:'stop-points',type:'circle',source:'stations',paint:{'circle-color':'white','circle-stroke-color':'#126951','circle-stroke-width':2,'circle-radius':4}});
+ for(const layer of ['stop-points','nearby-stops']){
+  map.on('mouseenter',layer,()=>{map.getCanvas().style.cursor='pointer'});
+  map.on('mouseleave',layer,()=>{map.getCanvas().style.cursor=''});
+ }
  map.on('click','stop-points',e=>showStop(e.features[0].properties.id));ready=true;addNetworkStops();draw()})
 }catch{
  map?.remove();
@@ -81,7 +95,7 @@ try{
  $('map').replaceChildren();
  const stylesheet=document.createElement('link');
  stylesheet.rel='stylesheet';stylesheet.href='vendor/canvas-map.css';document.head.append(stylesheet);
- import('./canvas-map.mjs').then(module=>module.createCanvasMap($('map'),showStop)).then(renderer=>{
+ import('./canvas-map.mjs').then(module=>module.createCanvasMap($('map'),showStop,motionDuration)).then(renderer=>{
   canvasMap=renderer;ready=true;addNetworkStops();draw()
  }).catch(()=>say('Map unavailable. Browse routes and stops below.'))
 }

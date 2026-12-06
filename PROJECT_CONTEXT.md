@@ -15,6 +15,10 @@ Updated 6 December 2026 (IST). This is an edited project history for contributor
 
 The browser favicon uses the header’s dark green N on lime in four icon sizes.
 
+## Colour and camera audit · 6 December
+
+The [five-zoom comparison and interaction findings](docs/map-audit/colour-motion.md) record a 21/30 visual score for the revised palette. Camera travel now scales with screen distance and respects reduced-motion preferences.
+
 ## India-wide marker conventions · 6 December 2026
 
 Use the same POI categories, symbols, language and zoom rules across the entire basemap. The Bengaluru timetable is a separate local overlay. A known category can use its verified icon. Other named destinations can use an English label. Unnamed gates and obscure fixtures do not need a generic pin. Keep useful symbols for services such as public transport, hospitals, parking and toilets. The earlier circle fallback described below is superseded.
