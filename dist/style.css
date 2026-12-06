@@ -101,3 +101,4 @@
 .radar-marker.cluster{background:#175b4a;color:#fff;width:32px;height:32px}
 @media(max-width:900px){#radar-tools{top:60px}#radar-bar{left:10px;transform:none}}
 @media(max-width:700px){.radar-mode main{height:calc(100dvh - 52px)}#radar-bar{font-size:13px;max-width:calc(100% - 60px);gap:4px;white-space:normal}}
+.maplibregl-marker.radar-marker{position:absolute}
