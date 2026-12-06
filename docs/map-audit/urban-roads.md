@@ -19,6 +19,19 @@ The mean absolute error in each city’s median secondary-road width fell from *
 
 The narrow road rubric moved from **17/24 (70.8%) to 23/24 (95.8%)**. It only covers the two stroke widths and luminance contrast at these four centres and this zoom. Different street classifications, paired carriageways, missing landmarks, map labels and the transit overlay can still make the maps look different. Worldwide visual similarity remains unmeasured.
 
+## What still looks different in the same crops
+
+In Bengaluru the revised crop gives Banashankari and Cubbon Park labels, alongside 16 neighbourhood features. The Google reference spreads attention across places a rider might recognise, including Shree Banashankari Amma Temple, the Indian Institute of Management and Royal Meenakshi Mall. In Mumbai the revised view marks the airport with a plane symbol and heavily emphasises locality names. Google also shows R CITY, Bandra Fort and PD Hinduja Hospital. A width score cannot capture that difference. Further work should check source availability and label collisions for these destinations across neighbouring zooms.
+
+| Revised crop | City, locality and other place-name features | Supplemental landmark features | Road shield features | Airport features |
+|---|---:|---:|---:|---:|
+| Bengaluru | 17 | 2 | 1 | 0 |
+| Mumbai | 17 | 0 | 2 | 1 |
+| London | 13 | 9 | 2 | 0 |
+| Tokyo | 19 | 8 | 10 | 0 |
+
+The counts come from rendered symbol features intersecting the fixed crop, including features partly outside the image. A feature may include both text and an icon. Zero supplemental landmarks in Mumbai describes this crop at this scale. It does not establish that these places are missing from the underlying detailed tiles.
+
 ## How to check the comparison
 
 Desktop Chromium used a 1200 × 777 viewport and a centred 540 × 340 CSS-pixel map crop at device pixel ratio 1. The capture used Google zoom 12 and MapLibre zoom 11, which give the same geographic scale. View links in the table specify the centres. The English Google reference sometimes displays local scripts as well. The app retains English labels.
