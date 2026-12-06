@@ -99,6 +99,10 @@ export async function createCanvasMap(target, onStop, motionDuration) {
   return new Feature({geometry: new Point(fromLonLat([x,y])), stopId: id, name});
  }
  return {
+  project: point=>map.getPixelFromCoordinate(fromLonLat(point)),
+  zoom: ()=>view.getZoom()-zoomOffset,
+  onMove: fn=>map.on('moveend',fn),
+  go: (point,zoom)=>view.animate({center:fromLonLat(point),zoom:zoom+zoomOffset,duration:350}),
   clearPopup() {popup.setPosition(undefined)},
   setNetwork(stops) {
    if (!network.isEmpty()) return;

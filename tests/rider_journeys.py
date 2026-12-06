@@ -82,7 +82,7 @@ def run(args):
             return result
 
         try:
-            page.goto(args.url, wait_until="domcontentloaded")
+            page.goto(urlsplit(args.url)._replace(query="explore=1").geturl(), wait_until="domcontentloaded")
             page.wait_for_function("typeof ready !== 'undefined' && ready && routes.length", timeout=60000)
             assert observe("initial")["renderer"] == ("Canvas" if args.canvas else "WebGL")
             page.locator("#search").fill("Anjanapura RTO Office")

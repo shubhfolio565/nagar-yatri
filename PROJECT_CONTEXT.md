@@ -2,6 +2,10 @@
 
 Updated 6 December 2026 (IST). This is an edited project history for contributors starting a fresh Codex chat. Check the current repository and deployed version before acting on this snapshot.
 
+## Citywide live map
+
+The homepage opens the Reclaim fleet across routes. Counts use all reported vehicles, including stale and unassigned positions. The in-view count uses viewport coordinates before grouping; zooming in separates groups. Tap a bus for fix age and direction. Search routes & stops opens the timetable explorer, and shared selection links still open directly.
+
 ## Bengaluru phase-one launch steps · 6 December 2026
 
 | Step | Status | Deliverable |

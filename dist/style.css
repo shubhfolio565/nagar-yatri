@@ -80,3 +80,24 @@
 .key-route{width:38px;position:relative}
 .key-route::after{justify-self:start}
 .key-route::before{content:'';position:absolute;right:2px;top:-4px;width:12px;height:12px;background:url('vendor/route-chevron.svg') center/contain no-repeat;transform:rotate(90deg)}
+
+#radar-tools,#radar-bar,#radar-card,#radar-credit{display:none}
+.radar-mode aside,.radar-mode .map-key,.radar-mode .panel,.radar-mode header .city{display:none}
+.radar-mode main{display:block;height:calc(100dvh - 66px)}
+.radar-mode main article{height:100%;width:100%}
+.radar-mode #radar-tools,.radar-mode #radar-bar,.radar-mode #radar-card:not([hidden]),.radar-mode #radar-credit{position:absolute;z-index:4;display:flex;align-items:center;gap:.6rem;background:white;border:1px solid #cad7d1;border-radius:12px;box-shadow:0 2px 12px #153d3324}
+#radar-tools{left:12px;top:12px;padding:4px}
+#radar-tools button,#radar-tools a,#radar-bar button,#radar-close{border:0;background:white;font:inherit;color:#124f42;text-decoration:none;cursor:pointer;border-radius:8px;padding:8px}
+#radar-tools a{font-weight:700}
+#radar-bar{left:50%;transform:translateX(-50%);top:12px;padding:2px 8px 2px 14px;white-space:nowrap;font-size:14px}
+#radar-time{color:#546c63}
+#radar-credit{bottom:28px;left:12px;padding:3px 8px;font-size:12px}
+#radar-card{bottom:58px;left:12px;max-width:calc(100% - 24px);padding:10px;flex-wrap:wrap}
+#radar-card p{margin:0;font-size:14px}
+.radar-marker{position:relative;width:28px;height:28px;border:2px solid white;border-radius:50%;background:#fff;color:#194ed5;box-shadow:0 1px 5px #21374066;padding:0;font-weight:700}
+.radar-marker i{display:block;font-style:normal}
+.radar-marker b{position:absolute;bottom:29px;left:50%;transform:translateX(-50%);white-space:nowrap;border-radius:6px;padding:1px 5px;background:#2253ba;color:white;font:700 12px/1.4 system-ui}
+.radar-marker.old{color:#74665c}.radar-marker.old b{background:#75695f}
+.radar-marker.cluster{background:#175b4a;color:#fff;width:32px;height:32px}
+@media(max-width:900px){#radar-tools{top:60px}#radar-bar{left:10px;transform:none}}
+@media(max-width:700px){.radar-mode main{height:calc(100dvh - 52px)}#radar-bar{font-size:13px;max-width:calc(100% - 60px);gap:4px;white-space:normal}}

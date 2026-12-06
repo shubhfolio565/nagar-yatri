@@ -6,7 +6,22 @@ const buckets=new Map();
 let focusedStopId=null;
 let cameraIntent=0;
 let historyDepth=history.state?.nagarDepth || 0;
+const params = new URLSearchParams(location.search);
+const radarMode = !['explore','route','id','shape','toward','stop'].some(key=>params.has(key));
+document.body.classList.toggle('radar-mode',radarMode);
 const mapElement=$('map');
+function startRadar(){
+ if (!radarMode) return;
+ const camera = canvasMap || {
+  project:point=>map.project(point).toArray(),
+  zoom:()=>map.getZoom(),
+  go:(point,zoom)=>map.easeTo({center:point,zoom,duration:350}),
+  onMove:fn=>map.on('moveend',fn),
+  addVehicle:(element,point)=>new maplibregl.Marker({element}).setLngLat(point).addTo(map)
+ };
+ camera.go([77.5946,12.9716],13);
+ initializeRadar(camera);
+}
 for(const event of ['pointerdown','wheel','keydown']){
  mapElement.addEventListener(event,()=>{cameraIntent++},{passive:true});
 }
@@ -365,7 +380,7 @@ async function initializeWebGL() {
   const distance = f=>map.project(f.geometry.coordinates).dist(event.point);
   const nearest = candidates.sort((a,b)=>distance(a)-distance(b))[0];
   if (nearest && distance(nearest)<=radius) pickMapStop(nearest.properties.id);
- });ready=true;addNetworkStops();draw()})
+ });ready=true;addNetworkStops();draw();startRadar()})
 }
 initializeWebGL().catch(() => {
  map?.remove();
@@ -374,14 +389,14 @@ initializeWebGL().catch(() => {
  const stylesheet=document.createElement('link');
  stylesheet.rel='stylesheet';stylesheet.href='vendor/canvas-map.css';document.head.append(stylesheet);
  import('./canvas-map.mjs').then(module=>module.createCanvasMap($('map'),pickMapStop,motionDuration)).then(renderer=>{
-  canvasMap=renderer;ready=true;addNetworkStops();draw()
+  canvasMap=renderer;ready=true;addNetworkStops();draw();startRadar()
  }).catch(()=>say('Map unavailable. Browse routes and stops below.'))
 });
 function openInitialSelection() {
  const params=new URLSearchParams(location.search);
  const fallback=Math.max(0,routes.findIndex(r=>r[0]==='500-D'));
  if(!['route','id','shape','toward','stop'].some(key=>params.has(key))) {
-  selectRoute(fallback);search();return;
+  selectRoute(fallback);search();if(params.has('explore')) $('search').focus();return;
  }
  const index=routes.findIndex(([name,head,,id,shape], i)=>
   (name===params.get('route') || sourceRoutes[i][0]===params.get('route')) && id===params.get('id') &&
@@ -399,7 +414,7 @@ function openInitialSelection() {
  search();
  $('share-status').textContent='This link is out of date. Search for a route or stop above.';
 }
-Promise.all([json('data/routes.json'),json('data/stops.json')]).then(([r,s])=>{
+if(!radarMode) Promise.all([json('data/routes.json'),json('data/stops.json')]).then(([r,s])=>{
  sourceRoutes=r;
  ({routes,stops}=RiderNames.timetable(r,s));
  addNetworkStops();openInitialSelection();
