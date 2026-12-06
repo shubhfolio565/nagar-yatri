@@ -2,6 +2,7 @@
 # Run from the repository root with committed source checked out.
 set -eu
 archive=${1:?Pass an absolute output .tar.gz path}
+python3 scripts/check_timetable.py
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
 mkdir -p "$stage/dist/client" "$stage/dist/server" "$stage/.openai"
