@@ -4,6 +4,8 @@ Updated 6 December 2026 (IST). This is an edited project history for contributor
 
 ## Citywide live map
 
+Public Site v18 (application commit `fc3adef`) was verified on desktop WebGL and phone-sized Canvas. Desktop showed 2,655 reported, 455 in view and nine after zooming; phone showed 2,686 reported, 169 in view and 18 after zooming. Both opened an individual bus detail and returned to route search. These are time-specific feed observations.
+
 The homepage opens the Reclaim fleet across routes. Counts use all reported vehicles, including stale and unassigned positions. The in-view count uses viewport coordinates before grouping; zooming in separates groups. Tap a bus for fix age and direction. Search routes & stops opens the timetable explorer, and shared selection links still open directly.
 
 ## Bengaluru phase-one launch steps · 6 December 2026
