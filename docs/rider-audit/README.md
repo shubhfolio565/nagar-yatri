@@ -12,6 +12,8 @@ We compared public Site v13 (application `94c6e63`, GitHub handoff `6ef6d73`) wi
 
 ## Findings-to-release register
 
+R1–R6 shipped on the existing public Site in **v14** at 20:59 IST on 6 December 2026. The main implementation commit was [3a2bfcd](https://github.com/shubhfolio565/nagar-yatri/commit/3a2bfcd5cd929f8f244d7b47f5adc2678fdeb4c3). [af15f6b](https://github.com/shubhfolio565/nagar-yatri/commit/af15f6bf3610c689fdb4343a4475749c7c81b635) corrected the Canvas tip offset for R3 and is the deployed application commit. R7 records the outstanding external dependencies.
+
 | ID | Baseline evidence and rider impact | Decision / affected files | Acceptance check and evidence |
 |---|---|---|---|
 | R1 | Raw names could reach controls or map text, including mixed-script names. | Resolve timetable, feed and vector display fields in names.js, map-names.js, app.js, canvas-map.mjs and liberty.json. | Full timetable, synthetic edge cases and a Kannada browser preference. [Names](names.md) |

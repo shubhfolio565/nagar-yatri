@@ -24,3 +24,29 @@ python tests/rider_journeys.py https://nagar-yatri.beigemotor3.chatgpt.site /tmp
 | Demo outage | On 500-D both renderers showed two markers, then zero with “unavailable”, then two again in 5.4 s. The selected stop and 36-stop list persisted. Desktop center and zoom agreed across all three reads. | Retest on both renderers. Compare successful zero response wording to failed request, observe the legend distinction. |
 
 Baseline integrity: 9,350 patterns, 5,359 route IDs, 5,211 displayed names and 10,165 stops. All stop coordinates and references passed. Six existing Node tests and five Python tests passed.
+
+### Release candidate
+
+The new search result measured 44 CSS px tall. In the simulated 510 px screen, search retained 151.1 px of map. Selecting Central Silk Board on the Hebbala-bound trip showed the next timetable stop and the boarding-side qualification. Back restored Bellanduru City Light Appartment and the Hebbala direction. Both fresh link types and the retired-ID case passed.
+
+Initial Canvas testing found the pin tip 5.8 CSS px above its coordinate. The inline image contributed a text-baseline gap. Block layout restored the tip to within 0.24 px of center in the 393 × 851 view. Desktop WebGL measured 0 px drift on both axes. At Central Silk Board the hosted tile source returned 461 rendered WebGL features in a 760 × 620 stop-only check after the map settled. Feature counts depend on viewport and tile availability.
+
+Before publication, the timetable integrity report, twelve Node tests and five Python tests passed.
+
+## Public release v14
+
+Both public runs passed on 6 December 2026 at approximately 21:00 IST, against release `af15f6b`. The public naming module matched the release file byte for byte. Chromium reported no uncaught page exceptions in either journey. [Public Site](https://nagar-yatri.beigemotor3.chatgpt.site) · [Application commit](https://github.com/shubhfolio565/nagar-yatri/commit/af15f6b) · [Recorded before and after observations](journey-results.json)
+
+| Public test | Desktop WebGL | Touch portrait Canvas |
+|---|---|---|
+| Find Anjanapura; open 215-B in both directions | Both heads, 24 stops each | Both heads, 24 stops each; 44 px reduced-height result |
+| Open independent stop-only, direction-plus-stop and obsolete links | Restored standalone Anjanapura and Hebbala-bound Bellanduru; expired link offered search | Same three outcomes in separate browsing profiles |
+| Demo outage on panned 500-D | 2 → 0 → 2 in 5.4 s; center held at 77.677931° E, 12.922692° N, z15 | 2 → 0 → 2 in 5.4 s; pin tip stayed at (98, 119) CSS px relative to map |
+| Preserve direction, stop and ordered list through refresh | Hebbala, Bellanduru, 36 stops | Hebbala, Bellanduru, 36 stops |
+| Show stop after panning | Tip at center, 0.0 px drift | 0.0 px horizontal, 0.2 px vertical drift |
+| Select Central Silk Board and use Back | Next stop SI Apartment HSR Layout; Back restored Bellanduru | Same stop, boarding explanation and return |
+| Open legend and simulate successful empty feed | Stale, zero and unavailable explanations; empty response reported “0 demo buses on route 500-D (both directions).” | Same statuses and count |
+
+Both captures below restore the same route-direction-stop link on the deployed Site. The two screens use their native viewport widths. Each shows the boarding coordinate at the pin tip, the selected direction, next stop and local crossing qualification. Neither the map coordinate nor the timetable identifies a verified bay or safe pedestrian crossing. [Open this selection](https://nagar-yatri.beigemotor3.chatgpt.site/?route=500-D&id=BMTC%3A547f8d325735&toward=Hebbala&shape=5TOdeIPI&stop=qg3wD8Qt)
+
+![Public Site v14, desktop WebGL and portrait Canvas showing Central Silk Board toward Hebbala](live-boarding.jpg)

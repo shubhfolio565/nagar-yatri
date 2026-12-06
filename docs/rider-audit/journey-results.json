@@ -1,0 +1,794 @@
+{
+  "v13": {
+    "desktop": {
+      "url": "https://nagar-yatri.beigemotor3.chatgpt.site",
+      "phone": false,
+      "canvas": false,
+      "observations": [
+        {
+          "step": "initial",
+          "summary": "Route 500-D",
+          "direction": "Central Silk Board \u00b7 36 stops",
+          "stop": "",
+          "list": 36,
+          "markers": 0,
+          "fleet": "",
+          "results": "",
+          "mapHeight": 764,
+          "width": 1280,
+          "height": 830,
+          "dpr": 1,
+          "locale": "kn-IN",
+          "center": [
+            77.64744500000006,
+            12.979883242875502,
+            11.80366186214967
+          ],
+          "renderer": "WebGL"
+        },
+        {
+          "step": "search",
+          "summary": "Route 500-D",
+          "direction": "Central Silk Board \u00b7 36 stops",
+          "stop": "",
+          "list": 36,
+          "markers": 0,
+          "fleet": "",
+          "results": "Stop \u00b7 Anjanapura RTO Office",
+          "mapHeight": 764,
+          "width": 1280,
+          "height": 830,
+          "dpr": 1,
+          "locale": "kn-IN",
+          "center": [
+            77.64744500000006,
+            12.979883242875502,
+            11.80366186214967
+          ],
+          "renderer": "WebGL"
+        },
+        {
+          "step": "toward-anjanapura",
+          "summary": "Route 215-B",
+          "direction": "Anjanapura RTO Office \u00b7 24 stops",
+          "stop": "Stop \u00b7 Anjanapura RTO Office",
+          "list": 24,
+          "markers": 0,
+          "fleet": "",
+          "results": "",
+          "mapHeight": 764,
+          "width": 1280,
+          "height": 830,
+          "dpr": 1,
+          "locale": "kn-IN",
+          "center": [
+            77.56304000000296,
+            12.864769999998416,
+            15
+          ],
+          "renderer": "WebGL"
+        },
+        {
+          "step": "returned-stop",
+          "summary": "Route 215-B",
+          "direction": "KR Market \u00b7 24 stops",
+          "stop": "Stop \u00b7 Anjanapura RTO Office",
+          "list": 24,
+          "markers": 0,
+          "fleet": "",
+          "results": "",
+          "mapHeight": 764,
+          "width": 1280,
+          "height": 830,
+          "dpr": 1,
+          "locale": "kn-IN",
+          "center": [
+            77.56304,
+            12.864769999999979,
+            15
+          ],
+          "renderer": "WebGL"
+        },
+        {
+          "step": "panned",
+          "summary": "Route 500-D",
+          "direction": "Hebbala \u00b7 36 stops",
+          "stop": "Stop \u00b7 Bellanduru City Light Appartment",
+          "list": 36,
+          "markers": 2,
+          "fleet": "2 demo buses on route 500-D (both directions).",
+          "results": "",
+          "mapHeight": 764,
+          "width": 1280,
+          "height": 830,
+          "dpr": 1,
+          "locale": "kn-IN",
+          "center": [
+            77.67793112701656,
+            12.92269218985949,
+            15
+          ],
+          "renderer": "WebGL"
+        },
+        {
+          "step": "outage",
+          "summary": "Route 500-D",
+          "direction": "Hebbala \u00b7 36 stops",
+          "stop": "Stop \u00b7 Bellanduru City Light Appartment",
+          "list": 36,
+          "markers": 0,
+          "fleet": "Bus positions unavailable. Retrying automatically.",
+          "results": "",
+          "mapHeight": 764,
+          "width": 1280,
+          "height": 830,
+          "dpr": 1,
+          "locale": "kn-IN",
+          "center": [
+            77.67793112701656,
+            12.92269218985949,
+            15
+          ],
+          "renderer": "WebGL"
+        },
+        {
+          "step": "recovery",
+          "summary": "Route 500-D",
+          "direction": "Hebbala \u00b7 36 stops",
+          "stop": "Stop \u00b7 Bellanduru City Light Appartment",
+          "list": 36,
+          "markers": 2,
+          "fleet": "2 demo buses on route 500-D (both directions).",
+          "results": "",
+          "mapHeight": 764,
+          "width": 1280,
+          "height": 830,
+          "dpr": 1,
+          "locale": "kn-IN",
+          "center": [
+            77.67793112701656,
+            12.92269218985949,
+            15
+          ],
+          "renderer": "WebGL"
+        }
+      ],
+      "chromium": "156.0.8078.79",
+      "resultHeight": 40.1875,
+      "stop_link": {
+        "stop": "Stop \u00b7 Anjanapura RTO Office",
+        "summary": "Stop details",
+        "direction": null
+      },
+      "route_link": {
+        "stop": "Stop \u00b7 Bellanduru City Light Appartment",
+        "summary": "Route 500-D",
+        "direction": "Hebbala \u00b7 36 stops"
+      },
+      "expired": {
+        "stop": "",
+        "summary": "Route 500-D",
+        "direction": "Hebbala \u00b7 36 stops"
+      },
+      "recoverySeconds": 5.4,
+      "pass": true,
+      "errors": []
+    },
+    "phone": {
+      "url": "https://nagar-yatri.beigemotor3.chatgpt.site",
+      "phone": true,
+      "canvas": true,
+      "observations": [
+        {
+          "step": "initial",
+          "summary": "Route 500-D",
+          "direction": "Central Silk Board \u00b7 36 stops",
+          "stop": "",
+          "list": 36,
+          "markers": 0,
+          "fleet": "",
+          "results": "",
+          "mapHeight": 367.53125,
+          "width": 393,
+          "height": 851,
+          "dpr": 1,
+          "locale": "kn-IN",
+          "center": null,
+          "renderer": "Canvas"
+        },
+        {
+          "step": "search",
+          "summary": "Route 500-D",
+          "direction": "Central Silk Board \u00b7 36 stops",
+          "stop": "",
+          "list": 36,
+          "markers": 0,
+          "fleet": "",
+          "results": "Stop \u00b7 Anjanapura RTO Office",
+          "mapHeight": 210.671875,
+          "width": 393,
+          "height": 510,
+          "dpr": 1,
+          "locale": "kn-IN",
+          "center": null,
+          "renderer": "Canvas"
+        },
+        {
+          "step": "toward-anjanapura",
+          "summary": "Route 215-B",
+          "direction": "Anjanapura RTO Office \u00b7 24 stops",
+          "stop": "Stop \u00b7 Anjanapura RTO Office",
+          "list": 24,
+          "markers": 0,
+          "fleet": "",
+          "results": "",
+          "mapHeight": 367.53125,
+          "width": 393,
+          "height": 851,
+          "dpr": 1,
+          "locale": "kn-IN",
+          "center": null,
+          "renderer": "Canvas"
+        },
+        {
+          "step": "returned-stop",
+          "summary": "Route 215-B",
+          "direction": "KR Market \u00b7 24 stops",
+          "stop": "Stop \u00b7 Anjanapura RTO Office",
+          "list": 24,
+          "markers": 0,
+          "fleet": "",
+          "results": "",
+          "mapHeight": 367.53125,
+          "width": 393,
+          "height": 851,
+          "dpr": 1,
+          "locale": "kn-IN",
+          "center": null,
+          "renderer": "Canvas"
+        },
+        {
+          "step": "panned",
+          "summary": "Route 500-D",
+          "direction": "Hebbala \u00b7 36 stops",
+          "stop": "Stop \u00b7 Bellanduru City Light Appartment",
+          "list": 36,
+          "markers": 2,
+          "fleet": "2 demo buses on route 500-D (both directions).",
+          "results": "",
+          "mapHeight": 367.53125,
+          "width": 393,
+          "height": 851,
+          "dpr": 1,
+          "locale": "kn-IN",
+          "center": null,
+          "renderer": "Canvas"
+        },
+        {
+          "step": "outage",
+          "summary": "Route 500-D",
+          "direction": "Hebbala \u00b7 36 stops",
+          "stop": "Stop \u00b7 Bellanduru City Light Appartment",
+          "list": 36,
+          "markers": 0,
+          "fleet": "Bus positions unavailable. Retrying automatically.",
+          "results": "",
+          "mapHeight": 367.53125,
+          "width": 393,
+          "height": 851,
+          "dpr": 1,
+          "locale": "kn-IN",
+          "center": null,
+          "renderer": "Canvas"
+        },
+        {
+          "step": "recovery",
+          "summary": "Route 500-D",
+          "direction": "Hebbala \u00b7 36 stops",
+          "stop": "Stop \u00b7 Bellanduru City Light Appartment",
+          "list": 36,
+          "markers": 2,
+          "fleet": "2 demo buses on route 500-D (both directions).",
+          "results": "",
+          "mapHeight": 367.53125,
+          "width": 393,
+          "height": 851,
+          "dpr": 1,
+          "locale": "kn-IN",
+          "center": null,
+          "renderer": "Canvas"
+        }
+      ],
+      "chromium": "156.0.8078.79",
+      "resultHeight": 40.1875,
+      "stop_link": {
+        "stop": "Stop \u00b7 Anjanapura RTO Office",
+        "summary": "Stop details",
+        "direction": null
+      },
+      "route_link": {
+        "stop": "Stop \u00b7 Bellanduru City Light Appartment",
+        "summary": "Route 500-D",
+        "direction": "Hebbala \u00b7 36 stops"
+      },
+      "expired": {
+        "stop": "",
+        "summary": "Route 500-D",
+        "direction": "Hebbala \u00b7 36 stops"
+      },
+      "recoverySeconds": 5.4,
+      "pass": true,
+      "errors": []
+    }
+  },
+  "v14": {
+    "desktop": {
+      "url": "https://nagar-yatri.beigemotor3.chatgpt.site",
+      "phone": false,
+      "canvas": false,
+      "observations": [
+        {
+          "step": "initial",
+          "summary": "Route 500-D",
+          "direction": "Central Silk Board \u00b7 36 stops",
+          "stop": "",
+          "list": 36,
+          "markers": 0,
+          "fleet": "",
+          "results": "",
+          "mapHeight": 764,
+          "width": 1280,
+          "height": 830,
+          "dpr": 1,
+          "locale": "kn-IN",
+          "center": [
+            77.59467417156145,
+            12.971611626290851,
+            11.000564866683574
+          ],
+          "pinTipRelativeToMap": null,
+          "renderer": "WebGL"
+        },
+        {
+          "step": "search",
+          "summary": "Route 500-D",
+          "direction": "Central Silk Board \u00b7 36 stops",
+          "stop": "",
+          "list": 36,
+          "markers": 0,
+          "fleet": "",
+          "results": "Stop \u00b7 Anjanapura RTO Office",
+          "mapHeight": 764,
+          "width": 1280,
+          "height": 830,
+          "dpr": 1,
+          "locale": "kn-IN",
+          "center": [
+            77.64744500000006,
+            12.979883242875502,
+            11.80366186214967
+          ],
+          "pinTipRelativeToMap": null,
+          "renderer": "WebGL"
+        },
+        {
+          "step": "toward-anjanapura",
+          "summary": "Route 215-B",
+          "direction": "Anjanapura RTO Office \u00b7 24 stops",
+          "stop": "Stop \u00b7 Anjanapura RTO Office",
+          "list": 24,
+          "markers": 0,
+          "fleet": "",
+          "results": "",
+          "mapHeight": 764,
+          "width": 1280,
+          "height": 830,
+          "dpr": 1,
+          "locale": "kn-IN",
+          "center": [
+            77.56304,
+            12.864769999999979,
+            15
+          ],
+          "pinTipRelativeToMap": [
+            465,
+            382
+          ],
+          "renderer": "WebGL"
+        },
+        {
+          "step": "returned-stop",
+          "summary": "Route 215-B",
+          "direction": "KR Market \u00b7 24 stops",
+          "stop": "Stop \u00b7 Anjanapura RTO Office",
+          "list": 24,
+          "markers": 0,
+          "fleet": "",
+          "results": "",
+          "mapHeight": 764,
+          "width": 1280,
+          "height": 830,
+          "dpr": 1,
+          "locale": "kn-IN",
+          "center": [
+            77.56304000000102,
+            12.864769999999467,
+            15
+          ],
+          "pinTipRelativeToMap": [
+            465,
+            382
+          ],
+          "renderer": "WebGL"
+        },
+        {
+          "step": "panned",
+          "summary": "Route 500-D",
+          "direction": "Hebbala \u00b7 36 stops",
+          "stop": "Stop \u00b7 Bellanduru City Light Appartment",
+          "list": 36,
+          "markers": 2,
+          "fleet": "2 demo buses on route 500-D (both directions).",
+          "results": "",
+          "mapHeight": 764,
+          "width": 1280,
+          "height": 830,
+          "dpr": 1,
+          "locale": "kn-IN",
+          "center": [
+            77.6779311270194,
+            12.92269218985949,
+            15
+          ],
+          "pinTipRelativeToMap": [
+            279,
+            275
+          ],
+          "renderer": "WebGL"
+        },
+        {
+          "step": "outage",
+          "summary": "Route 500-D",
+          "direction": "Hebbala \u00b7 36 stops",
+          "stop": "Stop \u00b7 Bellanduru City Light Appartment",
+          "list": 36,
+          "markers": 0,
+          "fleet": "Bus positions unavailable. Retrying automatically.",
+          "results": "",
+          "mapHeight": 764,
+          "width": 1280,
+          "height": 830,
+          "dpr": 1,
+          "locale": "kn-IN",
+          "center": [
+            77.6779311270194,
+            12.92269218985949,
+            15
+          ],
+          "pinTipRelativeToMap": [
+            279,
+            275
+          ],
+          "renderer": "WebGL"
+        },
+        {
+          "step": "recovery",
+          "summary": "Route 500-D",
+          "direction": "Hebbala \u00b7 36 stops",
+          "stop": "Stop \u00b7 Bellanduru City Light Appartment",
+          "list": 36,
+          "markers": 2,
+          "fleet": "2 demo buses on route 500-D (both directions).",
+          "results": "",
+          "mapHeight": 764,
+          "width": 1280,
+          "height": 830,
+          "dpr": 1,
+          "locale": "kn-IN",
+          "center": [
+            77.6779311270194,
+            12.92269218985949,
+            15
+          ],
+          "pinTipRelativeToMap": [
+            279,
+            275
+          ],
+          "renderer": "WebGL"
+        },
+        {
+          "step": "boarding",
+          "summary": "Route 500-D",
+          "direction": "Hebbala \u00b7 36 stops",
+          "stop": "Stop \u00b7 Central Silk Board",
+          "list": 36,
+          "markers": 2,
+          "fleet": "2 demo buses on route 500-D (both directions).",
+          "results": "",
+          "mapHeight": 764,
+          "width": 1280,
+          "height": 830,
+          "dpr": 1,
+          "locale": "kn-IN",
+          "center": [
+            77.62355000000002,
+            12.918030000000016,
+            15
+          ],
+          "pinTipRelativeToMap": [
+            465,
+            382
+          ],
+          "renderer": "WebGL"
+        },
+        {
+          "step": "back",
+          "summary": "Route 500-D",
+          "direction": "Hebbala \u00b7 36 stops",
+          "stop": "Stop \u00b7 Bellanduru City Light Appartment",
+          "list": 36,
+          "markers": 2,
+          "fleet": "2 demo buses on route 500-D (both directions).",
+          "results": "",
+          "mapHeight": 764,
+          "width": 1280,
+          "height": 830,
+          "dpr": 1,
+          "locale": "kn-IN",
+          "center": [
+            77.67293803492407,
+            12.924792800845239,
+            15
+          ],
+          "pinTipRelativeToMap": [
+            512,
+            375
+          ],
+          "renderer": "WebGL"
+        }
+      ],
+      "chromium": "156.0.8078.79",
+      "resultHeight": 44,
+      "stop_link": {
+        "stop": "Stop \u00b7 Anjanapura RTO Office",
+        "summary": "Stop details",
+        "direction": null
+      },
+      "route_link": {
+        "stop": "Stop \u00b7 Bellanduru City Light Appartment",
+        "summary": "Route 500-D",
+        "direction": "Hebbala \u00b7 36 stops"
+      },
+      "expired": {
+        "stop": "",
+        "summary": "Route 500-D",
+        "direction": "Hebbala \u00b7 36 stops"
+      },
+      "recoverySeconds": 5.4,
+      "centeredPinOffsetPx": [
+        0.0,
+        0.0
+      ],
+      "boardingBack": "Stop \u00b7 Bellanduru City Light Appartment",
+      "zero": "0 demo buses on route 500-D (both directions).",
+      "pass": true,
+      "errors": []
+    },
+    "phone": {
+      "url": "https://nagar-yatri.beigemotor3.chatgpt.site",
+      "phone": true,
+      "canvas": true,
+      "observations": [
+        {
+          "step": "initial",
+          "summary": "Route 500-D",
+          "direction": "Central Silk Board \u00b7 36 stops",
+          "stop": "",
+          "list": 36,
+          "markers": 0,
+          "fleet": "",
+          "results": "",
+          "mapHeight": 367.53125,
+          "width": 393,
+          "height": 851,
+          "dpr": 1,
+          "locale": "kn-IN",
+          "center": null,
+          "pinTipRelativeToMap": null,
+          "renderer": "Canvas"
+        },
+        {
+          "step": "search",
+          "summary": "Route 500-D",
+          "direction": "Central Silk Board \u00b7 36 stops",
+          "stop": "",
+          "list": 36,
+          "markers": 0,
+          "fleet": "",
+          "results": "Stop \u00b7 Anjanapura RTO Office",
+          "mapHeight": 151.125,
+          "width": 393,
+          "height": 510,
+          "dpr": 1,
+          "locale": "kn-IN",
+          "center": null,
+          "pinTipRelativeToMap": null,
+          "renderer": "Canvas"
+        },
+        {
+          "step": "toward-anjanapura",
+          "summary": "Route 215-B",
+          "direction": "Anjanapura RTO Office \u00b7 24 stops",
+          "stop": "Stop \u00b7 Anjanapura RTO Office",
+          "list": 24,
+          "markers": 0,
+          "fleet": "",
+          "results": "",
+          "mapHeight": 367.53125,
+          "width": 393,
+          "height": 851,
+          "dpr": 1,
+          "locale": "kn-IN",
+          "center": null,
+          "pinTipRelativeToMap": [
+            197,
+            184
+          ],
+          "renderer": "Canvas"
+        },
+        {
+          "step": "returned-stop",
+          "summary": "Route 215-B",
+          "direction": "KR Market \u00b7 24 stops",
+          "stop": "Stop \u00b7 Anjanapura RTO Office",
+          "list": 24,
+          "markers": 0,
+          "fleet": "",
+          "results": "",
+          "mapHeight": 367.53125,
+          "width": 393,
+          "height": 851,
+          "dpr": 1,
+          "locale": "kn-IN",
+          "center": null,
+          "pinTipRelativeToMap": [
+            197,
+            184
+          ],
+          "renderer": "Canvas"
+        },
+        {
+          "step": "panned",
+          "summary": "Route 500-D",
+          "direction": "Hebbala \u00b7 36 stops",
+          "stop": "Stop \u00b7 Bellanduru City Light Appartment",
+          "list": 36,
+          "markers": 2,
+          "fleet": "2 demo buses on route 500-D (both directions).",
+          "results": "",
+          "mapHeight": 367.53125,
+          "width": 393,
+          "height": 851,
+          "dpr": 1,
+          "locale": "kn-IN",
+          "center": null,
+          "pinTipRelativeToMap": [
+            98,
+            119
+          ],
+          "renderer": "Canvas"
+        },
+        {
+          "step": "outage",
+          "summary": "Route 500-D",
+          "direction": "Hebbala \u00b7 36 stops",
+          "stop": "Stop \u00b7 Bellanduru City Light Appartment",
+          "list": 36,
+          "markers": 0,
+          "fleet": "Bus positions unavailable. Retrying automatically.",
+          "results": "",
+          "mapHeight": 367.53125,
+          "width": 393,
+          "height": 851,
+          "dpr": 1,
+          "locale": "kn-IN",
+          "center": null,
+          "pinTipRelativeToMap": [
+            98,
+            119
+          ],
+          "renderer": "Canvas"
+        },
+        {
+          "step": "recovery",
+          "summary": "Route 500-D",
+          "direction": "Hebbala \u00b7 36 stops",
+          "stop": "Stop \u00b7 Bellanduru City Light Appartment",
+          "list": 36,
+          "markers": 2,
+          "fleet": "2 demo buses on route 500-D (both directions).",
+          "results": "",
+          "mapHeight": 367.53125,
+          "width": 393,
+          "height": 851,
+          "dpr": 1,
+          "locale": "kn-IN",
+          "center": null,
+          "pinTipRelativeToMap": [
+            98,
+            119
+          ],
+          "renderer": "Canvas"
+        },
+        {
+          "step": "boarding",
+          "summary": "Route 500-D",
+          "direction": "Hebbala \u00b7 36 stops",
+          "stop": "Stop \u00b7 Central Silk Board",
+          "list": 36,
+          "markers": 2,
+          "fleet": "2 demo buses on route 500-D (both directions).",
+          "results": "",
+          "mapHeight": 367.53125,
+          "width": 393,
+          "height": 851,
+          "dpr": 1,
+          "locale": "kn-IN",
+          "center": null,
+          "pinTipRelativeToMap": [
+            197,
+            184
+          ],
+          "renderer": "Canvas"
+        },
+        {
+          "step": "back",
+          "summary": "Route 500-D",
+          "direction": "Hebbala \u00b7 36 stops",
+          "stop": "Stop \u00b7 Bellanduru City Light Appartment",
+          "list": 36,
+          "markers": 2,
+          "fleet": "2 demo buses on route 500-D (both directions).",
+          "results": "",
+          "mapHeight": 367.53125,
+          "width": 393,
+          "height": 851,
+          "dpr": 1,
+          "locale": "kn-IN",
+          "center": null,
+          "pinTipRelativeToMap": [
+            197,
+            184
+          ],
+          "renderer": "Canvas"
+        }
+      ],
+      "chromium": "156.0.8078.79",
+      "resultHeight": 44,
+      "stop_link": {
+        "stop": "Stop \u00b7 Anjanapura RTO Office",
+        "summary": "Stop details",
+        "direction": null
+      },
+      "route_link": {
+        "stop": "Stop \u00b7 Bellanduru City Light Appartment",
+        "summary": "Route 500-D",
+        "direction": "Hebbala \u00b7 36 stops"
+      },
+      "expired": {
+        "stop": "",
+        "summary": "Route 500-D",
+        "direction": "Hebbala \u00b7 36 stops"
+      },
+      "recoverySeconds": 5.4,
+      "centeredPinOffsetPx": [
+        0.0,
+        0.2
+      ],
+      "boardingBack": "Stop \u00b7 Bellanduru City Light Appartment",
+      "zero": "0 demo buses on route 500-D (both directions).",
+      "pass": true,
+      "errors": []
+    }
+  }
+}
