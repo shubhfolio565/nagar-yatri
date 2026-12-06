@@ -20,3 +20,7 @@ python -m unittest discover -s tests
 To exercise an outage locally, start file-driven mode with a missing file. The endpoint returns 503. Place a valid synthetic snapshot there and request again after the retry window. A reproducible full HTTP outage/recovery sequence with eight concurrent readers runs in the Node test suite.
 
 The Sites Worker in `site-worker.mjs` serves the same synthetic fleet at the same-origin API path. A request with `?simulate=outage` returns a test 503 for that request only. The frontend automatically retries normally after five seconds. Route scope includes both directions. All-fleet scope includes unassigned vehicles. Updates replace marker overlays without fitting the route or resetting the camera. To package the site, run `scripts/package-demo-site.sh /absolute/path/to/build.tar.gz` from the checkout root. Static assets are staged in dist/client and the Worker is bundled into dist/server.
+
+## Reclaim route positions
+
+The Sites Worker serves /api/bengaluru/live-vehicles. Pass a route query containing the exact static route ID to filter the snapshot. With no route filter it returns the normalized fleet, including unresolved assignments. The payload carries mode live, per-vehicle fix age, freshness and assignment. HTTP 503 means the source is unavailable. Refresh the timetable lookup with python scripts/build_live_index.py using the same GTFS archive as the explorer import. Run npm ci --prefix backend before running the Node tests.

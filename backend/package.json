@@ -1,0 +1,5 @@
+{
+  "dependencies": {
+    "gtfs-realtime-bindings": "3.0.0"
+  }
+}

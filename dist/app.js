@@ -135,8 +135,10 @@ function browseStop(id) {
 }
 function setStopOnly(active) {
  $('details').classList.toggle('stop-only',active);
+ $('live').disabled=active;
  $('demo').disabled=active;
- if(active && $('demo').checked){
+ if(active && ($('demo').checked || $('live').checked)){
+  $('live').checked=false;
   $('demo').checked=false;
   toggleFleet();
  }
@@ -200,15 +202,16 @@ let fleet = null, timer, requestId = 0, outage = false, markers = [];
 function demo() {
  for (const marker of markers) marker.remove();
  markers = [];
- if (!$('demo').checked || current < 0) return;
- if (!fleet) { $('fleet-status').textContent = 'Loading demo positions…'; return; }
+ const live = $('live').checked;
+ if ((!live && !$('demo').checked) || current < 0) return;
+ if (!fleet) { $('fleet-status').textContent = live ? 'Loading reported positions…' : 'Loading demo positions…'; return; }
  if (fleet.status !== 'available') {
   $('fleet-status').textContent = 'Bus positions unavailable. Retrying automatically.';
   return;
  }
- const all = $('fleet-scope').value === 'all';
- const visible = fleet.vehicles.filter(v => all || v.route === sourceRoutes[current][0]);
- $('fleet-status').textContent = visible.length + ' demo ' + (visible.length === 1 ? 'bus' : 'buses') +
+ const all = !live && $('fleet-scope').value === 'all';
+ const visible = fleet.vehicles.filter(v => live ? v.routeId === sourceRoutes[current][3] : all || v.route === sourceRoutes[current][0]);
+ $('fleet-status').textContent = visible.length + (live ? ' reported ' : ' demo ') + (visible.length === 1 ? 'bus' : 'buses') +
    (all ? ' across the test fleet.' : ' on route ' + routes[current][0] + ' (both directions).');
  if (!ready) return;
  for (const vehicle of visible) {
@@ -217,7 +220,7 @@ function demo() {
     'Last seen ' + (age < 60 ? age + ' sec' : Math.floor(age / 60) + ' min') + ' ago';
   const route = RiderNames.sourceText(vehicle.route, 'Route unknown');
   const ageState = vehicle.freshness === 'stale' ? 'Stale · ' : '';
-  const detail = 'Demo · ' + ageState + route + ' · ' + (RiderNames.sourceText(vehicle.direction) ? 'Toward ' + RiderNames.sourceText(vehicle.direction) : 'Direction unknown') + ' · ' + lastSeen;
+  const detail = (live ? 'Reclaim · ' : 'Demo · ') + ageState + route + ' · ' + (RiderNames.sourceText(vehicle.direction) ? 'Toward ' + RiderNames.sourceText(vehicle.direction) : 'Direction unknown') + ' · ' + lastSeen;
   const el = document.createElement('button');
   el.className = 'marker'; el.dataset.state = vehicle.freshness;
   el.dataset.route = vehicle.route || 'unknown'; el.title = detail; el.setAttribute('aria-label', detail);
@@ -225,7 +228,7 @@ function demo() {
   arrow.textContent = vehicle.bearing === null ? '●' : '▲';
   arrow.style.transform = 'rotate(' + (vehicle.bearing || 0) + 'deg)';
   const label = document.createElement('b'), time = document.createElement('span');
-  label.textContent = route + ' · Demo'; time.textContent = ageState + lastSeen; label.append(time); el.append(arrow,label);
+  label.textContent = route + (live ? '' : ' · Demo'); time.textContent = ageState + lastSeen; label.append(time); el.append(arrow,label);
   const point = [vehicle.longitude, vehicle.latitude];
   el.onclick = () => { $('fleet-status').textContent = detail; };
   markers.push(canvasMap ? canvasMap.addVehicle(el,point) : new maplibregl.Marker({element:el}).setLngLat(point).addTo(map));
@@ -234,18 +237,19 @@ function demo() {
 async function refreshFleet(simulate = false) {
  clearTimeout(timer);
  const id = ++requestId;
+ const live = $('live').checked;
  try {
-  const res = await fetch('/api/bengaluru/vehicles' + (simulate ? '?simulate=outage' : ''), {signal: AbortSignal.timeout(10000)});
+  const res = await fetch(live ? '/api/bengaluru/live-vehicles?route=' + encodeURIComponent(sourceRoutes[current][3]) : '/api/bengaluru/vehicles' + (simulate ? '?simulate=outage' : ''), {signal: AbortSignal.timeout(10000)});
   if (!res.ok) throw Error(res.status);
   const data = await res.json();
-  if (data.mode !== 'test' || data.status !== 'available' || !Array.isArray(data.vehicles)) throw Error();
+  if (data.mode !== (live ? 'live' : 'test') || data.status !== 'available' || !Array.isArray(data.vehicles)) throw Error();
   if (id === requestId) fleet = data;
  } catch {
   if (id === requestId) fleet = {status:'unavailable'};
  }
  if (id !== requestId) return;
  outage = false; $('fleet-outage').disabled = false;
- demo(); timer = setTimeout(refreshFleet, simulate ? 5000 : 15000);
+ demo(); timer = setTimeout(refreshFleet, live ? 30000 : simulate ? 5000 : 15000);
 }
 $('fleet-scope').onchange = demo;
 $('fleet-outage').onclick = () => {
@@ -253,7 +257,9 @@ $('fleet-outage').onclick = () => {
  outage = true; $('fleet-outage').disabled = true; refreshFleet(true);
 };
 function toggleFleet() {
- const enabled = $('demo').checked;
+ const live = $('live').checked;
+ const enabled = live || $('demo').checked;
+ for (const el of [$('fleet-scope'),document.querySelector('label[for=fleet-scope]'),$('fleet-outage')]) el.hidden=live;
  $('fleet-controls').hidden = !enabled;
  clearTimeout(timer); ++requestId; fleet = null; outage = false; $('fleet-outage').disabled = false;
  demo(); if (enabled) refreshFleet();
@@ -272,7 +278,8 @@ async function selectRoute(index,stopId=null){
  $('selected-stop').textContent='';
  $('copy-link').disabled=false;
  focusedStopId=null;
- const request=++version;current=index;const [name,head,ids,,shape]=routes[index];
+ const request=++version;current=index;if($('live').checked){fleet=null;refreshFleet()}
+ const [name,head,ids,,shape]=routes[index];
  popup?.remove();demo();$('summary').replaceChildren();const h=document.createElement('h2');h.textContent='Route '+name;$('summary').append(h);
  const dir=$('direction');dir.replaceChildren();routes.forEach((r,i)=>{if(sourceRoutes[i][0]===sourceRoutes[index][0]){const option=new Option(r[1]+' · '+r[2].length+' stops',i);dir.add(option)}});dir.value=index;
  $('stops').replaceChildren();
@@ -315,7 +322,8 @@ $('search').oninput=search;$('direction').onchange=e=>{
  const index=Number(e.target.value);
  const stop=routes[index][2].includes(focusedStopId)?focusedStopId:null;
  navigate(()=>selectRoute(index,stop));
-};$('demo').onchange=toggleFleet;
+};
+for(const [id,other] of [['live','demo'],['demo','live']]) $(id).onchange=()=>{if($(id).checked) $(other).checked=false;toggleFleet()};
 async function initializeWebGL() {
  const style = EnglishMapStyle(await json('liberty.json'));
  // MapLibre requires absolute sprite URLs, including the Site's own highway shields.

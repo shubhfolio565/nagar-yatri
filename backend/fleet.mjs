@@ -40,6 +40,7 @@ export function normalize(feed, timetable, now) {
     vehicles.set(id, {
       id, latitude, longitude, fixAt: fix,
       bearing: Number.isFinite(bearing) && bearing >= 0 && bearing < 360 ? bearing : null,
+      routeId: conflict || !label ? null : routeId,
       route: conflict ? null : label ?? null,
       direction: exact ? trip.direction ?? null : null,
       assignment: conflict ? 'conflict' : exact ? 'trip' : label ? 'route_only' : 'unknown',
@@ -56,7 +57,7 @@ function withAge(vehicle, now) {
 }
 
 // One instance per server process; all requests share the same refresh and retry window.
-export function createFleetCache({read, timetable, clock = Date.now, ttlMs = 15000}) {
+export function createFleetCache({read, timetable, clock = Date.now, ttlMs = 15000, mode = 'test'}) {
   let snapshot, refresh, available = false, checkedAt = null, retryAt = 0;
   async function update() {
     try {
@@ -82,7 +83,7 @@ export function createFleetCache({read, timetable, clock = Date.now, ttlMs = 150
     if (refresh) await refresh;
     const now = Math.floor(clock() / 1000);
     return {
-      mode: 'test', status: available ? 'available' : 'unavailable', checkedAt,
+      mode, status: available ? 'available' : 'unavailable', checkedAt,
       lastSuccessAt: snapshot?.receivedAt ?? null, feedAt: snapshot?.feedAt ?? null,
       rejectedRecordsAtLastSuccess: snapshot?.rejected ?? null,
       vehicles: available ? snapshot.vehicles.map(vehicle => withAge(vehicle, now)) : null,

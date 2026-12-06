@@ -2,7 +2,7 @@
 <header><div class="brand"><b class="logo">N</b>Nagar Yatri</div><span class="city">Bengaluru</span></header>
 <main><aside><div class="intro"><small>BMTC NETWORK</small><h1>Bus explorer</h1><label for="search">Find a route or stop</label><input id="search" placeholder="Route number or stop name" type="search" autocomplete="off"><div id="results" aria-live="polite"></div></div>
 <section id="details"><div id="summary" tabindex="-1" aria-live="polite">Loading Bengaluru routes…</div><label for="direction">Direction</label><select id="direction"></select><div class="selection-actions"><button type="button" id="selection-back" hidden>Back</button><button type="button" id="recenter" disabled>Show route</button></div><div class="share"><button type="button" id="copy-link" disabled>Copy link</button><span id="selected-stop"></span></div>
-<p id="boarding-detail" hidden></p><p id="share-status" role="status"></p><input id="manual-link" type="url" aria-label="Link to copy" readonly hidden><label class="demo"><input type="checkbox" id="demo"> Demo fleet</label><div id="fleet-controls" hidden>
+<p id="boarding-detail" hidden></p><p id="share-status" role="status"></p><input id="manual-link" type="url" aria-label="Link to copy" readonly hidden><label class="demo"><input type="checkbox" id="live" disabled> Live buses · Reclaim</label><label class="demo"><input type="checkbox" id="demo"> Demo fleet</label><div id="fleet-controls" hidden>
 <label for="fleet-scope">Demo vehicles</label><select id="fleet-scope"><option value="route">Selected route</option><option value="all">All demo vehicles</option></select>
 <p id="fleet-status" role="status"></p><button type="button" id="fleet-outage">Simulate outage</button>
 </div><h3>Stops</h3><div id="stops"></div></section>
