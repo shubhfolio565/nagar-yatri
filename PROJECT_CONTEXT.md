@@ -2,9 +2,24 @@
 
 Updated 6 December 2026 (IST). This is an edited project history for contributors starting a fresh Codex chat. Check the current repository and deployed version before acting on this snapshot.
 
+## Bengaluru phase-one launch steps · 6 December 2026
+
+| Step | Status | Deliverable |
+|---|---|---|
+| 1 | Complete | Shared GitHub repository, editor handoff and public ChatGPT Site. |
+| 2 | Complete | Citywide route and stop search, direction selection, ordered stops and a flat map. |
+| 3 | Complete | Shareable route, direction and stop links with stale-link recovery. |
+| 4 | Complete | Timetable validation. Current release passed. Removing one referenced stop from a temporary copy correctly flagged 135 references, including 500-D toward Hebbala. |
+| 5 | Complete | Weeklong feed study, offline fleet validation and synthetic demo with freshness and outage handling. |
+| 6 | Complete | v15 publication and served-file comparison. Public desktop WebGL and phone-sized Canvas rider journeys passed on v15. The demo recovered in 5.3 and 5.4 seconds respectively and preserved the selected stop and 36-stop list. |
+| 7 | Pending | Test the published explorer on a physical Android phone, including the native keyboard, sharing into a fresh browser, direction changes, and returning to a stop after an outage. |
+| 8 | Pending | Confirm production display and caching terms, cost and allowed polling for a live source. IUDX registration remains on hold. |
+| 9 | Pending | Connect that source to a shared server-side reader; measure age, duplicates, trip/direction matches and gaps across Bengaluru. |
+| 10 | Pending | Compare displayed vehicles against independent in-service counts by place, time and direction, and decide what live coverage riders can rely on. |
+
 ## Worldwide urban roads · 6 December 2026
 
-Codex updated the shared road hierarchy and built worldwide regional-road, locality and landmark tiles. The [four-city audit](docs/map-audit/urban-roads.md) measures street widths and contrast across Bengaluru, Mumbai, London and Tokyo. The earlier 79.2% is the historical four-view Indian score. It does not measure worldwide map similarity. Publication of this update is pending verification.
+Codex updated the shared road hierarchy and built worldwide regional-road, locality and landmark tiles. The [four-city audit](docs/map-audit/urban-roads.md) measures street widths and contrast across Bengaluru, Mumbai, London and Tokyo. The earlier 79.2% is the historical four-view Indian score. It does not measure worldwide map similarity. Sites reports a successful v15 deployment of application commit `2e3aa27`. The public HTML, app.js and liberty.json matched the release checkout byte for byte on 6 December.
 
 ## Boarding and map audit · 6 December 2026
 
