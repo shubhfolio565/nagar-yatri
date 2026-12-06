@@ -13,7 +13,7 @@ const mapElement=$('map');
 function startRadar(){
  if (!radarMode) return;
  const camera = canvasMap || {
-  project:point=>map.project(point).toArray(),
+  project:point=>{const {x,y}=map.project(point);return [x,y]},
   zoom:()=>map.getZoom(),
   go:(point,zoom)=>map.easeTo({center:point,zoom,duration:350}),
   onMove:fn=>map.on('moveend',fn),
