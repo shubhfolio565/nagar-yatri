@@ -2,6 +2,10 @@
 
 Updated 6 December 2026 (IST). This is an edited project history for contributors starting a fresh Codex chat. Check the current repository and deployed version before acting on this snapshot.
 
+## Boarding and map audit · 6 December 2026
+
+The [rider audit](docs/rider-audit/README.md) compares the existing public v13 release against Google Maps and tests new boarding directions, selected-stop symbols, English display, service explanations and map return controls. v13 application `94c6e63` and handoff `6ef6d73` were reconciled before editing. The public release and browser verification are recorded after publication.
+
 ## Regional map audit · 6 December 2026
 
 Codex tested the new regional basemap and neighbourhood/street label placement against four matched Google views. The sample scored 19/24 (79.2%), up from 16/24 (66.7%). Site v13 shipped commit `94c6e63` at approximately 13:08 IST. Public WebGL and phone-sized Canvas checks passed, and the deployed assets matched GitHub. The v12 sharing and opt-in demo fleet remain available. [Scorecard, screenshots, sources and remaining gaps](docs/map-audit/regional-labels.md)

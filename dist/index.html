@@ -1,11 +1,35 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nagar Yatri · Bengaluru bus map</title><link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="vendor/map.css"><link rel="stylesheet" href="style.css"></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content"><title>Nagar Yatri · Bengaluru bus map</title><link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="vendor/map.css"><link rel="stylesheet" href="style.css"></head><body>
 <header><div class="brand"><b class="logo">N</b>Nagar Yatri</div><span class="city">Bengaluru</span></header>
 <main><aside><div class="intro"><small>BMTC NETWORK</small><h1>Bus explorer</h1><label for="search">Find a route or stop</label><input id="search" placeholder="Route number or stop name" type="search" autocomplete="off"><div id="results" aria-live="polite"></div></div>
-<section id="details"><div id="summary" aria-live="polite">Loading Bengaluru routes…</div><label for="direction">Direction</label><select id="direction"></select><div class="share"><button type="button" id="copy-link" disabled>Copy link</button><span id="selected-stop"></span></div>
-<p id="share-status" role="status"></p><input id="manual-link" type="url" aria-label="Link to copy" readonly hidden><div id="fleet-controls" hidden>
+<section id="details"><div id="summary" tabindex="-1" aria-live="polite">Loading Bengaluru routes…</div><label for="direction">Direction</label><select id="direction"></select><div class="selection-actions"><button type="button" id="selection-back" hidden>Back</button><button type="button" id="recenter" disabled>Show route</button></div><div class="share"><button type="button" id="copy-link" disabled>Copy link</button><span id="selected-stop"></span></div>
+<p id="boarding-detail" hidden></p><p id="share-status" role="status"></p><input id="manual-link" type="url" aria-label="Link to copy" readonly hidden><label class="demo"><input type="checkbox" id="demo"> Demo fleet</label><div id="fleet-controls" hidden>
 <label for="fleet-scope">Demo vehicles</label><select id="fleet-scope"><option value="route">Selected route</option><option value="all">All demo vehicles</option></select>
 <p id="fleet-status" role="status"></p><button type="button" id="fleet-outage">Simulate outage</button>
 </div><h3>Stops</h3><div id="stops"></div></section>
 <footer>Timetable · <a href="https://github.com/reclaimchennai/India_GTFS">Reclaim</a> / <a href="https://github.com/Vonter/bmtc-gtfs">Vonter</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a></footer></aside>
-<article><div id="map" aria-label="Bengaluru bus route map"></div><div class="panel"><span class="dot"></span> Bengaluru bus map</div><label class="demo"><input type="checkbox" id="demo"> Demo fleet</label><output id="notice" role="status"></output></article></main>
-<script src="vendor/map.js"></script><script src="app.js" defer></script></body></html>
+<article><div id="map" aria-label="Bengaluru bus route map"></div><details class="map-key"><summary>Map key</summary>
+<dl>
+<dt><img src="vendor/timetable-stop.svg" width="18" height="18" alt="">Timetable stop</dt><dd>Tap a stop to see its serving routes.</dd>
+<dt><span class="key-route" aria-hidden="true"></span>Selected route</dt><dd>Rings mark stops on this pattern. Chevrons point toward the selected destination where the timetable shape confirms direction.</dd>
+<dt><img src="vendor/boarding-stop.svg" width="24" height="30" alt="">Selected stop</dt><dd>The pin tip marks the timetable coordinate. Check the destination on the bus before boarding.</dd>
+<dt><span class="key-demo" aria-hidden="true">▲</span>Demo bus</dt><dd>Test position. The arrow shows its reported heading. A dot means heading unknown.</dd>
+<dt><span class="key-demo key-stale" aria-hidden="true">▲</span>Stale demo position</dt><dd>The last report is over 90 seconds old. The marker shows its age.</dd>
+<dt>Zero reported</dt><dd>The demo feed responded with no vehicles for this selection.</dd>
+<dt>Positions unavailable</dt><dd>The feed could not supply positions. The timetable still works.</dd>
+<dt>Nearby places</dt><dd><details class="places-key"><summary>Place symbols</summary><ul>
+<li><span aria-hidden="true" style="width:19px;height:19px;background-position:-223px -190px"></span>Mapped bus facility</li>
+<li><span aria-hidden="true" style="width:19px;height:19px;background-position:-38px -230px"></span>Railway</li>
+<li><span aria-hidden="true" style="width:19px;height:19px;background-position:-76px -230px"></span>Metro</li>
+<li><span aria-hidden="true" style="width:19px;height:19px;background-position:-57px -230px"></span>Light rail</li>
+<li><span aria-hidden="true" style="width:21px;height:21px;background-position:-127px -0px"></span>Hospital</li>
+<li><span aria-hidden="true" style="width:21px;height:21px;background-position:-147px -127px"></span>Pharmacy</li>
+<li><span aria-hidden="true" style="width:21px;height:21px;background-position:-210px -169px"></span>Toilets</li>
+<li><span aria-hidden="true" style="width:19px;height:19px;background-position:-0px -230px"></span>Parking</li>
+<li><span aria-hidden="true" style="width:21px;height:21px;background-position:-210px -148px"></span>School</li>
+<li><span aria-hidden="true" style="width:21px;height:21px;background-position:-126px -127px"></span>Park</li>
+<li><span aria-hidden="true" style="width:21px;height:21px;background-position:-210px -127px"></span>Place of worship</li>
+<li><span aria-hidden="true" style="width:21px;height:21px;background-position:-21px -127px"></span>Monument</li>
+<li><span aria-hidden="true" style="width:21px;height:21px;background-position:-0px -169px"></span>Shop</li>
+</ul></details></dd>
+</dl></details><output id="notice" role="status"></output></article></main>
+<script src="vendor/map.js"></script><script src="map-names.js"></script><script src="names.js"></script><script src="direction-arrows.js"></script><script src="app.js" defer></script></body></html>

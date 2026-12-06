@@ -19,3 +19,64 @@
 #manual-link{width:100%;padding:8px;font:inherit}
 
 .stop-only label[for=direction],.stop-only #direction,.stop-only h3,.stop-only #stops{display:none}
+
+.selection-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}
+.selection-actions button{border:1px solid #9bafa6;border-radius:8px;background:white;padding:8px 14px;min-height:44px}
+#boarding-detail{font-size:.94rem;line-height:1.45;padding:10px 12px;background:#eff6f3;border-left:3px solid #186251}
+#stops button[aria-current=location]{background:#e7f3ed;font-weight:700}
+#results button,#stops button,#copy-link,#fleet-outage,#search,#direction,#fleet-scope{min-height:44px}
+:focus-visible{outline:3px solid #155c88;outline-offset:2px}
+#results button:focus-visible,#stops button:focus-visible{outline-offset:-3px}
+@media(max-width:700px) and (max-height:600px){
+ article{height:33%}
+ .intro,section{padding:10px 14px}
+ .intro h1{display:none}
+ #results{max-height:132px}
+}
+
+/* Transit overlay samples share the map glyphs and service-state colors. */
+:root{--route:#116c59;--ring:#126951;--demo:#245bd7;--stale:#795832;--focus:#124b99}
+.boarding-pin{width:24px;height:30px;pointer-events:none;z-index:2}
+.map-key{position:absolute;top:10px;left:10px;z-index:3;background:white;border:1px solid #becdc5;border-radius:9px;box-shadow:0 2px 10px #18322c26;color:#182e31;max-width:min(310px,calc(100% - 68px));font-size:14px}
+.map-key summary{cursor:pointer;min-height:44px;min-width:44px;padding:11px 13px;font-weight:700}
+.map-key dl{margin:0;padding:0 13px 12px;overflow:auto;overscroll-behavior:contain;max-height:min(52dvh,390px)}
+.map-key dt{font-weight:700;display:flex;gap:8px;align-items:center;margin-top:10px}
+.map-key dd{margin:2px 0 0;line-height:1.4}
+.key-route{background:var(--route);width:27px;height:4px;display:inline-grid;place-items:center;box-shadow:0 0 0 1px white}
+.key-route::after{content:'';background:white;border:2px solid var(--ring);width:8px;height:8px;border-radius:50%;align-self:center;transform:translateY(-4px)}
+.key-demo{width:24px;height:24px;display:inline-grid;place-items:center;background:white;color:var(--demo);border:2px solid var(--demo);border-radius:50%;font-size:13px}
+.key-stale,.marker[data-state=stale]{border:2px dashed var(--stale);color:var(--stale)}
+.marker:not([data-state=stale]){border:2px solid var(--demo);color:var(--demo)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+@media(max-width:700px){.map-key dl{max-height:calc(42dvh - 75px)}}
+.result-direction{display:block;color:#415951;font-size:.875rem;padding-left:1.5rem}
+
+#results button[data-kind=stop]::before,#stops button[aria-current=location]::before{content:'';display:inline-block;vertical-align:middle;width:18px;height:18px;margin-right:8px;background:url('vendor/timetable-stop.svg') center/contain no-repeat}
+#stops button::before{content:'';display:inline-block;width:12px;height:12px;box-sizing:border-box;background:white;border:2px solid var(--ring);border-radius:100%;vertical-align:middle}
+#stops button[aria-current=location]::before{width:18px;height:23px;border:0;border-radius:0;background-image:url('vendor/boarding-stop.svg')}
+#stops button[aria-current=location]{font-weight:700;background:#ebf5ef}
+.canvas-popup{position:relative;padding-right:30px}
+.canvas-popup-close{position:absolute;top:0;right:0;width:26px;height:26px;color:inherit;background:white;border:0;border-radius:4px}
+@media(pointer:coarse){
+ #map .maplibregl-ctrl-zoom-in,#map .maplibregl-ctrl-zoom-out,#map .ol-zoom button{width:44px;height:44px}
+ .demo{min-height:44px;display:flex;align-items:center;gap:4px}
+ #map .maplibregl-popup-content,.canvas-popup{padding-right:48px;min-height:44px}
+ #map .maplibregl-popup-close-button,.canvas-popup-close{width:44px;height:44px}
+}
+@media(max-width:700px) and (max-height:600px){
+ .map-key dl{max-height:calc((100dvh - 52px) * .33 - 58px)}
+}
+@media (pointer:coarse){
+ #map .maplibregl-ctrl-group button,#map .ol-zoom button{width:44px;height:44px}
+ .demo{min-height:44px;display:flex;align-items:center;gap:5px}
+ .marker::after{content:'';position:absolute;inset:-8px;border-radius:50%}
+}
+#details .demo{position:static;display:inline-flex;align-items:center;gap:6px;min-height:44px;margin-top:8px;padding:6px 0;background:none;box-shadow:none}
+#details.stop-only .demo{display:none}
+.places-key summary{font-weight:600;padding:10px 0}
+.places-key ul{padding:0;margin:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.places-key li{display:flex;align-items:center;gap:6px}
+.places-key li span{flex:none;background-image:url('https://tiles.openfreemap.org/sprites/ofm_f384/ofm.png');background-repeat:no-repeat}
+.key-route{width:38px;position:relative}
+.key-route::after{justify-self:start}
+.key-route::before{content:'';position:absolute;right:2px;top:-4px;width:12px;height:12px;background:url('vendor/route-chevron.svg') center/contain no-repeat;transform:rotate(90deg)}

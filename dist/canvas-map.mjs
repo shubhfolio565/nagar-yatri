@@ -6,31 +6,68 @@ const zoomOffset = 1;
 export async function createCanvasMap(target, onStop, motionDuration) {
  const view = new View({center: fromLonLat([77.5946, 12.9716]), zoom: 12, maxZoom: 23, enableRotation: false});
  const map = new Map({target, view});
- await apply(map, 'liberty.json');
+ const styleUrl = new URL('liberty.json', document.baseURI).href;
+ const response = await fetch(styleUrl);
+ if (!response.ok) throw Error('Map style unavailable');
+ await apply(map, EnglishMapStyle(await response.json(), true), {styleUrl});
+ // Compute display fields once per decoded vector feature. Several style layers
+ // can share the same feature. Its source properties remain available.
+ for (const layer of map.getAllLayers()) {
+  if (layer.get('mapbox-source') !== 'openmaptiles') continue;
+  const render = layer.getStyleFunction();
+  layer.setStyle((feature, resolution) => {
+   const p = feature.getProperties();
+   if (!Object.hasOwn(p,'nyName')) {
+    p.nyName = RiderNames.mapName(p);
+    p.nyRef = RiderNames.mapText(p.ref);
+    p.nyNumber = RiderNames.mapText(p.housenumber);
+   }
+   return render(feature,resolution);
+  });
+ }
  const route = new VectorSource(), network = new VectorSource();
- const routeLine = new Style({stroke: new Stroke({color: '#116c59', width: 4})});
+ let routeStopIds = new Set();
+ const casing = new Style({zIndex:0, stroke:new Stroke({color:'#fff', width:6, lineCap:'round', lineJoin:'round'})});
+ const routeLine = new Style({zIndex:1, stroke: new Stroke({color: '#116c59', width: 4})});
  const stopDot = (radius, color) => new Circle({radius, fill: new Fill({color: '#fff'}), stroke: new Stroke({color, width: 2})});
- const selectedStop = new Style({image: stopDot(4, '#126951')});
- const nearbyImage = new Icon({src: 'vendor/bus-stop.png', scale: 0.72});
+ const chevron = new Style({zIndex:2, image:new Icon({src:'vendor/route-chevron.png',scale:0.5})});
+ const selectedStop = new Style({zIndex:3, image: stopDot(5, '#126951')});
+ const nearbyImage = new Icon({src: 'vendor/timetable-stop.png', scale: 0.5});
  const nearby = new Style({image: nearbyImage});
- const named = new Style({image: nearbyImage, text: new Text({font: '11px sans-serif', offsetY: -10,
+ const named = new Style({image: nearbyImage, text: new Text({font: '11px sans-serif', textAlign: 'left', offsetX: 11,
   fill: new Fill({color: '#476674'}), stroke: new Stroke({color: '#fff', width: 3})})});
- map.addLayer(new VectorLayer({source: network, minZoom: 14 + zoomOffset - 0.001, declutter: true,
+ const routeLabel = new Style({text:named.getText().clone()});
+ const nearbyLayer = new VectorLayer({source: network, minZoom: 14 + zoomOffset - 0.001, declutter: true,
   style(feature, resolution) {
-   if (view.getZoomForResolution(resolution) < 16 + zoomOffset) return nearby;
-   named.getText().setText(feature.get('name'));
-   return named;
-  }}));
+   const onRoute = routeStopIds.has(feature.get('stopId'));
+   if (view.getZoomForResolution(resolution) < 16 + zoomOffset) return onRoute ? undefined : nearby;
+   const style = onRoute ? routeLabel : named;
+   style.getText().setText(feature.get('name'));
+   return style;
+  }});
+ map.addLayer(nearbyLayer);
  map.addLayer(new VectorLayer({source: route, style(feature, resolution) {
   const zoom = view.getZoomForResolution(resolution) - zoomOffset;
   if (zoom < 8) return;
+  if (feature.get('minZoom') !== undefined) {
+   if (zoom < feature.get('minZoom')) return;
+   chevron.getImage().setRotation(feature.get('bearing') * Math.PI / 180);
+   return chevron;
+  }
   if (!(feature.getGeometry() instanceof LineString)) return zoom >= 11.5 ? selectedStop : undefined;
   const width = zoom < 11 ? 1.5 + (zoom - 8) / 3 : Math.min(4, 2.5 + (zoom - 11) / 2);
   routeLine.getStroke().setWidth(width);
-  return routeLine;
+  casing.getStroke().setWidth(width + 2);
+  return [casing, routeLine];
  }}));
  map.on('singleclick', event => {
-  const id = map.forEachFeatureAtPixel(event.pixel, f => f.get('stopId'), {hitTolerance: 5});
+  let id, nearest = 12.01;
+  map.forEachFeatureAtPixel(event.pixel, f => {
+   if (!f.get('stopId')) return;
+   const p = map.getPixelFromCoordinate(f.getGeometry().getCoordinates());
+   const d = Math.hypot(p[0] - event.pixel[0], p[1] - event.pixel[1]);
+   if (d < nearest) { nearest = d; id = f.get('stopId'); }
+  }, {hitTolerance: 12});
   if (id) onStop(id);
   else popup.setPosition(undefined);
  });
@@ -39,7 +76,7 @@ export async function createCanvasMap(target, onStop, motionDuration) {
   const stop = map.forEachFeatureAtPixel(event.pixel, f => f.get('stopId'), {hitTolerance: 5});
   target.style.cursor = stop ? 'pointer' : '';
  });
- const popup = new Overlay({positioning: 'bottom-center', offset: [0,-8]});
+ const popup = new Overlay({positioning: 'bottom-center', offset: [0,-30]});
  map.on('moveend', () => {
   if (view.getZoom() < 14 + zoomOffset) popup.setPosition(undefined);
  });
@@ -52,13 +89,16 @@ export async function createCanvasMap(target, onStop, motionDuration) {
   return new Feature({geometry: new Point(fromLonLat([x,y])), stopId: id, name});
  }
  return {
+  clearPopup() {popup.setPosition(undefined)},
   setNetwork(stops) {
    if (!network.isEmpty()) return;
    network.addFeatures(Object.entries(stops).map(([id,stop]) => feature(id,stop)));
   },
-  draw(line, ids, stops, fitRoute) {
+  draw(line, ids, stops, fitRoute, arrows) {
+   routeStopIds = new Set(ids);
+   nearbyLayer.changed();
    route.clear();
-   popup.setPosition(undefined);
+   route.addFeatures(arrows.map(a=>new Feature({geometry:new Point(fromLonLat(a.point)), minZoom:a.minZoom, bearing:a.bearing})));
    route.addFeatures(ids.map(id => feature(id, stops[id])));
    if (line.length < 2) return;
    const path = new LineString(line.map(p => fromLonLat(p)));
@@ -75,11 +115,23 @@ export async function createCanvasMap(target, onStop, motionDuration) {
    const label = document.createElement('span');
    label.className = 'canvas-popup';
    label.textContent = name;
+   const close = document.createElement('button');
+   close.type = 'button';
+   close.className = 'canvas-popup-close';
+   close.setAttribute('aria-label', 'Close stop details');
+   close.textContent = '×';
+   close.onclick = () => popup.setPosition(undefined);
+   label.append(close);
    popup.setElement(label);
    popup.setPosition(point);
    view.cancelAnimations();
    const distance = distanceInPixels(point);
    view.animate({center: point, zoom: Math.max(view.getZoom(), 15 + zoomOffset), duration: motionDuration(distance)});
+  },
+  addPin(element, point) {
+   const overlay = new Overlay({element, positioning:'bottom-center', position:fromLonLat(point), stopEvent:false});
+   map.addOverlay(overlay);
+   return {remove: () => map.removeOverlay(overlay)};
   },
   addVehicle(element, point) {
    const overlay = new Overlay({element, positioning:'center-center', position:fromLonLat(point)});
