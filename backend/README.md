@@ -1,6 +1,6 @@
 # Bengaluru test snapshot API
 
-Phase One launch milestone 1. Run from the repository root with Node.js 22 or later. The service uses built-in modules and an invented timetable and feed. It binds to loopback. The public rider app continues to use the static explorer and its opt-in Demo marker.
+Phase One launch milestone 1. Run from the repository root with Node.js 22 or later. The service uses built-in modules and an invented timetable and feed. It binds to loopback. The public rider app uses the Sites Worker described below to show this fixture when a rider enables Demo fleet.
 
 ```sh
 node backend/server.mjs
