@@ -6,3 +6,8 @@
  .maplibregl-popup-content,.canvas-popup {animation:stop-appear 140ms ease-out}
  @keyframes stop-appear {from {opacity:0;transform:translateY(3px)} to {opacity:1;transform:translateY(0)}}
 }
+
+#fleet-controls{margin:16px 0;padding:12px;border:1px solid #cbdcd4;border-radius:9px}
+#fleet-controls p{margin:8px 0;font-size:14px}#fleet-outage{background:white;border:1px solid #a9bcb2;border-radius:6px;padding:5px 10px}
+.marker[data-state=stale] b{background:#795832}.marker[data-state=stale]{color:#795832}.marker[data-route=unknown] b{background:#465563}
+.marker b span{display:block;font-size:11px;font-weight:500}

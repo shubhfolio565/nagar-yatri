@@ -18,3 +18,5 @@ python -m unittest discover -s tests
 ```
 
 To exercise an outage locally, start file-driven mode with a missing file. The endpoint returns 503. Place a valid synthetic snapshot there and request again after the retry window. A reproducible full HTTP outage/recovery sequence with eight concurrent readers runs in the Node test suite.
+
+The Sites Worker in `site-worker.mjs` serves the same synthetic fleet at the same-origin API path. A request with `?simulate=outage` returns a test 503 for that request only. The frontend automatically retries normally after five seconds. Route scope includes both directions. All-fleet scope includes unassigned vehicles. Updates replace marker overlays without fitting the route or resetting the camera. To package the site, run `scripts/package-demo-site.sh /absolute/path/to/build.tar.gz` from the checkout root. Static assets are staged in dist/client and the Worker is bundled into dist/server.

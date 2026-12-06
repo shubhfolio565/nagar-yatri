@@ -1,6 +1,6 @@
 const $=id=>document.getElementById(id);
 const json=async url=>{const res=await fetch(url);if(!res.ok)throw Error(res.status);return res.json()};
-let map,canvasMap,ready=false,routes=[],stops={},current=-1,line=[],bus,popup,version=0;
+let map,canvasMap,ready=false,routes=[],stops={},current=-1,line=[],popup,version=0;
 const buckets=new Map();
 let focusedStopId=null;
 function say(text){$('notice').textContent=text}
@@ -48,19 +48,71 @@ function draw(){
  else if(line.length){const bounds=new maplibregl.LngLatBounds();line.forEach(p=>bounds.extend(p));const distance=map.project(bounds.getCenter()).dist(map.project(map.getCenter()));map.fitBounds(bounds,{padding:48,maxZoom:15,duration:motionDuration(distance)})}
  demo();
 }
-function demo(){
- bus?.remove();bus=null;canvasMap?.setVehicle(undefined,undefined);if(!ready||!$('demo').checked||line.length<2)return;
- const i=Math.floor((line.length-1)/2),p=line[i],q=line[i+1],dx=(q[0]-p[0])*Math.cos(p[1]*Math.PI/180),dy=q[1]-p[1];
- const el=document.createElement('button');el.className='marker';el.setAttribute('aria-label','Demo bus details');
- const arrow=document.createElement('i');arrow.textContent=dx||dy?'▲':'●';arrow.style.transform='rotate('+Math.atan2(dx,dy)*180/Math.PI+'deg)';
- const label=document.createElement('b');label.textContent=routes[current][0]+' · Demo';el.append(arrow,label);
- if(canvasMap){el.title='Demo position · toward '+routes[current][1];el.onclick=()=>say(el.title);canvasMap.setVehicle(el,p);return}
- bus=new maplibregl.Marker({element:el}).setLngLat(p).setPopup(new maplibregl.Popup().setText('Demo position · toward '+routes[current][1])).addTo(map)
+let fleet = null, timer, requestId = 0, outage = false, markers = [];
+function demo() {
+ for (const marker of markers) marker.remove();
+ markers = [];
+ if (!$('demo').checked || current < 0) return;
+ if (!fleet) { $('fleet-status').textContent = 'Loading demo positions…'; return; }
+ if (fleet.status !== 'available') {
+  $('fleet-status').textContent = 'Bus positions unavailable. Retrying automatically.';
+  return;
+ }
+ const all = $('fleet-scope').value === 'all';
+ const visible = fleet.vehicles.filter(v => all || v.route === routes[current][0]);
+ $('fleet-status').textContent = visible.length + ' demo ' + (visible.length === 1 ? 'bus' : 'buses') +
+   (all ? ' across the test fleet.' : ' on route ' + routes[current][0] + ' (both directions).');
+ if (!ready) return;
+ for (const vehicle of visible) {
+  const age = vehicle.ageSeconds;
+  const lastSeen = age === null || age < 0 ? 'Fix time unknown' :
+    'Last seen ' + (age < 60 ? age + ' sec' : Math.floor(age / 60) + ' min') + ' ago';
+  const route = vehicle.route || 'Route unknown';
+  const detail = 'Demo · ' + route + ' · ' + (vehicle.direction ? 'Toward ' + vehicle.direction : 'Direction unknown') + ' · ' + lastSeen;
+  const el = document.createElement('button');
+  el.className = 'marker'; el.dataset.state = vehicle.freshness;
+  el.dataset.route = vehicle.route || 'unknown'; el.title = detail; el.setAttribute('aria-label', detail);
+  const arrow = document.createElement('i');
+  arrow.textContent = vehicle.bearing === null ? '●' : '▲';
+  arrow.style.transform = 'rotate(' + (vehicle.bearing || 0) + 'deg)';
+  const label = document.createElement('b'), time = document.createElement('span');
+  label.textContent = route + ' · Demo'; time.textContent = lastSeen; label.append(time); el.append(arrow,label);
+  const point = [vehicle.longitude, vehicle.latitude];
+  el.onclick = () => { $('fleet-status').textContent = detail; };
+  markers.push(canvasMap ? canvasMap.addVehicle(el,point) : new maplibregl.Marker({element:el}).setLngLat(point).addTo(map));
+ }
+}
+async function refreshFleet(simulate = false) {
+ clearTimeout(timer);
+ const id = ++requestId;
+ try {
+  const res = await fetch('/api/bengaluru/vehicles' + (simulate ? '?simulate=outage' : ''), {signal: AbortSignal.timeout(10000)});
+  if (!res.ok) throw Error(res.status);
+  const data = await res.json();
+  if (data.mode !== 'test' || data.status !== 'available' || !Array.isArray(data.vehicles)) throw Error();
+  if (id === requestId) fleet = data;
+ } catch {
+  if (id === requestId) fleet = {status:'unavailable'};
+ }
+ if (id !== requestId) return;
+ outage = false; $('fleet-outage').disabled = false;
+ demo(); timer = setTimeout(refreshFleet, simulate ? 5000 : 15000);
+}
+$('fleet-scope').onchange = demo;
+$('fleet-outage').onclick = () => {
+ if (outage) return;
+ outage = true; $('fleet-outage').disabled = true; refreshFleet(true);
+};
+function toggleFleet() {
+ const enabled = $('demo').checked;
+ $('fleet-controls').hidden = !enabled;
+ clearTimeout(timer); ++requestId; fleet = null; outage = false; $('fleet-outage').disabled = false;
+ demo(); if (enabled) refreshFleet();
 }
 async function selectRoute(index){
  focusedStopId=null;
  const request=++version;current=index;const [name,head,ids,,shape]=routes[index];
- popup?.remove();bus?.remove();$('summary').replaceChildren();const h=document.createElement('h2');h.textContent='Route '+name;$('summary').append(h);
+ popup?.remove();demo();$('summary').replaceChildren();const h=document.createElement('h2');h.textContent='Route '+name;$('summary').append(h);
  const dir=$('direction');dir.replaceChildren();routes.forEach((r,i)=>{if(r[0]===name){const option=new Option(r[1]+' · '+r[2].length+' stops',i);dir.add(option)}});dir.value=index;
  $('stops').replaceChildren();ids.forEach(id=>button($('stops'),stops[id][0],()=>showStop(id)));
  const bucket=Array.from(new TextEncoder().encode(shape)).reduce((a,b)=>a+b,0)%128;
@@ -76,7 +128,7 @@ function search(){
  matches.forEach(id=>button(box,'Stop · '+stops[id][0],()=>{box.replaceChildren();showStop(id);routes.forEach((r,i)=>{if(r[2].includes(id))button(box,r[0]+' · '+r[1],()=>choose(i))})}));
  if(!found.length&&!matches.length)box.textContent='No matching routes or stops.'
 }
-$('search').oninput=search;$('direction').onchange=e=>selectRoute(Number(e.target.value));$('demo').onchange=demo;
+$('search').oninput=search;$('direction').onchange=e=>selectRoute(Number(e.target.value));$('demo').onchange=toggleFleet;
 try{
  map=new maplibregl.Map({container:'map',style:'liberty.json',center:[77.5946,12.9716],zoom:11,pitch:0,maxPitch:0,dragRotate:false,pitchWithRotate:false,touchPitch:false});map.touchZoomRotate.disableRotation();map.addControl(new maplibregl.NavigationControl({showCompass:false}));
  map.on('zoomend',()=>{if(map.getZoom()<14)popup?.remove()});

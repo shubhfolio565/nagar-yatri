@@ -1,7 +1,10 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nagar Yatri · Bengaluru bus map</title><link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="vendor/map.css"><link rel="stylesheet" href="style.css"></head><body>
 <header><div class="brand"><b class="logo">N</b>Nagar Yatri</div><span class="city">Bengaluru</span></header>
 <main><aside><div class="intro"><small>BMTC NETWORK</small><h1>Bus explorer</h1><label for="search">Find a route or stop</label><input id="search" placeholder="Route number or stop name" type="search" autocomplete="off"><div id="results" aria-live="polite"></div></div>
-<section id="details"><div id="summary" aria-live="polite">Loading Bengaluru routes…</div><label for="direction">Direction</label><select id="direction"></select><h3>Stops</h3><div id="stops"></div></section>
+<section id="details"><div id="summary" aria-live="polite">Loading Bengaluru routes…</div><label for="direction">Direction</label><select id="direction"></select><div id="fleet-controls" hidden>
+<label for="fleet-scope">Demo vehicles</label><select id="fleet-scope"><option value="route">Selected route</option><option value="all">All demo vehicles</option></select>
+<p id="fleet-status" role="status"></p><button type="button" id="fleet-outage">Simulate outage</button>
+</div><h3>Stops</h3><div id="stops"></div></section>
 <footer>Timetable · <a href="https://github.com/reclaimchennai/India_GTFS">Reclaim</a> / <a href="https://github.com/Vonter/bmtc-gtfs">Vonter</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a></footer></aside>
-<article><div id="map" aria-label="Bengaluru bus route map"></div><div class="panel"><span class="dot"></span> Bengaluru bus map</div><label class="demo"><input type="checkbox" id="demo"> Preview demo bus</label><output id="notice" role="status"></output></article></main>
+<article><div id="map" aria-label="Bengaluru bus route map"></div><div class="panel"><span class="dot"></span> Bengaluru bus map</div><label class="demo"><input type="checkbox" id="demo"> Demo fleet</label><output id="notice" role="status"></output></article></main>
 <script src="vendor/map.js"></script><script src="app.js" defer></script></body></html>

@@ -33,12 +33,10 @@ export async function createCanvasMap(target, onStop, motionDuration) {
   target.style.cursor = stop ? 'pointer' : '';
  });
  const popup = new Overlay({positioning: 'bottom-center', offset: [0,-8]});
- const vehicle = new Overlay({positioning: 'center-center'});
  map.on('moveend', () => {
   if (view.getZoom() < 14 + zoomOffset) popup.setPosition(undefined);
  });
  map.addOverlay(popup);
- map.addOverlay(vehicle);
  function distanceInPixels(point) {
   const origin = view.getCenter();
   return Math.hypot(point[0]-origin[0], point[1]-origin[1]) / view.getResolution();
@@ -76,9 +74,10 @@ export async function createCanvasMap(target, onStop, motionDuration) {
    const distance = distanceInPixels(point);
    view.animate({center: point, zoom: Math.max(view.getZoom(), 15 + zoomOffset), duration: motionDuration(distance)});
   },
-  setVehicle(element, point) {
-   vehicle.setElement(element);
-   vehicle.setPosition(point && fromLonLat(point));
+  addVehicle(element, point) {
+   const overlay = new Overlay({element, positioning:'center-center', position:fromLonLat(point)});
+   map.addOverlay(overlay);
+   return {remove: () => map.removeOverlay(overlay)};
   }
  };
 }

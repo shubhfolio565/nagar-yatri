@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Run from the repository root with committed source checked out.
+set -eu
+archive=${1:?Pass an absolute output .tar.gz path}
+stage=$(mktemp -d)
+trap 'rm -rf "$stage"' EXIT
+mkdir -p "$stage/dist/client" "$stage/dist/server" "$stage/.openai"
+cp -R dist/. "$stage/dist/client/"
+cp .openai/hosting.json "$stage/.openai/"
+cp -R .openai "$stage/dist/"
+npx --yes --package=esbuild@0.28.1 esbuild backend/site-worker.mjs --bundle --format=esm --platform=browser --outfile="$stage/dist/server/index.js"
+tar -czf "$archive" -C "$stage" .openai dist
