@@ -11,6 +11,12 @@ Updated 6 December 2026 (IST). This is an edited project history for contributor
 | Live fleet study | 28 scheduled snapshots, Nov 29–Dec 5, plus the Nov 28 historical baseline. Of 93,458 position records, 16,193 met the 90-second target. [Dated fleet and direction rows](research/2026-12-05-feed-scorecard.csv). | Keep demo labeling. The 6 December check found the paired timetable identical. 40,494 of 40,813 unmatched weekly positions lacked a trip ID. Validate active buses independently. |
 | Production data access | IUDX lists a restricted BMTC vehicle stream. Public display rights and cost remain open. [Access evidence, matching breakdown and request brief](research/2026-12-06-live-access-and-route-matching.md). | Owner chose to apply as an individual for Nagar Yatri. Request drafted, submission pending. The documented consumer portal redirected to a path returning HTTP 404 on 6 December. Production GPS remains pending. |
 
+## India-wide marker conventions · 6 December 2026
+
+Use the same POI categories, symbols, language and zoom rules across the entire basemap. The Bengaluru timetable is a separate local overlay. A known category can use its verified icon. Other named destinations can use an English label. Unnamed gates and obscure fixtures do not need a generic pin. Keep useful symbols for services such as public transport, hospitals, parking and toilets. The earlier circle fallback described below is superseded.
+
+The two WebGL screenshots of Anjanapura 60 Feet Road showed six unnamed gates before the cleanup and zero after. One complete road label replaced two in the same crop. WebGL and Canvas checks covered delayed route loading, selected-stop focus, zoom-out dismissal, 500-D direction changes and Demo on/off. [Coverage, limitations and screenshots](docs/map-audit/marker-cleanup.md)
+
 ## Map styling audit · 5 December 2026
 
 The English Google Maps desktop sample showed a pale local-road grid, stronger blue-grey arterial roads, mint parks, cyan water, category icons and selective street labels. At Majestic, building outlines, bus-bay geometry and one-way arrows remained visible at close scale. The previous Liberty style hid its only footprint layer at zoom 14. A production browser without WebGL showed a blank map alongside a working 500-D list.

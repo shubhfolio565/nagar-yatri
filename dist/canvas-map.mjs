@@ -1,5 +1,5 @@
 import {Map, View, Overlay, Feature, VectorLayer, VectorSource, Point, LineString,
- Circle, Fill, Stroke, Style, Text, fromLonLat, apply} from './vendor/canvas-map.mjs';
+ Circle, Fill, Icon, Stroke, Style, Text, fromLonLat, apply} from './vendor/canvas-map.mjs';
 
 // OpenLayers uses a 256-pixel world at zoom zero, MapLibre uses 512.
 const zoomOffset = 1;
@@ -11,7 +11,7 @@ export async function createCanvasMap(target, onStop) {
  const routeLine = new Style({stroke: new Stroke({color: '#116c59', width: 4})});
  const stopDot = (radius, color) => new Circle({radius, fill: new Fill({color: '#fff'}), stroke: new Stroke({color, width: 2})});
  const selectedStop = new Style({image: stopDot(4, '#126951')});
- const nearbyImage = stopDot(3, '#4e778b');
+ const nearbyImage = new Icon({src: 'vendor/bus-stop.png', scale: 0.72});
  const nearby = new Style({image: nearbyImage});
  const named = new Style({image: nearbyImage, text: new Text({font: '11px sans-serif', offsetY: -10,
   fill: new Fill({color: '#476674'}), stroke: new Stroke({color: '#fff', width: 3})})});
@@ -28,6 +28,9 @@ export async function createCanvasMap(target, onStop) {
  });
  const popup = new Overlay({positioning: 'bottom-center', offset: [0,-8]});
  const vehicle = new Overlay({positioning: 'center-center'});
+ map.on('moveend', () => {
+  if (view.getZoom() < 14 + zoomOffset) popup.setPosition(undefined);
+ });
  map.addOverlay(popup);
  map.addOverlay(vehicle);
  function feature(id, [name,x,y]) {
@@ -38,14 +41,14 @@ export async function createCanvasMap(target, onStop) {
    if (!network.isEmpty()) return;
    network.addFeatures(Object.entries(stops).map(([id,stop]) => feature(id,stop)));
   },
-  draw(line, ids, stops) {
+  draw(line, ids, stops, fitRoute) {
    route.clear();
    popup.setPosition(undefined);
    route.addFeatures(ids.map(id => feature(id, stops[id])));
    if (line.length < 2) return;
    const path = new LineString(line.map(p => fromLonLat(p)));
    route.addFeature(new Feature(path));
-   view.fit(path, {padding: [48,48,48,48], maxZoom: 16, duration: 350});
+   if (fitRoute) view.fit(path, {padding: [48,48,48,48], maxZoom: 16, duration: 350});
   },
   showStop([name,x,y]) {
    const point = fromLonLat([x,y]);
@@ -54,7 +57,8 @@ export async function createCanvasMap(target, onStop) {
    label.textContent = name;
    popup.setElement(label);
    popup.setPosition(point);
-   view.animate({center: point, zoom: 16, duration: 250});
+   view.cancelAnimations();
+   view.animate({center: point, zoom: Math.max(view.getZoom(), 15 + zoomOffset), duration: 250});
   },
   setVehicle(element, point) {
    vehicle.setElement(element);

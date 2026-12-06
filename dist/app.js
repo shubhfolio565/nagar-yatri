@@ -2,9 +2,13 @@ const $=id=>document.getElementById(id);
 const json=async url=>{const res=await fetch(url);if(!res.ok)throw Error(res.status);return res.json()};
 let map,canvasMap,ready=false,routes=[],stops={},current=-1,line=[],bus,popup,version=0;
 const buckets=new Map();
+let focusedStopId=null;
 function say(text){$('notice').textContent=text}
 function button(parent,text,action){const b=document.createElement('button');b.textContent=text;b.onclick=action;parent.append(b)}
-function showStop(id){if(canvasMap){canvasMap.showStop(stops[id]);return}const [name,x,y]=stops[id];if(!map)return;popup?.remove();popup=new maplibregl.Popup().setLngLat([x,y]).setText(name).addTo(map);map.easeTo({center:[x,y],zoom:15})}
+function showStop(id){
+ focusedStopId=id;
+ if(!ready)return;
+ if(canvasMap){canvasMap.showStop(stops[id]);return}const [name,x,y]=stops[id];if(!map)return;popup?.remove();popup=new maplibregl.Popup().setLngLat([x,y]).setText(name).addTo(map);map.easeTo({center:[x,y],zoom:Math.max(15,map.getZoom())})}
 function addNetworkStops() {
  if (canvasMap) {canvasMap.setNetwork(stops);return}
  if (!ready || !Object.keys(stops).length || map.getSource('network-stops')) return;
@@ -27,10 +31,11 @@ function addNetworkStops() {
 function draw(){
  if(!ready||current<0)return;
  const ids=routes[current][2];
- if(canvasMap){canvasMap.draw(line,ids,stops);demo();return}
+ if(canvasMap){canvasMap.draw(line,ids,stops,!focusedStopId);if(focusedStopId)showStop(focusedStopId);demo();return}
  map.getSource('path').setData({type:'FeatureCollection',features:line.length>1?[{type:'Feature',geometry:{type:'LineString',coordinates:line},properties:{}}]:[]});
  map.getSource('stations').setData({type:'FeatureCollection',features:ids.map(id=>({type:'Feature',geometry:{type:'Point',coordinates:stops[id].slice(1)},properties:{id}}))});
- if(line.length){const bounds=new maplibregl.LngLatBounds();line.forEach(p=>bounds.extend(p));map.fitBounds(bounds,{padding:48,maxZoom:15,duration:350})}
+ if(focusedStopId)showStop(focusedStopId);
+ else if(line.length){const bounds=new maplibregl.LngLatBounds();line.forEach(p=>bounds.extend(p));map.fitBounds(bounds,{padding:48,maxZoom:15,duration:350})}
  demo();
 }
 function demo(){
@@ -43,6 +48,7 @@ function demo(){
  bus=new maplibregl.Marker({element:el}).setLngLat(p).setPopup(new maplibregl.Popup().setText('Demo position · toward '+routes[current][1])).addTo(map)
 }
 async function selectRoute(index){
+ focusedStopId=null;
  const request=++version;current=index;const [name,head,ids,,shape]=routes[index];
  popup?.remove();bus?.remove();$('summary').replaceChildren();const h=document.createElement('h2');h.textContent='Route '+name;$('summary').append(h);
  const dir=$('direction');dir.replaceChildren();routes.forEach((r,i)=>{if(r[0]===name){const option=new Option(r[1]+' · '+r[2].length+' stops',i);dir.add(option)}});dir.value=index;
@@ -63,6 +69,7 @@ function search(){
 $('search').oninput=search;$('direction').onchange=e=>selectRoute(Number(e.target.value));$('demo').onchange=demo;
 try{
  map=new maplibregl.Map({container:'map',style:'liberty.json',center:[77.5946,12.9716],zoom:11,pitch:0,maxPitch:0,dragRotate:false,pitchWithRotate:false,touchPitch:false});map.touchZoomRotate.disableRotation();map.addControl(new maplibregl.NavigationControl({showCompass:false}));
+ map.on('zoomend',()=>{if(map.getZoom()<14)popup?.remove()});
  map.on('error',()=>say('Some map tiles could not load. Route and stop search is available.'));
  map.on('load',()=>{for(const id of ['path','stations'])map.addSource(id,{type:'geojson',data:{type:'FeatureCollection',features:[]}});
  map.addLayer({id:'route-line',type:'line',source:'path',paint:{'line-color':'#116c59','line-width':4}});

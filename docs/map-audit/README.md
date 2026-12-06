@@ -17,6 +17,10 @@ The public Site is running **version 6**, application commit **c656d0b**. Sites 
 
 The final review used the same coordinates, scales and saved mobile reference views. Geometry scored 2/2 at each scale, and label hierarchy and contrast scored 1/2 each. Nagar Yatri intentionally uses English labels. The Google reference sometimes also shows a local script. The app's selected-stop popup obscures part of the crop, and the map occupies less of the phone screen than Google's. Treat differences of one rubric point as approximate. Separate desktop and historical scores are recorded below.
 
+## Marker cleanup · 6 December
+
+The follow-up traces the six brown dots on Anjanapura 60 Feet Road to unnamed gates and checks the shared POI rules across India. [Before-and-after image, nationwide checks and visual score](marker-cleanup.md)
+
 ## Where the maps differ as you zoom
 
 The repeatable location is the Anjanapura RTO Office timetable stop at **12.86477, 77.56304**. On Nagar Yatri, search for the stop, select its result and use the zoom buttons. Before the change, a 1200 × 777 desktop and a 390 × 844 phone-sized browser without WebGL showed the route list but an empty map. A browser with functioning WebGL could display the previous release.
