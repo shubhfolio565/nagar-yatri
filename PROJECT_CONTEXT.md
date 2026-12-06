@@ -1,13 +1,13 @@
 # Nagar Yatri — shared project handoff
 
-Updated 5 December 2026 (IST). This is an edited project history for contributors starting a fresh Codex chat. Check the current repository and deployed version before acting on this snapshot.
+Updated 6 December 2026 (IST). This is an edited project history for contributors starting a fresh Codex chat. Check the current repository and deployed version before acting on this snapshot.
 
-## Team status · 5 December 2026
+## Team status · 6 December 2026
 
 | Area | Latest recorded evidence | Next step |
 |---|---|---|
-| Published site | Public Site v5 (`5f205a6`) was verified live on 5 December. English map labels, close-zoom street widths, persistent building footprints, POI fallbacks and a Canvas renderer shipped. | Use v5 as the baseline. See the [visual audit and zoom sequence](docs/map-audit/README.md). |
-| Map and interaction checks | Desktop WebGL and phone-sized Canvas smoke checks passed for route 500-D, both 36-stop directions, the Demo marker and Anjanapura search. Five same-centre desktop zoom comparisons scored 19/30 (63.3%) on visual similarity. | Repeat the 500-D and Anjanapura checks after map or data changes. Record the device, release and any regressions. |
+| Published site | Public Site v6 (`c656d0b`) was verified live on 6 December. English map labels, close-zoom street widths, persistent building footprints, POI fallbacks and a Canvas renderer shipped. | Use v6 as the baseline. See the [visual audit and zoom sequence](docs/map-audit/README.md). |
+| Map and interaction checks | Desktop WebGL and phone-sized Canvas smoke checks passed for route 500-D, both 36-stop directions, the Demo marker and Anjanapura search. Five same-centre mobile views scored 20/30 (66.7%) for v6 and 17/30 (56.7%) for the reconstructed original style. The earlier v5 desktop sample scored 19/30. | Repeat the 500-D and Anjanapura checks after map or data changes. Record the device, release and any regressions. |
 | Live fleet study | 28 scheduled snapshots, Nov 29–Dec 5, plus the Nov 28 historical baseline. Of 93,458 position records, 16,193 met the 90-second target. [Dated fleet and direction rows](research/2026-12-05-feed-scorecard.csv). | Keep demo labeling. Confirm live reuse rights, investigate unmatched trips against a current static feed, and validate active buses independently. |
 | Production data access | Redistribution terms, a dependable live feed and independent in-service counts remain open. | Document reuse rights and measure coverage against dispatch or field observations before promising fleet-wide accuracy. |
 
@@ -25,7 +25,9 @@ Version 4 (3152cf4) was published and browser-tested on 5 December. Desktop WebG
 
 Version 5 (`5f205a6`) was published successfully on 5 December at 17:42 IST. The served style matched the GitHub file byte-for-byte. On the public Site, the reviewer checked Anjanapura at five scales, the maximum application zoom, 500-D, both directions, the Demo marker, serving routes, desktop and a phone-sized viewport. The five-view visual score went from 18/30 in v4 to 19/30 in v5. On the pre-change non-WebGL device the map was blank and the initial visual score was 0/6. The visual rubric assesses geometry, labels and contrast. It is distinct from the end-to-end task score, which improved from 3/10 to 8/10 on that browser. The next priority is label placement for named minor roads and crowded terminal stops. [Measurements and release evidence](docs/map-audit/README.md).
 
-A source-level follow-up verified an English 3rd Main Road segment within 5 metres of the RTO stop. The next revision reduces road-label spacing at close zoom and maps rail POIs to the verified railway sprite. The sprite catalogue has railway and no rail entry.
+A source-level follow-up verified an English 3rd Main Road segment within 5 metres of the RTO stop. Version 6 reduces road-label spacing at close zoom and maps rail POIs to the verified railway sprite. The sprite catalogue has railway and no rail entry.
+
+Version 6 (`c656d0b`) was published on 5 December at 17:46 IST. On 6 December the served map style matched the application commit and passed MapLibre style validation. Live WebGL desktop and emulated Canvas phone checks passed both 500-D directions, Demo on/off and Anjanapura's 215-B serving routes. See the [photo sequence, per-zoom scores and remaining map gaps](docs/map-audit/README.md).
 
 ## Keeping this handoff current
 
@@ -35,7 +37,7 @@ Share the GitHub `main` link so future contributors see the latest revision. Eac
 
 - [GitHub repository](https://github.com/shubhfolio565/nagar-yatri), branch `main`. Each contributor uses their own GitHub access.
 - [Existing public Nagar Yatri Site](https://nagar-yatri.beigemotor3.chatgpt.site). Sites project ID `appgprj_6b13f5ef29e48191b38b775ce900cad9` is tracked in `.openai/hosting.json`. An editor needs edit access to this same Site as well as write access to the GitHub repo.
-- Last confirmed application release: `5f205a6` (Site v5). Version 4 (`3152cf4`) introduced the English styling and Canvas fallback. Version 3 (`d691846`) shipped nearby stops and landmark changes. Earlier releases: `3e6412f` introduced the citywide explorer and `5397ec6` introduced the cooler street style. This handoff is a subsequent documentation change.
+- Last confirmed application release: `c656d0b` (Site v6). Version 5 (`5f205a6`) expanded street widths at close zoom. Version 4 (`3152cf4`) introduced the English styling and Canvas fallback. Version 3 (`d691846`) shipped nearby stops and landmark changes. Earlier releases: `3e6412f` introduced the citywide explorer and `5397ec6` introduced the cooler street style. This handoff is a subsequent documentation change.
 
 ## Product decisions
 
