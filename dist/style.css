@@ -17,3 +17,5 @@
 #selected-stop,#share-status{font-size:14px}
 #share-status:empty{display:none}
 #manual-link{width:100%;padding:8px;font:inherit}
+
+.stop-only label[for=direction],.stop-only #direction,.stop-only h3,.stop-only #stops{display:none}
