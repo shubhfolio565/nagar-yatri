@@ -37,4 +37,6 @@ At world scale the overview uses cyan water, a warm land background, vegetation 
 
 Desktop WebGL and phone-sized Canvas tests covered both 36-stop 500-D directions, Demo on/off, Anjanapura stop search, 215-B and repeated zoom-in/zoom-out transitions. The shield assets and the original icon set load together. Supplied world, regional and city screenshots informed the design. Four additional rendered spot checks at Mumbai, Delhi, Maddur and London returned 19, 15, 7 and 28 symbol features respectively. They check coverage and rendering only. Six Node tests, the timetable integrity check and style validation passed.
 
+Public Site v13 deployed application commit `94c6e63` at approximately 13:08 IST. The public style, application scripts, sample land tile, both GeoJSON extracts, high-DPI shield bitmap and favicon matched GitHub byte for byte. The same-origin fleet endpoint returned three demo vehicles. Both public renderers passed the route, stop, demo and zoom checks after deployment. [Live Nagar Yatri](https://nagar-yatri.beigemotor3.chatgpt.site)
+
 The two remaining low-scoring views are Indiranagar and Anjanapura. Next compare source names and collision decisions at those two centres for missing localities, destinations and cross streets.
