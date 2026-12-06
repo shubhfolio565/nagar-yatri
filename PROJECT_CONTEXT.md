@@ -12,6 +12,8 @@ Updated 6 December 2026 (IST). This is an edited project history for contributor
 | Fleet validation | [Offline road snapshot checker and observation guide](research/fleet-validation.md) verified with five synthetic tests and the documented CLI example on 6 December. | Collect the first independently verified road snapshot and a comparable display capture once real markers are available. Actual fleet accuracy remains unmeasured. |
 | Production data access | IUDX lists a restricted BMTC vehicle stream. Public display rights and cost remain open. [Access evidence, matching breakdown and request brief](research/2026-12-06-live-access-and-route-matching.md). | IUDX registration and the individual application are on hold at the owner’s request (6 December). The [developer documentation repository](https://github.com/datakaveri/iudx-developer-docs) is a reference for future evaluation. |
 
+The browser favicon uses the header’s dark green N on lime in four icon sizes.
+
 ## India-wide marker conventions · 6 December 2026
 
 Use the same POI categories, symbols, language and zoom rules across the entire basemap. The Bengaluru timetable is a separate local overlay. A known category can use its verified icon. Other named destinations can use an English label. Unnamed gates and obscure fixtures do not need a generic pin. Keep useful symbols for services such as public transport, hospitals, parking and toilets. The earlier circle fallback described below is superseded.
