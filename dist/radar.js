@@ -4,7 +4,7 @@ function initializeRadar(camera) {
  const map = get('map'), count = get('radar-count'), time = get('radar-time');
  const refresh = get('radar-refresh'), card = get('radar-card');
  let active=false, generation=0;
- let snapshot, markers = [], timer, selected;
+ let snapshot, markers = [], timer, selected, selectedMarker;
  function ageText(seconds) {
   if (seconds === null || seconds < 0) return 'time unknown';
   if (seconds < 60) return seconds + ' sec ago';
@@ -12,7 +12,12 @@ function initializeRadar(camera) {
   return Math.floor(seconds/3600) + ' hr ago';
  }
  function age(fix) {return fix ? Math.floor(Date.now()/1000)-fix : null}
- function details(vehicle) {
+ function details(vehicle, marker) {
+  if(marker){
+   selectedMarker?.setAttribute('aria-pressed','false');
+   selectedMarker=marker;
+   marker.setAttribute('aria-pressed','true');
+  }
   selected=vehicle.id;
   card.hidden=false;
   get('radar-name').textContent=vehicle.route || 'Route unknown';
@@ -20,9 +25,9 @@ function initializeRadar(camera) {
   get('radar-detail').textContent=(vehicle.direction ? 'Toward '+vehicle.direction : 'Direction unknown')+
    ' · Last fix: '+ageText(secs)+(secs>90 ? ' · Stale' : '');
  }
- get('radar-close').onclick=()=>{selected=null;card.hidden=true};
+ get('radar-close').onclick=()=>{selectedMarker?.setAttribute('aria-pressed','false');selectedMarker=null;selected=null;card.hidden=true};
  function render() {
-  markers.forEach(m=>m.remove());markers=[];
+  markers.forEach(m=>m.remove());markers=[];selectedMarker=null;
   if (!active || !snapshot) return;
   const groups = new Map(), zoom=camera.zoom();
   let visible=0;
@@ -51,7 +56,9 @@ function initializeRadar(camera) {
     arrow.style.transform='rotate('+(v.bearing||0)+'deg)';
     const label=document.createElement('b');label.textContent=v.route || 'Bus';
     el.append(arrow,label);
-    el.title=(v.route || 'Route unknown')+' · '+ageText(secs);el.onclick=()=>details(v);
+    el.title=(v.route || 'Route unknown')+' · '+ageText(secs);el.onclick=()=>details(v,el);
+    el.setAttribute('aria-pressed',String(v.id===selected));
+    if(v.id===selected) selectedMarker=el;
    }
    el.setAttribute('aria-label',el.title);
    markers.push(camera.addVehicle(el,point));

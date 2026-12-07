@@ -2,6 +2,10 @@
 
 Updated 7 December 2026 (IST). This is an edited project history for contributors starting a fresh Codex chat. Check the current repository and deployed version before acting on this snapshot.
 
+## Transit colors · 7 December 2026
+
+The reference screenshot uses compact blue route labels above white direction discs. The previous citywide palette used brown for old or untimed reports and green for grouped buses. The new palette keeps every bus and cluster blue. Dashed rings identify older or untimed reports, and a double ring identifies the selected bus. Route overlays, boarding pins, the map key, focused controls and search use the same blue family on both renderers.
+
 ## Map interface · 7 December 2026
 
 Public Site v19 (application commit `f183ee6`) was verified on December 7 in desktop Chromium and a phone-sized touch viewport using the Canvas fallback. Checks covered live fleet loading, route and stop search, closing a selection, preserving serving routes during another search, and opening a shared stop link. Physical-device testing is pending.

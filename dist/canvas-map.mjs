@@ -28,10 +28,10 @@ export async function createCanvasMap(target, onStop, motionDuration) {
  const route = new VectorSource(), network = new VectorSource();
  let routeStopIds = new Set();
  const casing = new Style({zIndex:0, stroke:new Stroke({color:'#fff', width:6, lineCap:'round', lineJoin:'round'})});
- const routeLine = new Style({zIndex:1, stroke: new Stroke({color: '#116c59', width: 4})});
+ const routeLine = new Style({zIndex:1, stroke: new Stroke({color: '#3470ed', width: 4})});
  const stopDot = (radius, color) => new Circle({radius, fill: new Fill({color: '#fff'}), stroke: new Stroke({color, width: 2})});
  const chevron = new Style({zIndex:2, image:new Icon({src:'vendor/route-chevron.png',scale:0.5})});
- const selectedStop = new Style({zIndex:3, image: stopDot(5, '#126951')});
+ const selectedStop = new Style({zIndex:3, image: stopDot(5, '#184cbe')});
  const nearbyImage = new Icon({src: 'vendor/timetable-stop.png', scale: 0.5});
  const nearby = new Style({image: nearbyImage});
  const named = new Style({image: nearbyImage, text: new Text({font: '11px sans-serif', textAlign: 'left', offsetX: 11,

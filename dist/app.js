@@ -390,14 +390,14 @@ async function initializeWebGL() {
  map.addLayer({id:'route-casing',type:'line',source:'path',minzoom:8,layout:lineLayout,paint:{
   'line-color':'#ffffff','line-width':['interpolate',['linear'],['zoom'],8,3.5,11,4.5,14,6]}});
  map.addLayer({id:'route-line',type:'line',source:'path',minzoom:8,layout:lineLayout,paint:{
-  'line-color':'#116c59','line-width':['interpolate',['linear'],['zoom'],8,1.5,11,2.5,14,4]}});
+  'line-color':'#3470ed','line-width':['interpolate',['linear'],['zoom'],8,1.5,11,2.5,14,4]}});
  if(map.hasImage('direction-chevron')) map.addLayer({
   id:'route-direction',type:'symbol',source:'direction-arrows',minzoom:13,
   filter:['>=',['zoom'],['get','minZoom']],
   layout:{'icon-image':'direction-chevron','icon-rotate':['get','bearing'],'icon-allow-overlap':true,'icon-ignore-placement':true}
  });
  map.addLayer({id:'stop-points',type:'circle',source:'stations',minzoom:11.5,paint:{
-  'circle-color':'#ffffff','circle-stroke-color':'#126951','circle-stroke-width':['interpolate',['linear'],['zoom'],11.5,1,14,2],'circle-radius':['interpolate',['linear'],['zoom'],11.5,1.75,14,4]}});
+  'circle-color':'#ffffff','circle-stroke-color':'#184cbe','circle-stroke-width':['interpolate',['linear'],['zoom'],11.5,1,14,2],'circle-radius':['interpolate',['linear'],['zoom'],11.5,1.75,14,4]}});
  for(const layer of ['stop-points','nearby-stops']){
   map.on('mouseenter',layer,()=>{map.getCanvas().style.cursor='pointer'});
   map.on('mouseleave',layer,()=>{map.getCanvas().style.cursor=''});
