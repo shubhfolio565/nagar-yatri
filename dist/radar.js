@@ -3,6 +3,7 @@ function initializeRadar(camera) {
  const get = id => document.getElementById(id);
  const map = get('map'), count = get('radar-count'), time = get('radar-time');
  const refresh = get('radar-refresh'), card = get('radar-card');
+ let active=false, generation=0;
  let snapshot, markers = [], timer, selected;
  function ageText(seconds) {
   if (seconds === null || seconds < 0) return 'time unknown';
@@ -22,7 +23,7 @@ function initializeRadar(camera) {
  get('radar-close').onclick=()=>{selected=null;card.hidden=true};
  function render() {
   markers.forEach(m=>m.remove());markers=[];
-  if (!snapshot) return;
+  if (!active || !snapshot) return;
   const groups = new Map(), zoom=camera.zoom();
   let visible=0;
   for (const v of snapshot.vehicles) {
@@ -61,17 +62,20 @@ function initializeRadar(camera) {
   }
  }
  async function update() {
+  if(!active)return;
+  const id=++generation;
   clearTimeout(timer); refresh.disabled=true;
   try {
    const res=await fetch('/api/bengaluru/live-vehicles',{signal:AbortSignal.timeout(15000)});
    if(!res.ok) throw Error();
    const data=await res.json();
    if(data.mode!=='live'||data.status!=='available'||!Array.isArray(data.vehicles)) throw Error();
-   snapshot=data;render();
+   if(id===generation){snapshot=data;render()}
   } catch {
+   if(id!==generation)return;
    snapshot=null;render();get('radar-close').click();
    count.textContent='Bus positions unavailable';time.textContent='Retrying in 30 sec';
-  } finally {refresh.disabled=false;timer=setTimeout(update,30000)}
+  } finally {if(id===generation){refresh.disabled=false;timer=setTimeout(update,30000)}}
  }
  get('near-me').onclick=()=>{
   const notice=document.getElementById('notice');
@@ -80,5 +84,9 @@ function initializeRadar(camera) {
    camera.go([p.coords.longitude,p.coords.latitude],15);notice.textContent='';
   },()=>{notice.textContent='Location unavailable. Pan the map to your area.'},{timeout:10000});
  };
- refresh.onclick=update;camera.onMove(render);update();
+ refresh.onclick=update;camera.onMove(render);
+ return {
+  start(){active=true;update()},
+  stop(){active=false;generation++;clearTimeout(timer);snapshot=null;render();get('radar-close').click()}
+ };
 }

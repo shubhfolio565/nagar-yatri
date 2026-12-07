@@ -98,7 +98,7 @@ def run(args):
             stop_url = share()
             report["stop_link"] = restore(stop_url, "#selected-stop", "Anjanapura RTO Office")
             page.set_viewport_size({"width": width, "height":height})
-            route = page.locator("#results button").filter(has_text="215-B").filter(has_text="Anjanapura").first
+            route = page.locator("#serving-routes button").filter(has_text="215-B").filter(has_text="Anjanapura").first
             route.click()
             expect(page.locator("#summary")).to_contain_text("215-B")
             observe("toward-anjanapura")

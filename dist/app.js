@@ -7,11 +7,11 @@ let focusedStopId=null;
 let cameraIntent=0;
 let historyDepth=history.state?.nagarDepth || 0;
 const params = new URLSearchParams(location.search);
-const radarMode = !['explore','route','id','shape','toward','stop'].some(key=>params.has(key));
+let radarMode = !['explore','route','id','shape','toward','stop'].some(key=>params.has(key));
 document.body.classList.toggle('radar-mode',radarMode);
 const mapElement=$('map');
+let radar;
 function startRadar(){
- if (!radarMode) return;
  const camera = canvasMap || {
   project:point=>{const {x,y}=map.project(point);return [x,y]},
   zoom:()=>map.getZoom(),
@@ -19,8 +19,14 @@ function startRadar(){
   onMove:fn=>map.on('moveend',fn),
   addVehicle:(element,point)=>new maplibregl.Marker({element}).setLngLat(point).addTo(map)
  };
- camera.go([77.5946,12.9716],13);
- initializeRadar(camera);
+ radar=initializeRadar(camera);
+ if(radarMode){camera.go([77.5946,12.9716],13);radar.start()}
+}
+function setRadarMode(active){
+ if(active===radarMode)return;
+ radarMode=active;
+ document.body.classList.toggle('radar-mode',active);
+ if(active)radar?.start();else radar?.stop();
 }
 for(const event of ['pointerdown','wheel','keydown']){
  mapElement.addEventListener(event,()=>{cameraIntent++},{passive:true});
@@ -37,7 +43,7 @@ function navigate(action) {
  $('selection-back').hidden=historyDepth===0;
  // The activated result or list row may have disappeared during navigation.
  // Keep the next useful action in view and give keyboard users a stable focus.
- const target=current<0 ? $('results').querySelector('button') : $('summary');
+ const target=current<0 ? $('serving-routes').querySelector('button') : $('summary');
  if(document.activeElement===document.body){
   target?.focus({preventScroll:true});
   if(matchMedia('(max-width:700px)').matches)target?.scrollIntoView({block:'nearest'});
@@ -50,8 +56,26 @@ window.addEventListener('popstate',()=>{
  $('selection-back').hidden=historyDepth===0;
  $('search').value='';
  $('results').replaceChildren();
+ if(!location.search){returnToLive();return}
  if(routes.length) openInitialSelection();
 });
+function returnToLive(){
+ ++version;current=-1;focusedStopId=null;line=[];directionArrows=[];
+ $('demo').checked=false;$('live').checked=false;toggleFleet();
+ if(ready){setBoardingPin(null);popup?.remove();canvasMap?.clearPopup();draw(false)}
+ $('search').value='';$('results').replaceChildren();
+ setRadarMode(true);
+}
+for(const link of document.querySelectorAll('.dismiss-selection,.home-mark')){
+ link.addEventListener('click',event=>{
+  if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+  event.preventDefault();
+  if(location.search){historyDepth=0;history.pushState({nagarDepth:0},'',link.href)}
+  $('selection-back').hidden=true;
+  returnToLive();
+  document.querySelector('.home-mark').focus({preventScroll:true});
+ });
+}
 $('recenter').onclick=()=>{
  if(focusedStopId)showStop(focusedStopId);
  else draw();
@@ -124,7 +148,10 @@ function showStop(id) {
  map.easeTo({center,zoom:Math.max(15,map.getZoom()),duration:motionDuration(distance)});
 }
 function browseStop(id) {
- const box=$('results');
+ setRadarMode(false);
+ $('search').value='';
+ $('results').replaceChildren();
+ const box=$('serving-routes');
  const previousRoute=routes[current]?.[0];
  box.replaceChildren();
  ++version;
@@ -280,6 +307,7 @@ function toggleFleet() {
  demo(); if (enabled) refreshFleet();
 }
 async function selectRoute(index,stopId=null){
+ setRadarMode(false);
  const initialIntent=cameraIntent;
  setStopOnly(false);
  $('boarding-detail').hidden=true;
@@ -311,6 +339,7 @@ async function selectRoute(index,stopId=null){
  line=points?.length?points:ids.map(id=>stops[id].slice(1));draw(!focusedStopId && cameraIntent===initialIntent)
 }
 function search(){
+ if (!routes.length && $('search').value.trim()) { $('results').textContent='Loading routes and stops…';return }
  const term=$('search').value.trim().toLowerCase(),box=$('results');box.replaceChildren();if(!term)return;
  const found=routes.map((r,i)=>[r,i]).filter(([r])=>r[0].toLowerCase().includes(term)).sort(([a],[b])=>(b[0].toLowerCase()===term)-(a[0].toLowerCase()===term));
  function choose(i){box.replaceChildren();$('search').value='';navigate(()=>selectRoute(i))}
@@ -414,8 +443,24 @@ function openInitialSelection() {
  search();
  $('share-status').textContent='This link is out of date. Search for a route or stop above.';
 }
-if(!radarMode) Promise.all([json('data/routes.json'),json('data/stops.json')]).then(([r,s])=>{
+Promise.all([json('data/routes.json'),json('data/stops.json')]).then(([r,s])=>{
  sourceRoutes=r;
  ({routes,stops}=RiderNames.timetable(r,s));
- addNetworkStops();openInitialSelection();
-}).catch(()=>{$('summary').textContent='Route data could not load. Please refresh.'})
+ addNetworkStops();if(!radarMode)openInitialSelection();else search();
+}).catch(()=>{$('results').textContent='Route data could not load. Please refresh.'})
+
+function chooseSearchResult(){
+ const first=$('results').querySelector('button');
+ if($('search').value.trim() && first)first.click();
+ else $('search').focus();
+}
+$('find').onclick=chooseSearchResult;
+$('search').addEventListener('keydown',e=>{
+ if(e.key==='Enter'){e.preventDefault();chooseSearchResult()}
+ if(e.key==='ArrowDown'){e.preventDefault();$('results').querySelector('button')?.focus()}
+});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape' && document.querySelector('.intro').contains(e.target)){
+  $('search').value='';$('results').replaceChildren();$('search').focus();
+ }
+});
