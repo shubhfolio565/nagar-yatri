@@ -113,7 +113,18 @@ export async function createCanvasMap(target, onStop, motionDuration, onBackgrou
  function feature(id, [name,x,y]) {
   return new Feature({geometry: new Point(fromLonLat([x,y])), stopId: id, name});
  }
+ let renderedWidth = 0, renderedHeight = 0;
  return {
+  resize() {
+   const width = target.clientWidth, height = target.clientHeight;
+   if (!width || !height || (width === renderedWidth && height === renderedHeight)) return;
+   renderedWidth = width;
+   renderedHeight = height;
+   map.updateSize();
+   // Overlay positions use the last rendered frame. Flush once per size change
+   // so a stop pin cannot stay at its old screen position after a sheet opens.
+   map.renderSync();
+  },
   project: point=>map.getPixelFromCoordinate(fromLonLat(point)),
   zoom: ()=>view.getZoom()-zoomOffset,
   onMove: fn=>map.on('moveend',fn),
@@ -133,16 +144,25 @@ export async function createCanvasMap(target, onStop, motionDuration, onBackgrou
    nearbyLayer.changed();
    route.clear();
    route.addFeatures(arrows.map(a=>new Feature({geometry:new Point(fromLonLat(a.point)), minZoom:a.minZoom, bearing:a.bearing})));
-   route.addFeatures(ids.map((id,i)=>{const f=feature(id,stops[id]);if(focus)f.set("focusStop",focus.stopStyles[i]);return f}));
-   if (line.length < 2) return;
-   const path = new LineString(line.map(p => fromLonLat(p)));
-   const pathFeature=new Feature(path);if(focus)pathFeature.set('color',focus.color);
-   route.addFeature(pathFeature);
+   route.addFeatures(ids.map((id,i)=>{
+    const stop=feature(id,stops[id]);
+    if(focus)stop.set('focusStop',focus.stopStyles[i]);
+    return stop;
+   }));
+   const coordinates=line.length>=2 ? line : ids.map(id=>stops[id].slice(1));
+   if(!coordinates.length)return;
+   const path=new LineString(coordinates.map(point=>fromLonLat(point)));
+   if(line.length>=2){
+    const pathFeature=new Feature(path);
+    if(focus)pathFeature.set('color',focus.color);
+    route.addFeature(pathFeature);
+   }
    if (fitRoute) {
     const [west,south,east,north] = path.getExtent();
     const distance = distanceInPixels([(west+east)/2,(south+north)/2]);
     view.cancelAnimations();
-    view.fit(path, {padding: [48,48,48,48], maxZoom: 16, duration: motionDuration(distance)});
+    const padding=Math.min(48,Math.floor(Math.min(target.clientWidth,target.clientHeight)/6));
+    view.fit(path, {padding: [padding,padding,padding,padding], maxZoom: 16, duration: motionDuration(distance)});
    }
   },
   showStop([name,x,y]) {

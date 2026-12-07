@@ -30,7 +30,30 @@ function initializeRadar(camera,showPath) {
   return Math.floor(seconds/3600) + ' hr ago';
  }
  function age(fix) {return fix ? Math.floor(Date.now()/1000)-fix : null}
- let selectionKey, transition, focusedRoute;
+ let selectionKey,transition,lastVehicle,focusedRoute,chooserSignature='',focusAfterZoom;
+ let choiceIds=new Set();
+ const chooser=get('radar-chooser'), members=get('radar-members'), reportState=get('radar-report-state');
+ const vehicleName=v=>RiderNames.sourceText(v.route,'Route unconfirmed');
+ const reportName=v=>RiderNames.sourceText(v.id,'ID unavailable');
+ function showChoice(group=[]) {
+  chooser.hidden=group.length<2;
+  const choices=group.map(v=>[v.id,vehicleName(v)+' · Bus '+reportName(v)]);
+  const signature=JSON.stringify(choices);
+  if(signature!==chooserSignature){
+   members.replaceChildren(...choices.map(([id,label])=>new Option(label,id)));
+   chooserSignature=signature;
+  }
+  if(selected)members.value=selected;
+ }
+ members.onchange=()=>{
+  const vehicle=snapshot?.vehicles.find(v=>v.id===members.value);
+  if(vehicle){details(vehicle,null,true);render()}
+ };
+ function reportStatus(text){
+  reportState.hidden=!text;
+  if(reportState.textContent!==text)reportState.textContent=text;
+ }
+
  const assignedOnly=get('assigned-only');
  const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
  function animateCard(open){
@@ -40,9 +63,10 @@ function initializeRadar(camera,showPath) {
   transition=card.animate(open?frames:frames.reverse(),{duration:open?160:110,easing:'ease-out'});
   return transition;
  }
- function details(vehicle, marker, activated=Boolean(marker)) {
+ function details(vehicle, marker,activated=Boolean(marker)) {
   const fix=vehicle.assignment==='trip' && !vehicle.reportedStop ? vehicle.fixAt : null;
-  const key=JSON.stringify([fix,vehicle.id,vehicle.routeId,vehicle.shapeId,vehicle.direction,vehicle.assignment,vehicle.route,vehicle.reportedStop]);
+  const key=JSON.stringify([fix,vehicle.id,vehicle.route,vehicle.routeId,vehicle.shapeId,vehicle.direction,vehicle.assignment,vehicle.reportedStop]);
+  lastVehicle=vehicle;reportStatus('');
   if(marker){
    selectedMarker?.setAttribute('aria-pressed','false');
    selectedMarker=marker;
@@ -52,38 +76,42 @@ function initializeRadar(camera,showPath) {
    const opening=!selected;
    selectionKey=key;selected=vehicle.id;focusedRoute=vehicle.route || null;
    card.hidden=false;
-   get('radar-name').textContent=vehicle.route ? 'Route '+vehicle.route : 'Route unconfirmed';
-   get('radar-destination').textContent=vehicle.direction ? 'Toward '+vehicle.direction :
+   get('radar-name').textContent=vehicle.route ? 'Route '+vehicleName(vehicle) : 'Route unconfirmed';
+   get('radar-destination').textContent=vehicle.direction ? 'Toward '+RiderNames.sourceText(vehicle.direction,'unconfirmed destination') :
     vehicle.route ? 'Direction unconfirmed' : vehicle.assignment==='conflict'
      ? 'The route and trip in this report disagree.' : 'This position has no matching route in the feed.';
-   card.style.setProperty('--badge-fill',RouteBadges.forRoute(vehicle.route).color);
+   RouteBadges.apply(card,RouteBadges.forRoute(vehicle.route));
    get('radar-name').classList.toggle('route-badge',Boolean(vehicle.route));
    showPath(vehicle,activated);
    if(opening)animateCard(true);
   }
   const secs=age(vehicle.fixAt);
-  get('radar-detail').textContent=busServiceLabel(vehicle.service)+' · Last fix · '+ageText(secs)+(secs>90 ? ' · Stale' : '');
-  if(activated){render();get('radar-all').focus({preventScroll:true})}
+  const headings=['N','NE','E','SE','S','SW','W','NW'];
+  const heading=Number.isFinite(vehicle.bearing)?'Heading '+headings[Math.round(vehicle.bearing/45)%8]:'Heading unknown';
+  get('radar-detail').textContent='Bus '+reportName(vehicle)+' · '+busServiceLabel(vehicle.service)+' · '+heading+' · Last fix '+ageText(secs)+(secs>90 ? ' · Stale' : '');
+  if(activated)get('radar-all').focus({preventScroll:true});
  }
  function dismiss(restoreFocus=false,immediate=false){
   if(!selected && !immediate)return;
-  const key='bus:'+selected;
+  const previousId=selected;
+  showChoice();choiceIds.clear();reportStatus('');lastVehicle=null;focusedRoute=null;
   selectedMarker?.setAttribute('aria-pressed','false');
-  selectedMarker=null;selected=null;selectionKey=null;focusedRoute=null;
+  selectedMarker=null;selected=null;selectionKey=null;
   showPath(null);
   transition?.cancel();
   const exit=immediate?null:animateCard(false);
   if(exit)exit.onfinish=()=>{if(!selected)card.hidden=true};
   else card.hidden=true;
-  render();
-  if(restoreFocus){
-   const marker=Array.from(map.querySelectorAll('.radar-marker')).find(el=>el.dataset.radarKey===key);
-   (marker || get('search')).focus({preventScroll:true});
+  if(snapshot && active){
+   if(restoreFocus)focusAfterZoom=previousId;
+   render();
   }
+  if(restoreFocus && (!document.activeElement?.dataset.radarKey))get('search').focus({preventScroll:true});
+  focusAfterZoom=null;
  }
  get('radar-close').onclick=get('radar-all').onclick=()=>dismiss(true);
  document.addEventListener('keydown',event=>{
-  if(event.key==='Escape' && selected){event.preventDefault();dismiss(true)}
+  if(event.key==='Escape' && selected && !event.defaultPrevented && !get('search').value && !document.querySelector('.map-key[open]')){event.preventDefault();dismiss(true)}
  });
  function tick(){
   if(!active)return;
@@ -108,69 +136,116 @@ function initializeRadar(camera,showPath) {
    assigned.toLocaleString('en-IN')+' had a route assignment.';
  }
  function render() {
-  const focusKey=document.activeElement?.dataset.radarKey;
-  markers.forEach(m=>m.remove());markers=[];selectedMarker=null;
-  if (!active || !snapshot) return;
-  const currentBus=selected && snapshot.vehicles.find(v=>v.id===selected);
-  if(selected && (!currentBus || (assignedOnly.checked && !currentBus.route) || (recentOnly.checked && !isRecent(currentBus)))){
-   dismiss();return;
-  }
+  const focused=document.activeElement?.dataset.radarMember;
+  markers.forEach(marker=>marker.remove());
+  markers=[];selectedMarker=null;
+  if(!active || !snapshot)return;
+  const currentBus=selected && snapshot.vehicles.find(item=>item.id===selected);
   if(currentBus)details(currentBus);
-  const groups = new Map(), zoom=camera.zoom();
-  let visible=0, eligible=0;
-  for (const v of snapshot.vehicles) {
-   if(focusedRoute && v.route!==focusedRoute)continue;
-   if((assignedOnly.checked && !v.route) || (recentOnly.checked && !isRecent(v)))continue;
+  const zoom=camera.zoom(),radius=zoom<14?48:34,grid=new Map(),groups=[];
+  let visible=0, eligible=0, selectedGroup;
+  for(const vehicle of snapshot.vehicles){
+   if(focusedRoute && vehicle.route!==focusedRoute)continue;
+   if((assignedOnly.checked && !vehicle.route) || (recentOnly.checked && !isRecent(vehicle)))continue;
    eligible++;
-   const point=[v.longitude,v.latitude], pixel=camera.project(point);
-   if(!pixel) continue;
+   const pixel=camera.project([vehicle.longitude,vehicle.latitude]);
+   if(!pixel)continue;
    const [x,y]=pixel;
-   if(x<0 || y<0 || x>=map.clientWidth || y>=map.clientHeight) continue;
+   if(x<0 || y<0 || x>=map.clientWidth || y>=map.clientHeight)continue;
    visible++;
-   const key=!focusedRoute && zoom<14 && v.id!==selected ? Math.floor(x/46)+','+Math.floor(y/46) : v.id;
-   const group=groups.get(key), badge=RouteBadges.forRoute(v.route);
-   if(group){
-    group.count++;
-    if(group.badge!==badge)group.badge=null;
-    continue;
+   const col=Math.floor(x/radius), row=Math.floor(y/radius);
+   let group;
+   // Check adjoining cells too: coincident touch targets can straddle a grid line.
+   for(let dx=-1;dx<=1 && !group;dx++){
+    for(let dy=-1;dy<=1 && !group;dy++){
+     group=grid.get((col+dx)+','+(row+dy))?.find(g=>Math.hypot(x-g.x,y-g.y)<radius);
+    }
    }
-   groups.set(key,{vehicle:v,point,count:1,badge});
+   if(!group){
+    group={x,y,vehicles:[]};groups.push(group);
+    const key=col+','+row;
+    if(!grid.has(key))grid.set(key,[]);
+    grid.get(key).push(group);
+   }
+   group.vehicles.push(vehicle);
+   if(vehicle.id===selected)selectedGroup=group;
   }
-  const fleetTotal=document.createElement('span'), viewTotal=document.createElement('span'), divider=document.createElement('span');
-  fleetTotal.textContent=(focusedRoute?focusedRoute+' · ':'')+eligible.toLocaleString('en-IN')+(recentOnly.checked?' recent':assignedOnly.checked?' assigned':' reported');
+  const fleetTotal=document.createElement('span'),viewTotal=document.createElement('span'),divider=document.createElement('span');
+  const filter=recentOnly.checked && assignedOnly.checked?' recent, assigned':recentOnly.checked?' recent':assignedOnly.checked?' assigned':' reported';
+  fleetTotal.textContent=(focusedRoute?vehicleName(lastVehicle)+' · ':'')+eligible.toLocaleString('en-IN')+filter;
   viewTotal.className='view-total';viewTotal.textContent=visible.toLocaleString('en-IN')+' in view';
   divider.className='count-divider';divider.textContent=' · ';
   count.replaceChildren(fleetTotal,divider,viewTotal);
   tick();
-  for (const [groupKey,{vehicle:v,point,count:n,badge}] of groups) {
-   const el=document.createElement('button');el.type='button';el.className='radar-marker';
-   el.style.setProperty('--badge-fill',(badge ?? RouteBadges.palette.standard).color);
-   if(n>1) {
-    el.textContent=n;el.classList.add('cluster');el.title='Zoom to '+n+' reported buses · '+(badge?.label ?? 'Multiple route families');
-    el.onclick=event=>{event.stopPropagation();camera.go(point,Math.min(17,zoom+2),reduceMotion.matches?0:240)};
+  const targets=groups.flatMap(group=>{
+   const vehicles=group.vehicles;
+   // In route focus, keep every peer independently available to the keyboard.
+   const representatives=focusedRoute?vehicles:[vehicles.find(v=>v.id===selected) || vehicles[0]];
+   return representatives.map(vehicle=>({vehicle,list:vehicles}));
+  });
+  for(const {vehicle:v,list} of targets){
+   const isSelected=v.id===selected;
+   const point=[v.longitude,v.latitude], el=document.createElement('button');
+   el.type='button';el.className='radar-marker';
+   const clustered=!focusedRoute && list.length>1;
+   const badge=RouteBadges.forRoute(v.route);
+   const uniform=list.every(item=>RouteBadges.forRoute(item.route)===badge);
+   RouteBadges.apply(el,isSelected || uniform ? badge : RouteBadges.palette.standard);
+   el.dataset.radarKey=(clustered && !isSelected?'group:':'bus:')+v.id;
+   el.dataset.radarMember=v.id;
+   el.setAttribute('aria-pressed',String(isSelected));
+   if(clustered && !isSelected){
+    el.classList.add('cluster');el.textContent=list.length;
+    el.title=(zoom<14?'Zoom to ':'Choose from ')+list.length+' reported buses';
    } else {
     const secs=age(v.fixAt);
     el.classList.toggle('old',secs===null || secs<0 || secs>90);
     const arrow=document.createElement('i');arrow.textContent=v.bearing===null?'●':'▲';
-    arrow.style.transform='rotate('+(v.bearing||0)+'deg)';
-    const label=document.createElement('b');label.textContent=v.route || 'Bus';
+    arrow.style.transform='rotate('+(v.bearing || 0)+'deg)';
+    const label=document.createElement('b');label.textContent=v.route?vehicleName(v):'Bus';
     el.append(arrow,label);
-    el.title=(v.route || 'Route unknown')+' · '+busServiceLabel(v.service)+' · '+ageText(secs);el.onclick=event=>{event.stopPropagation();details(v,el)};
-    el.setAttribute('aria-pressed',String(v.id===selected));
-    if(v.id===selected) selectedMarker=el;
+    el.title=vehicleName(v)+' · Bus '+reportName(v)+' · '+ageText(secs);
    }
-   el.dataset.radarKey=n>1?'group:'+groupKey:'bus:'+v.id;
    el.setAttribute('aria-label',el.title);
+   el.onclick=event=>{
+    event.stopPropagation();
+    if(clustered && zoom<14 && !focusedRoute && !isSelected){
+     focusAfterZoom=v.id;
+     camera.go(point,Math.min(17,zoom+2),reduceMotion.matches?0:240);
+     return;
+    }
+    choiceIds=new Set(list.map(item=>item.id));
+    details(v,el);render();
+   };
    markers.push(camera.addVehicle(el,point));
-   if(el.dataset.radarKey===focusKey)el.focus({preventScroll:true});
+   if(isSelected)selectedMarker=el;
+   if((clustered?list:[v]).some(item=>item.id===(focusAfterZoom || focused))){
+    el.focus({preventScroll:true});focusAfterZoom=null;
+   }
   }
+  if(selected){
+   const v=currentBus;
+   if(v){
+    if((assignedOnly.checked && !v.route)||(recentOnly.checked && !isRecent(v)))reportStatus('This report is outside your filters.');
+   } else retainReport('Absent from the latest feed.');
+   const nearby=new Set(choiceIds);
+   for(const item of selectedGroup?.vehicles ?? [])nearby.add(item.id);
+   showChoice(snapshot.vehicles.filter(item=>nearby.has(item.id) && (!assignedOnly.checked || item.route) && (!recentOnly.checked || isRecent(item))));
 
+  }
+ }
+ function retainReport(message){
+  if(!selected)return;
+  // Keep the rider's card and focus, but retire any geometry sourced from this report.
+  if(selectionKey!==null){showPath(null);selectionKey=null}
+  showChoice();
+  reportStatus(message+' Last known fix '+ageText(age(lastVehicle.fixAt))+'.');
  }
  async function update() {
   if(!active || fetching || document.hidden)return;
   fetching=true;retryAt=null;
   const id=++generation;
-  clearTimeout(timer); refresh.disabled=true;
+  clearTimeout(timer);refresh.disabled=false;refresh.setAttribute('aria-busy','true');
   try {
    const res=await fetch('/api/bengaluru/live-vehicles',{signal:AbortSignal.timeout(15000)});
    if(!res.ok) throw Error();
@@ -179,10 +254,10 @@ function initializeRadar(camera,showPath) {
    if(id===generation){snapshot=data;lastCheck=Date.now();updateBreakdown();render()}
   } catch {
    if(id!==generation)return;
-   snapshot=null;render();dismiss(false,true);
+   snapshot=null;render();retainReport('Positions unavailable.');
    bar.dataset.state='offline';retryAt=Date.now()+30000;count.textContent='Positions unavailable';
    time.title='';get('fleet-breakdown').textContent='Fleet counts are unavailable.';tick();
-  } finally {if(id===generation){fetching=false;refresh.disabled=false;if(!document.hidden)timer=setTimeout(update,30000)}}
+  } finally {if(id===generation){fetching=false;refresh.disabled=false;refresh.removeAttribute('aria-busy');if(!document.hidden)timer=setTimeout(update,30000)}}
  }
  let locationMarker, noticeTimer;
  const locate=get('near-me'), notice=get('notice');
@@ -213,7 +288,10 @@ function initializeRadar(camera,showPath) {
   const button=get(id);button.disabled=false;
   button.onclick=()=>camera.zoomBy(delta,reduceMotion.matches?0:180);
  }
- assignedOnly.onchange=recentOnly.onchange=render;
+ assignedOnly.onchange=recentOnly.onchange=()=>{
+  render();
+  if(selected && lastVehicle && ((assignedOnly.checked && !lastVehicle.route)||(recentOnly.checked && !isRecent(lastVehicle))))dismiss();
+ };
  document.addEventListener('visibilitychange',()=>{
   clearTimeout(timer);
   if(active && !document.hidden){tick();update()}
@@ -221,7 +299,7 @@ function initializeRadar(camera,showPath) {
  refresh.onclick=update;camera.onMove(render);
  return {
   dismiss,
-  select(vehicle){details(vehicle,null,true)},
+  select(vehicle){choiceIds.clear();details(vehicle,null,true);render()},
   start(){active=true;bar.dataset.state='loading';retryAt=null;
    count.textContent='Loading positions…';time.textContent='';refresh.disabled=true;
    clockTimer=setInterval(tick,1000);update()},

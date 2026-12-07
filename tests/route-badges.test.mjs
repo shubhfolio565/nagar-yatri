@@ -15,3 +15,17 @@ test('reference route numbers keep their badge colors across route families', ()
   for (const route of routes) assert.equal(badges.forRoute(route).color, color, String(route));
  }
 });
+
+test('every family supplies readable small marker text on its actual fill',()=>{
+ function luminance(hex){
+  const [r,g,b]=hex.slice(1).match(/../g).map(c=>{
+   const s=parseInt(c,16)/255;
+   return s<=0.04045?s/12.92:((s+0.055)/1.055)**2.4;
+  });
+  return 0.2126*r+0.7152*g+0.0722*b;
+ }
+ for(const badge of Object.values(badges.palette)){
+  const a=luminance(badge.color), b=luminance(badge.ink);
+  assert.ok((Math.max(a,b)+0.05)/(Math.min(a,b)+0.05)>=4.5,badge.label);
+ }
+});

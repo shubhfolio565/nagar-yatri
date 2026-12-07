@@ -30,10 +30,9 @@ function paintRadarPath(points=[],ids=[],color='#2563eb',index=-1){
 }
 function fitBusPath(points,vehicle){
  const coordinates=[...points,[vehicle.longitude,vehicle.latitude]];
- const height=mapElement.clientHeight,width=mapElement.clientWidth;
- const small=width<720,card=$('radar-card').getBoundingClientRect();
- const padding={top:Math.min(small?130:84,height*.25),bottom:small?Math.min(height-card.top+18,height*.43):48,
-  left:small?26:Math.min(card.right+18,width*.36),right:small?42:48};
+ resizeSelectionMap();
+ const inset=fitPadding();
+ const padding={top:inset,right:inset,bottom:inset,left:inset};
  if(canvasMap){canvasMap.fitBus(coordinates,padding);return}
  const bounds=new maplibregl.LngLatBounds();
  coordinates.forEach(p=>bounds.extend(p));
@@ -76,7 +75,7 @@ async function showBusPath(vehicle,fit=false,chosen=null){
  focusedPattern=i;
  const color=RouteBadges.forRoute(vehicle.route).color;
  const first=stops[ids[0]][0],last=stops[ids.at(-1)][0];
- $('radar-destination').textContent=vehicle.direction ? first+' → '+vehicle.direction : first+' → '+last+' (timetable)';
+ $('radar-destination').textContent=RiderNames.sourceText(vehicle.direction) ? first+' → '+RiderNames.sourceText(vehicle.direction) : first+' → '+last+' (timetable)';
  explore.hidden=false;explore.onclick=()=>navigate(()=>selectRoute(i));
  const position=matches.length===1 ? busStopPosition(vehicle,ids,stops,Math.floor(Date.now()/1000)) : null;
  paintRadarPath([],ids,color,position?.index);
@@ -122,6 +121,7 @@ for(const id of ['zoom-in','zoom-out','near-me']){
 function navigate(action) {
  $('link-status').textContent='';
  const before=shareUrl();
+ const fromSearch=document.querySelector('.intro').contains(document.activeElement);
  action();
  const after=shareUrl();
  if(after!==before){
@@ -132,7 +132,7 @@ function navigate(action) {
  // The activated result or list row may have disappeared during navigation.
  // Keep the next useful action in view and give keyboard users a stable focus.
  const target=current<0 ? $('serving-routes').querySelector('button') : $('summary');
- if(document.activeElement===document.body){
+ if(fromSearch || document.activeElement===document.body){
   target?.focus({preventScroll:true});
   if(matchMedia('(max-width:700px)').matches)target?.scrollIntoView({block:'nearest'});
  }
@@ -148,6 +148,7 @@ window.addEventListener('popstate',()=>{
  if(routes.length) openInitialSelection();
 });
 function returnToLive(){
+ document.querySelector('.map-key').open=false;
  $('link-status').textContent='';
  ++version;current=-1;focusedStopId=null;line=[];directionArrows=[];
  $('demo').checked=false;$('live').checked=false;toggleFleet();
@@ -176,6 +177,16 @@ function announce(id,text){
 }
 function say(text){announce('notice',text)}
 function button(parent,text,action){const b=document.createElement('button');b.textContent=text;b.onclick=action;parent.append(b);return b}
+function routeChoice(parent,number,destination,action){
+ const choice=button(parent,'',action);
+ choice.setAttribute('aria-label','Route '+number+' toward '+destination);
+ const badge=document.createElement('strong');
+ badge.className='route-number';
+ badge.textContent=number;
+ RouteBadges.apply(badge,RouteBadges.forRoute(number));
+ choice.append(badge,' · '+destination);
+ return choice;
+}
 function motionDuration(pixels) {
  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return 0;
  return Math.round(Math.min(600, 180 + pixels * 0.35));
@@ -208,7 +219,7 @@ $('copy-link').onclick=async()=>{
 };
 function showStop(id) {
  if(focusedStopId!==id) resetShareFeedback();
- $('selected-stop').textContent='Stop · '+stops[id][0];
+ $('selected-stop').textContent=(current<0?'':'Stop · ')+stops[id][0];
  focusedStopId=id;
  $('recenter').disabled=false;
  $('recenter').textContent='Show stop';
@@ -233,6 +244,7 @@ function showStop(id) {
   else item.removeAttribute('aria-current');
  }
  if (!ready) return;
+ resizeSelectionMap();
  const [,x,y]=stops[id], center=[x,y];
  setBoardingPin(stops[id]);
  if (canvasMap) {canvasMap.showStop([heading,x,y]);return}
@@ -242,6 +254,8 @@ function showStop(id) {
  map.easeTo({center,zoom:Math.max(15,map.getZoom()),duration:motionDuration(distance)});
 }
 function browseStop(id) {
+ $('shape-status').replaceChildren();
+ $('details').scrollTop=0;
  setRadarMode(false);
  $('search').value='';
  $('results').replaceChildren();
@@ -259,7 +273,7 @@ function browseStop(id) {
  const serving=(routesByStop.get(id) || []).map(index=>({row:routes[index],index}));
  serving.sort((a,b)=>Number(b.row[0]===previousRoute)-Number(a.row[0]===previousRoute));
  serving.forEach(({row:[name,head],index})=>{
-  button(box,name+' · '+head,()=>{
+  routeChoice(box,name,head,()=>{
    box.replaceChildren();
    $('search').value='';
    navigate(()=>selectRoute(index,id));
@@ -318,8 +332,17 @@ function addNetworkStops() {
   paint: {'text-color': '#476674', 'text-halo-color': '#ffffff', 'text-halo-width': 1.3}
  }, 'route-casing');
 }
+// A route or stop selection can change the map's layout before the next
+// ResizeObserver callback. Fit against the new viewport on that first action.
+function fitPadding(){return Math.min(48,Math.floor(Math.min(mapElement.clientWidth,mapElement.clientHeight)/6))}
+function resizeSelectionMap() {
+ if(canvasMap)canvasMap.resize();
+ else map?.resize();
+}
+new ResizeObserver(()=>{if(ready)resizeSelectionMap()}).observe(mapElement);
 function draw(moveCamera=true){
  if(!ready)return;
+ if(moveCamera)resizeSelectionMap();
  const ids=current>=0?routes[current][2]:[];
  if(canvasMap){canvasMap.draw(line,ids,stops,moveCamera && !focusedStopId,ids.length ? directionArrows : []);if(moveCamera && focusedStopId)showStop(focusedStopId);demo();return}
  map.getSource('direction-arrows').setData({type:'FeatureCollection',features:(ids.length ? directionArrows : []).map(a=>({
@@ -332,17 +355,28 @@ function draw(moveCamera=true){
  }
  map.getSource('stations').setData({type:'FeatureCollection',features:ids.map(id=>({type:'Feature',geometry:{type:'Point',coordinates:stops[id].slice(1)},properties:{id}}))});
  if(moveCamera && focusedStopId)showStop(focusedStopId);
- else if(moveCamera && line.length){const bounds=new maplibregl.LngLatBounds();line.forEach(p=>bounds.extend(p));const distance=map.project(bounds.getCenter()).dist(map.project(map.getCenter()));map.fitBounds(bounds,{padding:48,maxZoom:15,duration:motionDuration(distance)})}
+ else if(moveCamera && ids.length){
+  const extent=line.length ? line : ids.map(id=>stops[id].slice(1));
+  const bounds=new maplibregl.LngLatBounds();
+  extent.forEach(point=>bounds.extend(point));
+  const distance=map.project(bounds.getCenter()).dist(map.project(map.getCenter()));
+  map.fitBounds(bounds,{padding:fitPadding(),maxZoom:15,duration:motionDuration(distance)});
+ }
  demo();
 }
 let fleet = null, timer, requestId = 0, outage = false, markers = [];
+let selectedRouteBus=null;
 function demo() {
+ const focusedId=document.activeElement?.dataset.vehicleId;
+ const report=$('route-report');
+ report.hidden=!selectedRouteBus;
  for (const marker of markers) marker.remove();
  markers = [];
  const live = $('live').checked;
  if ((!live && !$('demo').checked) || current < 0) return;
  if (!fleet) { announce('fleet-status',live ? 'Loading reported positions…' : 'Loading demo positions…'); return; }
  if (fleet.status !== 'available') {
+  if(selectedRouteBus)report.textContent='Selected bus · position unavailable.';
   announce('fleet-status','Bus positions unavailable. Retrying automatically.');
   return;
  }
@@ -350,6 +384,7 @@ function demo() {
  const visible = fleet.vehicles.filter(v => live ? v.routeId === sourceRoutes[current][3] : all || v.route === sourceRoutes[current][0]);
  announce('fleet-status',visible.length + (live ? ' reported ' : ' demo ') + (visible.length === 1 ? 'bus' : 'buses') +
    (all ? ' across the test fleet.' : ' on route ' + routes[current][0] + ' (both directions).'));
+ if(selectedRouteBus && !visible.some(v=>v.id===selectedRouteBus))report.textContent='Selected bus absent from the current reports.';
  if (!ready) return;
  for (const vehicle of visible) {
   const age = vehicle.ageSeconds;
@@ -360,7 +395,9 @@ function demo() {
   const serviceLabel=busServiceLabel(vehicle.service);
   const detail = (live ? 'Reclaim · ' : 'Demo · ') + ageState + route + ' · '+serviceLabel+' · ' + (RiderNames.sourceText(vehicle.direction) ? 'Toward ' + RiderNames.sourceText(vehicle.direction) : 'Direction unknown') + ' · ' + lastSeen;
   const el = document.createElement('button');
-  el.style.setProperty('--badge-fill',RouteBadges.forRoute(vehicle.route).color);
+  RouteBadges.apply(el,RouteBadges.forRoute(vehicle.route));
+  el.dataset.vehicleId=vehicle.id;
+  el.setAttribute('aria-pressed',String(selectedRouteBus===vehicle.id));
   el.className = 'marker'; el.dataset.state = vehicle.freshness;
   el.dataset.route = vehicle.route || 'unknown'; el.title = detail; el.setAttribute('aria-label', detail);
   const arrow = document.createElement('i');
@@ -369,13 +406,25 @@ function demo() {
   const label = document.createElement('b'), time = document.createElement('span');
   label.textContent = route + (live ? '' : ' · Demo'); time.textContent = ageState + lastSeen; label.append(time); el.append(arrow,label);
   const point = [vehicle.longitude, vehicle.latitude];
-  el.onclick = () => {
+  if(selectedRouteBus===vehicle.id)report.textContent=detail;
+  el.onclick=()=>{
    if(live && radar){
-    historyDepth=0;history.pushState({nagarDepth:0},'',location.pathname);
-    $('selection-back').hidden=true;returnToLive();radar.select(vehicle);
-   }else $('fleet-status').textContent = detail;
+    historyDepth=0;
+    history.pushState({nagarDepth:0},'',location.pathname);
+    $('selection-back').hidden=true;
+    returnToLive();
+    radar.select(vehicle);
+    return;
+   }
+   selectedRouteBus=selectedRouteBus===vehicle.id?null:vehicle.id;
+   for(const marker of document.querySelectorAll('.marker[data-vehicle-id]')){
+    marker.setAttribute('aria-pressed',String(marker.dataset.vehicleId===selectedRouteBus));
+   }
+   report.hidden=!selectedRouteBus;
+   report.textContent=selectedRouteBus?detail:'';
   };
   markers.push(canvasMap ? canvasMap.addVehicle(el,point) : new maplibregl.Marker({element:el}).setLngLat(point).addTo(map));
+  if(focusedId===vehicle.id)el.focus({preventScroll:true});
  }
 }
 async function refreshFleet(simulate = false) {
@@ -401,6 +450,7 @@ $('fleet-outage').onclick = () => {
  outage = true; $('fleet-outage').disabled = true; refreshFleet(true);
 };
 function toggleFleet() {
+ selectedRouteBus=null;
  const live = $('live').checked;
  const enabled = live || $('demo').checked;
  for (const el of [$('fleet-scope'),document.querySelector('label[for=fleet-scope]'),$('fleet-outage')]) el.hidden=live;
@@ -409,6 +459,9 @@ function toggleFleet() {
  demo(); if (enabled) refreshFleet();
 }
 async function selectRoute(index,stopId=null){
+ if(current!==index)selectedRouteBus=null;
+ $('details').scrollTop=0;
+ $('shape-status').replaceChildren();
  setRadarMode(false);
  const initialIntent=cameraIntent;
  setStopOnly(false);
@@ -434,10 +487,24 @@ async function selectRoute(index,stopId=null){
  }
  draw(false);
  if(stopId!==null)showStop(stopId);
- let points;try{points=await shapePoints(shape)}catch{}
- if(request!==version)return;
- directionArrows=routeArrows(points,stops[ids[0]],stops[ids[ids.length-1]]);
- line=points?.length?points:ids.map(id=>stops[id].slice(1));draw(!focusedStopId && cameraIntent===initialIntent)
+ async function loadShape(allowFit){
+  let points,failed=false;
+  try {points=await shapePoints(shape)} catch {failed=true}
+  if(request!==version)return;
+  const status=$('shape-status');
+  status.replaceChildren();
+  line=points?.length>1 ? points : [];
+  directionArrows=routeArrows(line,stops[ids[0]],stops[ids.at(-1)]);
+  if(!line.length){
+   status.textContent=failed?'Route line could not load. Timetable stops are shown. ':'No route line for this pattern. Timetable stops are shown.';
+   if(failed)button(status,'Retry route line',()=>{
+    status.textContent='Loading route line…';
+    loadShape(false);
+   });
+  }
+  draw(allowFit && !focusedStopId && cameraIntent===initialIntent);
+ }
+ await loadShape(true);
 }
 function search(){
  if(timetableFailed){
@@ -460,7 +527,7 @@ function search(){
  });
  const found=exact.concat(partial).slice(0,8);
  function choose(i){box.replaceChildren();$('search').value='';navigate(()=>selectRoute(i))}
- found.forEach(i=>button(box,routes[i][0]+' · '+routes[i][1],()=>choose(i)));
+ found.forEach(i=>routeChoice(box,routes[i][0],routes[i][1],()=>choose(i)));
  const matches=Object.keys(stops).filter(id=>stops[id][0].toLowerCase().includes(term)).slice(0,8);
  for(const id of matches){
   const name=stops[id][0];
@@ -607,13 +674,30 @@ $('search').addEventListener('keydown',e=>{
  if(e.key==='Enter'){e.preventDefault();chooseSearchResult()}
  if(e.key==='ArrowDown'){e.preventDefault();$('results').querySelector('button')?.focus()}
 });
-document.addEventListener('keydown',e=>{
- if(e.key==='Escape' && e.target.closest('.map-key[open]')){
-  const key=e.target.closest('.map-key');
-  key.open=false;
-  key.querySelector('summary').focus();
- }
- if(e.key==='Escape' && document.querySelector('.intro').contains(e.target)){
-  $('search').value='';$('results').replaceChildren();$('search').focus();
+const mapKey=document.querySelector('.map-key');
+$('search').addEventListener('focus',()=>{mapKey.open=false});
+$('results').addEventListener('keydown',event=>{
+ const result=event.target.closest('button');
+ if(!result)return;
+ const rows=Array.from($('results').querySelectorAll('button'));
+ const index=rows.indexOf(result);
+ if(event.key==='ArrowDown' || event.key==='ArrowUp'){
+  event.preventDefault();
+  const next=event.key==='ArrowDown' ? rows[Math.min(index+1,rows.length-1)] : rows[index-1] || $('search');
+  next.focus();
  }
 });
+document.addEventListener('keydown',event=>{
+ if(event.key!=='Escape' || event.defaultPrevented)return;
+ if(mapKey.open){
+  mapKey.open=false;
+  mapKey.querySelector('summary').focus();
+ } else if($('results').childNodes.length || $('search').value){
+  $('search').value='';$('results').replaceChildren();$('search').focus();
+ } else if(!radarMode){
+  document.querySelector('.dismiss-selection').click();
+  $('search').focus({preventScroll:true});
+ } else return;
+ event.preventDefault();
+ event.stopImmediatePropagation();
+},true);

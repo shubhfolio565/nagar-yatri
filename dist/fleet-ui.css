@@ -1,0 +1,17 @@
+.marker b,.radar-marker b,.radar-marker[aria-pressed="true"] b,.radar-marker.cluster{
+ background:var(--badge-fill,#2563eb);
+ color:var(--badge-ink,#fff);
+ text-shadow:none;
+}
+.radar-marker::before,.marker::before{
+ content:"";position:absolute;top:50%;left:50%;width:44px;height:44px;transform:translate(-50%,-50%);
+}
+.radar-marker[aria-pressed="true"],.ol-overlay-container:has(.radar-marker[aria-pressed="true"]){z-index:2}
+#radar-chooser{grid-column:1/-1;font-weight:650;font-size:.875rem}
+#radar-chooser[hidden],#radar-report-state[hidden]{display:none}
+#radar-report-state{font-weight:650}
+#radar-members{min-height:44px}
+.marker[aria-pressed="true"]{box-shadow:0 0 0 3px white,0 0 0 5px #182e4a;z-index:2}
+.route-number{display:inline-block;padding:.12em .45em;border-radius:.32em;background:var(--badge-fill);color:var(--badge-ink);font-size:.92em;font-weight:750;line-height:1.35;overflow-wrap:anywhere}
+#shape-status:not(:empty){padding:.6rem 0;font-size:.9rem}
+#shape-status button{min-height:44px;margin-left:.35em;border:1px solid var(--edge);border-radius:8px;background:white}
