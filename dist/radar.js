@@ -30,7 +30,7 @@ function initializeRadar(camera,showPath) {
   return Math.floor(seconds/3600) + ' hr ago';
  }
  function age(fix) {return fix ? Math.floor(Date.now()/1000)-fix : null}
- let selectionKey, transition;
+ let selectionKey, transition, focusedRoute;
  const assignedOnly=get('assigned-only');
  const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
  function animateCard(open){
@@ -40,8 +40,9 @@ function initializeRadar(camera,showPath) {
   transition=card.animate(open?frames:frames.reverse(),{duration:open?160:110,easing:'ease-out'});
   return transition;
  }
- function details(vehicle, marker) {
-  const key=JSON.stringify([vehicle.id,vehicle.routeId,vehicle.shapeId,vehicle.direction,vehicle.assignment]);
+ function details(vehicle, marker, activated=Boolean(marker)) {
+  const fix=vehicle.assignment==='trip' && !vehicle.reportedStop ? vehicle.fixAt : null;
+  const key=JSON.stringify([fix,vehicle.id,vehicle.routeId,vehicle.shapeId,vehicle.direction,vehicle.assignment,vehicle.route,vehicle.reportedStop]);
   if(marker){
    selectedMarker?.setAttribute('aria-pressed','false');
    selectedMarker=marker;
@@ -49,32 +50,38 @@ function initializeRadar(camera,showPath) {
   }
   if(key!==selectionKey){
    const opening=!selected;
-   selectionKey=key;selected=vehicle.id;
+   selectionKey=key;selected=vehicle.id;focusedRoute=vehicle.route || null;
    card.hidden=false;
    get('radar-name').textContent=vehicle.route ? 'Route '+vehicle.route : 'Route unconfirmed';
    get('radar-destination').textContent=vehicle.direction ? 'Toward '+vehicle.direction :
     vehicle.route ? 'Direction unconfirmed' : vehicle.assignment==='conflict'
      ? 'The route and trip in this report disagree.' : 'This position has no matching route in the feed.';
-   showPath(vehicle);
+   card.style.setProperty('--badge-fill',RouteBadges.forRoute(vehicle.route).color);
+   get('radar-name').classList.toggle('route-badge',Boolean(vehicle.route));
+   showPath(vehicle,activated);
    if(opening)animateCard(true);
   }
   const secs=age(vehicle.fixAt);
   get('radar-detail').textContent=busServiceLabel(vehicle.service)+' · Last fix · '+ageText(secs)+(secs>90 ? ' · Stale' : '');
-  if(marker)get('radar-close').focus({preventScroll:true});
+  if(activated){render();get('radar-all').focus({preventScroll:true})}
  }
  function dismiss(restoreFocus=false,immediate=false){
   if(!selected && !immediate)return;
-  const marker=selectedMarker;
+  const key='bus:'+selected;
   selectedMarker?.setAttribute('aria-pressed','false');
-  selectedMarker=null;selected=null;selectionKey=null;
+  selectedMarker=null;selected=null;selectionKey=null;focusedRoute=null;
   showPath(null);
   transition?.cancel();
   const exit=immediate?null:animateCard(false);
   if(exit)exit.onfinish=()=>{if(!selected)card.hidden=true};
   else card.hidden=true;
-  if(restoreFocus)(marker?.isConnected?marker:get('search')).focus({preventScroll:true});
+  render();
+  if(restoreFocus){
+   const marker=Array.from(map.querySelectorAll('.radar-marker')).find(el=>el.dataset.radarKey===key);
+   (marker || get('search')).focus({preventScroll:true});
+  }
  }
- get('radar-close').onclick=()=>dismiss(true);
+ get('radar-close').onclick=get('radar-all').onclick=()=>dismiss(true);
  document.addEventListener('keydown',event=>{
   if(event.key==='Escape' && selected){event.preventDefault();dismiss(true)}
  });
@@ -104,9 +111,15 @@ function initializeRadar(camera,showPath) {
   const focusKey=document.activeElement?.dataset.radarKey;
   markers.forEach(m=>m.remove());markers=[];selectedMarker=null;
   if (!active || !snapshot) return;
+  const currentBus=selected && snapshot.vehicles.find(v=>v.id===selected);
+  if(selected && (!currentBus || (assignedOnly.checked && !currentBus.route) || (recentOnly.checked && !isRecent(currentBus)))){
+   dismiss();return;
+  }
+  if(currentBus)details(currentBus);
   const groups = new Map(), zoom=camera.zoom();
   let visible=0, eligible=0;
   for (const v of snapshot.vehicles) {
+   if(focusedRoute && v.route!==focusedRoute)continue;
    if((assignedOnly.checked && !v.route) || (recentOnly.checked && !isRecent(v)))continue;
    eligible++;
    const point=[v.longitude,v.latitude], pixel=camera.project(point);
@@ -114,7 +127,7 @@ function initializeRadar(camera,showPath) {
    const [x,y]=pixel;
    if(x<0 || y<0 || x>=map.clientWidth || y>=map.clientHeight) continue;
    visible++;
-   const key=zoom<14 && v.id!==selected ? Math.floor(x/46)+','+Math.floor(y/46) : v.id;
+   const key=!focusedRoute && zoom<14 && v.id!==selected ? Math.floor(x/46)+','+Math.floor(y/46) : v.id;
    const group=groups.get(key), badge=RouteBadges.forRoute(v.route);
    if(group){
     group.count++;
@@ -124,7 +137,7 @@ function initializeRadar(camera,showPath) {
    groups.set(key,{vehicle:v,point,count:1,badge});
   }
   const fleetTotal=document.createElement('span'), viewTotal=document.createElement('span'), divider=document.createElement('span');
-  fleetTotal.textContent=eligible.toLocaleString('en-IN')+(recentOnly.checked?' recent':assignedOnly.checked?' assigned':' reported');
+  fleetTotal.textContent=(focusedRoute?focusedRoute+' · ':'')+eligible.toLocaleString('en-IN')+(recentOnly.checked?' recent':assignedOnly.checked?' assigned':' reported');
   viewTotal.className='view-total';viewTotal.textContent=visible.toLocaleString('en-IN')+' in view';
   divider.className='count-divider';divider.textContent=' · ';
   count.replaceChildren(fleetTotal,divider,viewTotal);
@@ -151,10 +164,7 @@ function initializeRadar(camera,showPath) {
    markers.push(camera.addVehicle(el,point));
    if(el.dataset.radarKey===focusKey)el.focus({preventScroll:true});
   }
-  if(selected){
-   const v=snapshot.vehicles.find(v=>v.id===selected);
-   if(v && (!assignedOnly.checked || v.route) && (!recentOnly.checked || isRecent(v))) details(v);else dismiss();
-  }
+
  }
  async function update() {
   if(!active || fetching || document.hidden)return;
@@ -211,6 +221,7 @@ function initializeRadar(camera,showPath) {
  refresh.onclick=update;camera.onMove(render);
  return {
   dismiss,
+  select(vehicle){details(vehicle,null,true)},
   start(){active=true;bar.dataset.state='loading';retryAt=null;
    count.textContent='Loading positions…';time.textContent='';refresh.disabled=true;
    clockTimer=setInterval(tick,1000);update()},

@@ -2,6 +2,10 @@
 
 Updated 7 December 2026 (IST). This is an edited project history for contributors starting a fresh Codex chat. Check the current repository and deployed version before acting on this snapshot.
 
+## Focus a bus route · 7 December 2026
+
+Codex compared a 500-D marker on BengaluruBus.one with v26. The reference framed the route, displayed same-route vehicles and stop rings, highlighted the tracked bus, and offered Show All Buses. The update adds that interaction to the live map, including route-colored geometry, endpoint rings, a timetable-pattern chooser for ambiguous reports, and provider-reported stop highlighting when the identifier matches the selected stop sequence. With a fresh exact-trip fix, a stop within 120 m can be labeled as nearby if it is at least 50 m closer than every other stop. This does not establish arrival or departure. Unassigned reports keep their details and the citywide context. Refreshes preserve the camera. Publication and production verification pending.
+
 ## Reference route badges · 7 December 2026
 
 Codex measured five distinct bus badge fills on BengaluruBus.one across two map zoom levels. The implementation matches the displayed route families: blue `#2563EB` for other or unassigned routes, green `#059669` for V routes, sky blue `#0284C7` for KIA, purple `#7C3AED` for MF and 500-series routes, and orange `#EA580C` for KBS and G routes. For example, 500-D is purple and V-500D is green. These rules reflect observed route badges. The map key and both citywide and route-specific markers share the palette. The timetable continues to supply service details. This supersedes the v25 badge colors below. Public Site v26 (application commit `2b5e035`) was verified on desktop WebGL and a 393 × 851 responsive Canvas view. Both loaded the public fleet. Controlled reports on the deployed page confirmed the five computed badge fills on seven route numbers, five matching legend swatches, blue heading arrows, and preserved color on selection. The route-specific 500-D demo also rendered purple. All 13 Node tests and the timetable integrity check passed. Recheck the reference if new route families appear.

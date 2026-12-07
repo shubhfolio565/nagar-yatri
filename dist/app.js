@@ -16,22 +16,43 @@ document.body.classList.toggle('radar-mode',radarMode);
 const mapElement=$('map');
 let radar;
 let pathRequest=0;
-function paintRadarPath(points){
+let focusedPattern=null;
+function paintRadarPath(points=[],ids=[],color='#2563eb',index=-1){
  if(!ready || !radarMode)return;
- if(canvasMap){canvasMap.draw(points,[],stops,false,[]);return}
- map.getSource('path').setData({type:'FeatureCollection',features:points.length>1
-  ? [{type:'Feature',geometry:{type:'LineString',coordinates:points},properties:{}}] : []});
+ const stopStyles=ids.map((id,i)=>({
+  color:i===index?'#e11d48':i===0?'#15803d':i===ids.length-1?'#dc2626':i<index?'#94a3b8':color,
+  terminal:i===0 || i===ids.length-1 || i===index
+ }));
+ if(canvasMap){canvasMap.draw(points,ids,stops,false,[],{color,stopStyles});return}
+ const features=ids.map((id,i)=>({type:'Feature',properties:{id,...stopStyles[i]},geometry:{type:'Point',coordinates:stops[id].slice(1)}}));
+ if(points.length>1)features.unshift({type:'Feature',properties:{color},geometry:{type:'LineString',coordinates:points}});
+ map.getSource('bus-focus').setData({type:'FeatureCollection',features});
+}
+function fitBusPath(points,vehicle){
+ const coordinates=[...points,[vehicle.longitude,vehicle.latitude]];
+ const height=mapElement.clientHeight,width=mapElement.clientWidth;
+ const small=width<720,card=$('radar-card').getBoundingClientRect();
+ const padding={top:Math.min(small?130:84,height*.25),bottom:small?Math.min(height-card.top+18,height*.43):48,
+  left:small?26:Math.min(card.right+18,width*.36),right:small?42:48};
+ if(canvasMap){canvasMap.fitBus(coordinates,padding);return}
+ const bounds=new maplibregl.LngLatBounds();
+ coordinates.forEach(p=>bounds.extend(p));
+ map.fitBounds(bounds,{padding,maxZoom:15,duration:motionDuration(450),retainPadding:false});
 }
 async function shapePoints(shape){
  const bucket=Array.from(new TextEncoder().encode(shape)).reduce((sum,b)=>sum+b,0)%128;
  if(!buckets.has(bucket))buckets.set(bucket,await json('data/shapes-'+bucket+'.json'));
  return buckets.get(bucket)[shape];
 }
-async function showBusPath(vehicle){
+async function showBusPath(vehicle,fit=false,chosen=null){
+ const intent=cameraIntent;
+ focusedPattern=null;
  const ticket=++pathRequest;
  paintRadarPath([]);
  const status=$('radar-pattern'), explore=$('radar-explore');
  explore.hidden=true;explore.onclick=null;
+ const variants=$('radar-variants'), select=$('radar-variant');
+ variants.hidden=true;select.replaceChildren();select.onchange=null;
  status.textContent='';
  if(!vehicle?.routeId)return;
  status.textContent='Finding timetable route…';
@@ -39,20 +60,34 @@ async function showBusPath(vehicle){
  if(ticket!==pathRequest)return;
  const matches=sourceRoutes.map((row,i)=>({row,i})).filter(({row})=>row[3]===vehicle.routeId &&
   (!vehicle.shapeId || row[4]===vehicle.shapeId) && (!vehicle.direction || row[1]===vehicle.direction));
- if(matches.length!==1){
-  status.textContent=matches.length?'Several timetable patterns serve this route. The bus’s pattern is unconfirmed.':'Timetable path unavailable for this report.';
-  return;
+ if(!matches.length){status.textContent='Timetable path unavailable for this report.';return}
+ let match=matches[0];
+ if(matches.length>1){
+  select.add(new Option('Choose a timetable pattern',''));
+  for(const {row,i} of matches){
+   select.add(new Option(stops[row[2][0]][0]+' → '+routes[i][1]+' · '+row[2].length+' stops',i));
+  }
+  variants.hidden=false;select.value=chosen===null?'':String(chosen);
+  select.onchange=()=>showBusPath(vehicle,true,select.value===''?null:Number(select.value));
+  match=matches.find(entry=>entry.i===chosen);
+  if(!match){status.textContent='Bus direction unconfirmed. Choose a timetable pattern to see its stops.';return}
  }
- const {row,i}=matches[0], ids=row[2];
+ const {row,i}=match, ids=row[2];
+ focusedPattern=i;
+ const color=RouteBadges.forRoute(vehicle.route).color;
  const first=stops[ids[0]][0],last=stops[ids.at(-1)][0];
  $('radar-destination').textContent=vehicle.direction ? first+' → '+vehicle.direction : first+' → '+last+' (timetable)';
  explore.hidden=false;explore.onclick=()=>navigate(()=>selectRoute(i));
+ const position=matches.length===1 ? busStopPosition(vehicle,ids,stops,Math.floor(Date.now()/1000)) : null;
+ paintRadarPath([],ids,color,position?.index);
  try {
   const points=await shapePoints(row[4]);
   if(ticket!==pathRequest)return;
   if(!points || points.length<2)throw Error('Missing route shape');
-  paintRadarPath(points);
-  status.textContent=ids.length+' timetable stops';
+  paintRadarPath(points,ids,color,position?.index);
+  status.textContent=ids.length+' timetable stops'+(matches.length>1?' · Chosen pattern':'');
+  if(position)status.textContent+=(position.reported?' · Reported stop: ':' · Near at last fix: ')+stops[ids[position.index]][0];
+  if(fit && cameraIntent===intent)fitBusPath(points,vehicle);
  } catch {
   if(ticket===pathRequest)status.textContent='Route line unavailable. The stop list is available.';
  }
@@ -71,6 +106,7 @@ function startRadar(){
 }
 function setRadarMode(active){
  if(active===radarMode)return;
+ if(radarMode)paintRadarPath();
  radarMode=active;
  document.body.classList.toggle('radar-mode',active);
  if(active)radar?.start();else radar?.stop();
@@ -245,7 +281,8 @@ function setStopOnly(active) {
 }
 function pickMapStop(id) {
  navigate(()=>{
-  if(current>=0 && routes[current][2].includes(id)) showStop(id);
+  if(radarMode && focusedPattern!==null && routes[focusedPattern][2].includes(id))selectRoute(focusedPattern,id);
+  else if(current>=0 && routes[current][2].includes(id)) showStop(id);
   else browseStop(id);
  });
 }
@@ -332,7 +369,12 @@ function demo() {
   const label = document.createElement('b'), time = document.createElement('span');
   label.textContent = route + (live ? '' : ' · Demo'); time.textContent = ageState + lastSeen; label.append(time); el.append(arrow,label);
   const point = [vehicle.longitude, vehicle.latitude];
-  el.onclick = () => { $('fleet-status').textContent = detail; };
+  el.onclick = () => {
+   if(live && radar){
+    historyDepth=0;history.pushState({nagarDepth:0},'',location.pathname);
+    $('selection-back').hidden=true;returnToLive();radar.select(vehicle);
+   }else $('fleet-status').textContent = detail;
+  };
   markers.push(canvasMap ? canvasMap.addVehicle(el,point) : new maplibregl.Marker({element:el}).setLngLat(point).addTo(map));
  }
 }
@@ -473,13 +515,20 @@ async function initializeWebGL() {
  });
  map.addLayer({id:'stop-points',type:'circle',source:'stations',minzoom:11.5,paint:{
   'circle-color':'#ffffff','circle-stroke-color':'#184cbe','circle-stroke-width':['interpolate',['linear'],['zoom'],11.5,1,14,2],'circle-radius':['interpolate',['linear'],['zoom'],11.5,1.75,14,4]}});
- for(const layer of ['stop-points','nearby-stops']){
+ map.addSource('bus-focus',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+ const focusLine={type:'line',source:'bus-focus',filter:['==',['geometry-type'],'LineString'],layout:lineLayout};
+ map.addLayer({...focusLine,id:'bus-focus-casing',paint:{'line-color':'#ffffff','line-width':7}});
+ map.addLayer({...focusLine,id:'bus-focus-line',paint:{'line-color':['get','color'],'line-width':4}});
+ map.addLayer({id:'bus-focus-stops',type:'circle',source:'bus-focus',filter:['==',['geometry-type'],'Point'],
+  paint:{'circle-color':'#fff','circle-stroke-color':['get','color'],'circle-stroke-width':2.5,
+   'circle-radius':['case',['get','terminal'],6,['interpolate',['linear'],['zoom'],9,2,12,3.5,15,5]]}});
+ for(const layer of ['bus-focus-stops','stop-points','nearby-stops']){
   map.on('mouseenter',layer,()=>{map.getCanvas().style.cursor='pointer'});
   map.on('mouseleave',layer,()=>{map.getCanvas().style.cursor=''});
  }
  map.on('click',event=>{
   const {x,y} = event.point, radius = 12;
-  const layers = ['stop-points','nearby-stops'].filter(id=>map.getLayer(id));
+  const layers = ['bus-focus-stops','stop-points','nearby-stops'].filter(id=>map.getLayer(id));
   const candidates = map.queryRenderedFeatures([[x-radius,y-radius],[x+radius,y+radius]],{layers});
   const distance = f=>map.project(f.geometry.coordinates).dist(event.point);
   const nearest = candidates.sort((a,b)=>distance(a)-distance(b))[0];

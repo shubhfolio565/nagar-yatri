@@ -43,6 +43,7 @@ export function normalize(feed, timetable, now) {
       routeId: conflict || !label ? null : routeId,
       service: (!conflict && label && timetable.services?.get(routeId)) || 'unknown',
       route: conflict ? null : label ?? null,
+      reportedStop: exact && typeof observation.stopId==='string' ? observation.stopId : null,
       shapeId: exact ? trip.shapeId || null : null,
       direction: exact ? trip.direction ?? null : null,
       assignment: conflict ? 'conflict' : exact ? 'trip' : label ? 'route_only' : 'unknown',

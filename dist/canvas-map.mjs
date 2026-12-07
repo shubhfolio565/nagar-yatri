@@ -35,6 +35,16 @@ export async function createCanvasMap(target, onStop, motionDuration, onBackgrou
  const stopDot = (radius, color) => new Circle({radius, fill: new Fill({color: '#fff'}), stroke: new Stroke({color, width: 2})});
  const chevron = new Style({zIndex:2, image:new Icon({src:'vendor/route-chevron.png',scale:0.5})});
  const selectedStop = new Style({zIndex:3, image: stopDot(5, '#184cbe')});
+ const focusDots=new globalThis.Map();
+ function focusDot({color,terminal},zoom){
+  const radius=terminal?6:Math.min(5,Math.max(2,Math.round(zoom-9)*.5+2));
+  const key=color+radius;
+  if(!focusDots.has(key)){
+   const image=stopDot(radius,color);image.getStroke().setWidth(2.5);
+   focusDots.set(key,new Style({zIndex:3,image}));
+  }
+  return focusDots.get(key);
+ }
  const nearbyImage = new Icon({src: 'vendor/timetable-stop.png', scale: 0.5});
  const nearby = new Style({image: nearbyImage});
  const named = new Style({image: nearbyImage, text: new Text({font: '11px sans-serif', textAlign: 'left', offsetX: 11,
@@ -51,7 +61,8 @@ export async function createCanvasMap(target, onStop, motionDuration, onBackgrou
  map.addLayer(nearbyLayer);
  map.addLayer(new VectorLayer({source: route, style(feature, resolution) {
   const zoom = view.getZoomForResolution(resolution) - zoomOffset;
-  if (zoom < 8) return;
+  if(feature.get('focusStop'))return focusDot(feature.get('focusStop'),zoom);
+  if (zoom < 8 && !feature.get('color')) return;
   if (feature.get('minZoom') !== undefined) {
    if (zoom < feature.get('minZoom')) return;
    chevron.getImage().setRotation(feature.get('bearing') * Math.PI / 180);
@@ -68,7 +79,8 @@ export async function createCanvasMap(target, onStop, motionDuration, onBackgrou
    }
    return selectedStop;
   }
-  const width = zoom < 11 ? 1.5 + (zoom - 8) / 3 : Math.min(4, 2.5 + (zoom - 11) / 2);
+  routeLine.getStroke().setColor(feature.get('color') || '#3470ed');
+  const width = feature.get('color') ? 4 : zoom < 11 ? 1.5 + (zoom - 8) / 3 : Math.min(4, 2.5 + (zoom - 11) / 2);
   routeLine.getStroke().setWidth(width);
   casing.getStroke().setWidth(width + 2);
   return [casing, routeLine];
@@ -112,15 +124,20 @@ export async function createCanvasMap(target, onStop, motionDuration, onBackgrou
    if (!network.isEmpty()) return;
    network.addFeatures(Object.entries(stops).map(([id,stop]) => feature(id,stop)));
   },
-  draw(line, ids, stops, fitRoute, arrows) {
+  fitBus(points,{top,right,bottom,left}){
+   view.cancelAnimations();
+   view.fit(new LineString(points.map(p=>fromLonLat(p))),{padding:[top,right,bottom,left],maxZoom:15+zoomOffset,duration:motionDuration(450)});
+  },
+  draw(line, ids, stops, fitRoute, arrows, focus) {
    routeStopIds = new Set(ids);
    nearbyLayer.changed();
    route.clear();
    route.addFeatures(arrows.map(a=>new Feature({geometry:new Point(fromLonLat(a.point)), minZoom:a.minZoom, bearing:a.bearing})));
-   route.addFeatures(ids.map(id => feature(id, stops[id])));
+   route.addFeatures(ids.map((id,i)=>{const f=feature(id,stops[id]);if(focus)f.set("focusStop",focus.stopStyles[i]);return f}));
    if (line.length < 2) return;
    const path = new LineString(line.map(p => fromLonLat(p)));
-   route.addFeature(new Feature(path));
+   const pathFeature=new Feature(path);if(focus)pathFeature.set('color',focus.color);
+   route.addFeature(pathFeature);
    if (fitRoute) {
     const [west,south,east,north] = path.getExtent();
     const distance = distanceInPixels([(west+east)/2,(south+north)/2]);

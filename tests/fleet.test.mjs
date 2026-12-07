@@ -104,3 +104,12 @@ test('malformed, differential and out-of-order snapshots cannot replace a good s
     assert.deepEqual([result.status,result.vehicles,result.lastSuccessAt],['unavailable',null,start]);
   }
 });
+
+test('only matched trips carry the feed-reported stop into the map', () => {
+ const feed = fixture(start);
+ for (const entity of feed.entity) entity.vehicle.stopId = 'reported-stop';
+ const {vehicles} = normalize(feed, timetable, start);
+ for (const bus of vehicles) {
+  assert.equal(bus.reportedStop, bus.assignment === 'trip' ? 'reported-stop' : null);
+ }
+});

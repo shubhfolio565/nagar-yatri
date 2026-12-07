@@ -1,0 +1,63 @@
+"""Verify bus selection using a controlled feed against the local or published map."""
+import argparse
+import json
+import shutil
+import time
+from pathlib import Path
+from playwright.sync_api import expect, sync_playwright
+
+parser = argparse.ArgumentParser()
+parser.add_argument("url")
+parser.add_argument("--canvas", action="store_true")
+args = parser.parse_args()
+rows = json.loads((Path(__file__).parents[1] / "dist/data/routes.json").read_text())
+route = next(r for r in rows if r[0] == '362-C' and r[1] == 'Beguru')
+base = dict(route=route[0], routeId=route[3], shapeId=route[4], direction=route[1],
+            assignment='trip', service='ordinary', latitude=12.9716, bearing=175)
+vehicles = [
+    dict(base, id="target", longitude=77.5946, reportedStop=route[2][12]),
+    dict(base, id="peer", longitude=77.6046, direction=None, shapeId=None),
+    dict(base, id="unknown", longitude=77.5846, route=None, routeId=None,
+         shapeId=None, direction=None, assignment='unknown')
+]
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path=shutil.which('chromium'),
+        args=['--no-sandbox'] + (['--disable-webgl'] if args.canvas else
+              ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--use-gl=angle']))
+    page = browser.new_page(ignore_https_errors=True, reduced_motion='reduce',
+        viewport=dict(width=393, height=851) if args.canvas else dict(width=1280, height=830))
+    def feed(request):
+        now = int(time.time())
+        request.fulfill(json=dict(mode='live', status='available', feedAt=now,
+                            vehicles=[dict(v, fixAt=now) for v in vehicles]))
+    page.route('**/api/bengaluru/live-vehicles', feed)
+    page.goto(args.url, wait_until='domcontentloaded')
+    target = page.locator('[data-radar-key="bus:target"]')
+    target.click(timeout=60000)
+    expect(page.locator('#radar-pattern')).to_contain_text('33 timetable stops')
+    expect(page.locator('#radar-pattern')).to_contain_text('Reported stop')
+    expect(page.locator('#radar-count')).to_contain_text('362-C · 2 reported')
+    expect(page.locator('[data-radar-key="bus:unknown"]')).to_have_count(0)
+    expect(target).to_have_attribute('aria-pressed', 'true')
+    expect(page.locator('#radar-all')).to_be_focused()
+    if not args.canvas:
+        page.wait_for_function("map.querySourceFeatures('bus-focus').some(f=>f.geometry.type==='Point')")
+        features = page.evaluate("""() => map.querySourceFeatures('bus-focus').map(f=>[f.geometry.type,f.properties.color])""")
+        assert ['LineString','#2563EB'] in features
+        assert all(['Point',c] in features for c in ['#15803d','#dc2626','#e11d48','#94a3b8'])
+    camera = "() => canvasMap ? [canvasMap.zoom(),...canvasMap.project([77.59,12.97])] : [map.getZoom(),...map.getCenter().toArray()]"
+    frame = page.evaluate(camera)
+    page.locator('#radar-refresh').click()
+    expect(page.locator('#radar-refresh')).to_be_enabled()
+    assert page.evaluate(camera) == frame
+    page.locator('[data-radar-key="bus:peer"]').press('Enter')
+    expect(page.locator('#radar-variants')).to_be_visible()
+    page.locator('#radar-variant').select_option(index=1)
+    expect(page.locator('#radar-pattern')).to_contain_text('Chosen pattern')
+    page.locator('#radar-all').click()
+    expect(page.locator('#radar-card')).to_be_hidden()
+    expect(page.locator('#radar-count')).to_contain_text('3 reported')
+    if not args.canvas:
+        page.wait_for_function("map.querySourceFeatures('bus-focus').length===0")
+    print('PASS', 'responsive Canvas' if args.canvas else 'desktop WebGL', '362-C, peer selection, refresh, route variants and exit')
+    browser.close()
