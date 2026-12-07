@@ -4,6 +4,8 @@ Updated 7 December 2026 (IST). This is an edited project history for contributor
 
 ## Tapping a reported bus · 7 December 2026
 
+Public Site v21 (application commit `d78d2a0`) was verified in Chrome. A 401-R bus opened the BEML Layout 5th Stage to Yelahanka Old Town pattern with 67 stops, independently selectable from its 68-stop variant. An unassigned marker opened the unconfirmed state. Closing it restored marker focus. The route filter updated the viewport count and restored all reports when switched off. All 12 Node tests and timetable validation passed.
+
 A marker opens a compact route card. An exact static trip contributes its shape ID. A uniquely matched timetable pattern draws its line without moving the map and links to its ordered stops. Selecting another bus replaces the path. Close, Escape, or a background tap clears it. Opening and closing respect reduced motion. The map key includes an optional filter for vehicles with assigned routes.
 
 In one Reclaim snapshot, 3,188 of 4,349 position records included both route and trip IDs and 1,161 included neither. The paired trip-update sample contained 3,188 records. Unassigned observations remain visible by default. The map uses explicit unconfirmed states for missing or conflicting assignments. The reference author's public feature description and the supplied screenshot informed this interaction. The reference site's precise animation was unverified.
