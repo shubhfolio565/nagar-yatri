@@ -2,6 +2,10 @@ const $=id=>document.getElementById(id);
 const json=async url=>{const res=await fetch(url);if(!res.ok)throw Error(res.status);return res.json()};
 let map,canvasMap,ready=false,routes=[],stops={},current=-1,line=[],popup,version=0;
 let sourceRoutes=[];
+const routesByStop=new Map();
+let routeSearchKeys=[];
+let timetableFailed=false;
+function routeKey(text){return text.toLowerCase().replace(/[\s-]+/g,'')}
 const buckets=new Map();
 let focusedStopId=null;
 let cameraIntent=0;
@@ -74,8 +78,13 @@ function setRadarMode(active){
 for(const event of ['pointerdown','wheel','keydown']){
  mapElement.addEventListener(event,()=>{cameraIntent++},{passive:true});
 }
+// Map controls sit outside the map element. A late shape must respect those gestures too.
+for(const id of ['zoom-in','zoom-out','near-me']){
+ $(id).addEventListener('click',()=>{cameraIntent++});
+}
 // Keep browser history and the explicit Back control on the same selection stack.
 function navigate(action) {
+ $('link-status').textContent='';
  const before=shareUrl();
  action();
  const after=shareUrl();
@@ -103,6 +112,7 @@ window.addEventListener('popstate',()=>{
  if(routes.length) openInitialSelection();
 });
 function returnToLive(){
+ $('link-status').textContent='';
  ++version;current=-1;focusedStopId=null;line=[];directionArrows=[];
  $('demo').checked=false;$('live').checked=false;toggleFleet();
  if(ready){setBoardingPin(null);popup?.remove();canvasMap?.clearPopup();draw(false)}
@@ -124,7 +134,11 @@ $('recenter').onclick=()=>{
  else draw();
 };
 
-function say(text){$('notice').textContent=text}
+function announce(id,text){
+ const region=$(id);
+ if(region.textContent!==text)region.textContent=text;
+}
+function say(text){announce('notice',text)}
 function button(parent,text,action){const b=document.createElement('button');b.textContent=text;b.onclick=action;parent.append(b);return b}
 function motionDuration(pixels) {
  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return 0;
@@ -148,8 +162,9 @@ $('copy-link').onclick=async()=>{
  resetShareFeedback();
  try {
   await navigator.clipboard.writeText(url);
-  $('share-status').textContent='Link copied.';
+  if(url===shareUrl())$('share-status').textContent='Link copied.';
  } catch {
+  if(url!==shareUrl())return;
   const field=$('manual-link');
   field.value=url;field.hidden=false;field.focus();field.select();
   $('share-status').textContent='Select and copy this link.';
@@ -205,7 +220,7 @@ function browseStop(id) {
  $('summary').textContent='Stop details';
  $('stops').replaceChildren();
  $('direction').replaceChildren();
- const serving=routes.map((row,index)=>({row,index})).filter(({row})=>row[2].includes(id));
+ const serving=(routesByStop.get(id) || []).map(index=>({row:routes[index],index}));
  serving.sort((a,b)=>Number(b.row[0]===previousRoute)-Number(a.row[0]===previousRoute));
  serving.forEach(({row:[name,head],index})=>{
   button(box,name+' · '+head,()=>{
@@ -289,15 +304,15 @@ function demo() {
  markers = [];
  const live = $('live').checked;
  if ((!live && !$('demo').checked) || current < 0) return;
- if (!fleet) { $('fleet-status').textContent = live ? 'Loading reported positions…' : 'Loading demo positions…'; return; }
+ if (!fleet) { announce('fleet-status',live ? 'Loading reported positions…' : 'Loading demo positions…'); return; }
  if (fleet.status !== 'available') {
-  $('fleet-status').textContent = 'Bus positions unavailable. Retrying automatically.';
+  announce('fleet-status','Bus positions unavailable. Retrying automatically.');
   return;
  }
  const all = !live && $('fleet-scope').value === 'all';
  const visible = fleet.vehicles.filter(v => live ? v.routeId === sourceRoutes[current][3] : all || v.route === sourceRoutes[current][0]);
- $('fleet-status').textContent = visible.length + (live ? ' reported ' : ' demo ') + (visible.length === 1 ? 'bus' : 'buses') +
-   (all ? ' across the test fleet.' : ' on route ' + routes[current][0] + ' (both directions).');
+ announce('fleet-status',visible.length + (live ? ' reported ' : ' demo ') + (visible.length === 1 ? 'bus' : 'buses') +
+   (all ? ' across the test fleet.' : ' on route ' + routes[current][0] + ' (both directions).'));
  if (!ready) return;
  for (const vehicle of visible) {
   const age = vehicle.ageSeconds;
@@ -381,18 +396,34 @@ async function selectRoute(index,stopId=null){
  line=points?.length?points:ids.map(id=>stops[id].slice(1));draw(!focusedStopId && cameraIntent===initialIntent)
 }
 function search(){
+ if(timetableFailed){
+  const box=$('results');
+  box.textContent='Route data could not load. ';
+  button(box,'Retry timetable',()=>{
+   timetableFailed=false;
+   box.textContent='Loading routes and stops…';
+   $('search').focus();
+   timetableReady=loadTimetable();
+  });
+  return;
+ }
  if (!routes.length && $('search').value.trim()) { $('results').textContent='Loading routes and stops…';return }
  const term=$('search').value.trim().toLowerCase(),box=$('results');box.replaceChildren();if(!term)return;
- const found=routes.map((r,i)=>[r,i]).filter(([r])=>r[0].toLowerCase().includes(term)).sort(([a],[b])=>(b[0].toLowerCase()===term)-(a[0].toLowerCase()===term));
+ const key=routeKey(term), exact=[], partial=[];
+ if(key) routeSearchKeys.forEach((name,i)=>{
+  if(name===key)exact.push(i);
+  else if(partial.length<8 && name.includes(key))partial.push(i);
+ });
+ const found=exact.concat(partial).slice(0,8);
  function choose(i){box.replaceChildren();$('search').value='';navigate(()=>selectRoute(i))}
- found.slice(0,8).forEach(([r,i])=>button(box,r[0]+' · '+r[1],()=>choose(i)));
+ found.forEach(i=>button(box,routes[i][0]+' · '+routes[i][1],()=>choose(i)));
  const matches=Object.keys(stops).filter(id=>stops[id][0].toLowerCase().includes(term)).slice(0,8);
  for(const id of matches){
   const name=stops[id][0];
   const result=button(box,'Stop · '+name,()=>navigate(()=>browseStop(id)));
   result.dataset.kind='stop';
   if(matches.some(other=>other!==id && stops[other][0]===name)){
-   const options=routes.filter(row=>row[2].includes(id));
+   const options=(routesByStop.get(id) || []).map(i=>routes[i]);
    const sample=options.find(row=>row[0]===routes[current]?.[0]) || options[0];
    if(sample){
     const hint=document.createElement('span');
@@ -402,9 +433,9 @@ function search(){
    }
   }
  }
- if(!found.length&&!matches.length)box.textContent='No matching routes or stops.'
+ if(!found.length&&!matches.length)box.textContent='No matches. Try a shorter stop name or a route number.'
 }
-$('search').oninput=search;$('direction').onchange=e=>{
+$('search').oninput=()=>{$('link-status').textContent='';search()};$('direction').onchange=e=>{
  const index=Number(e.target.value);
  const stop=routes[index][2].includes(focusedStopId)?focusedStopId:null;
  navigate(()=>selectRoute(index,stop));
@@ -462,7 +493,12 @@ initializeWebGL().catch(() => {
  stylesheet.rel='stylesheet';stylesheet.href='vendor/canvas-map.css';document.head.append(stylesheet);
  import('./canvas-map.mjs').then(module=>module.createCanvasMap($('map'),pickMapStop,motionDuration,()=>radar?.dismiss())).then(renderer=>{
   canvasMap=renderer;ready=true;addNetworkStops();draw();startRadar()
- }).catch(()=>say('Map unavailable. Browse routes and stops below.'))
+ }).catch(()=>{
+  $('radar-bar').dataset.state='offline';
+  $('radar-count').textContent='Map unavailable';
+  $('fleet-breakdown').textContent='Map positions could not be displayed.';
+  say('Map unavailable. Search for a route or stop to use the timetable.');
+ })
 });
 function openInitialSelection() {
  const params=new URLSearchParams(location.search);
@@ -481,16 +517,34 @@ function openInitialSelection() {
  if(index>=0 && (stop===null || Object.hasOwn(stops,stop))) {
   selectRoute(index,stop);return;
  }
- selectRoute(index>=0?index:fallback);
+ if(index>=0)selectRoute(index);
+ else returnToLive();
  $('search').value=RiderNames.sourceText(params.get('route'));
  search();
- $('share-status').textContent='This link is out of date. Search for a route or stop above.';
+ const message=index>=0?$('share-status'):$('link-status');
+ message.textContent='This link is out of date. Search for a route or stop.';
+ $('search').focus({preventScroll:true});
 }
-const timetableReady=Promise.all([json('data/routes.json'),json('data/stops.json')]).then(([r,s])=>{
+async function loadTimetable(){
+ let r,s;
+ try {
+  [r,s]=await Promise.all([json('data/routes.json'),json('data/stops.json')]);
+ } catch {
+  timetableFailed=true;search();return;
+ }
  sourceRoutes=r;
  ({routes,stops}=RiderNames.timetable(r,s));
+ routeSearchKeys=routes.map(row=>routeKey(row[0]));
+ routesByStop.clear();
+ routes.forEach((row,index)=>{
+  for(const id of new Set(row[2])){
+   if(!routesByStop.has(id))routesByStop.set(id,[]);
+   routesByStop.get(id).push(index);
+  }
+ });
  addNetworkStops();if(!radarMode)openInitialSelection();else search();
-}).catch(()=>{$('results').textContent='Route data could not load. Please refresh.'})
+}
+let timetableReady=loadTimetable();
 
 function chooseSearchResult(){
  const first=$('results').querySelector('button');
@@ -503,6 +557,11 @@ $('search').addEventListener('keydown',e=>{
  if(e.key==='ArrowDown'){e.preventDefault();$('results').querySelector('button')?.focus()}
 });
 document.addEventListener('keydown',e=>{
+ if(e.key==='Escape' && e.target.closest('.map-key[open]')){
+  const key=e.target.closest('.map-key');
+  key.open=false;
+  key.querySelector('summary').focus();
+ }
  if(e.key==='Escape' && document.querySelector('.intro').contains(e.target)){
   $('search').value='';$('results').replaceChildren();$('search').focus();
  }

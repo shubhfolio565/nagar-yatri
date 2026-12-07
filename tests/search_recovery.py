@@ -1,0 +1,62 @@
+"""Run the keyboard, link and failed-download regression checks against a Site URL."""
+import shutil
+import sys
+
+from playwright.sync_api import expect, sync_playwright
+
+
+def run(site):
+    with sync_playwright() as driver:
+        browser = driver.chromium.launch(executable_path=shutil.which("chromium"),
+                                         args=["--no-sandbox", "--disable-webgl"])
+        context = browser.new_context(ignore_https_errors=True, viewport={"width": 393, "height": 510},
+                                      locale="kn-IN", reduced_motion="reduce")
+        page = context.new_page()
+        page.route("**/data/routes.json", lambda r: r.abort(), times=1)
+        page.goto(site, wait_until="domcontentloaded")
+        retry = page.get_by_role("button", name="Retry timetable")
+        expect(retry).to_be_visible()
+        search = page.locator("#search")
+        search.fill("  500   d  ")
+        expect(retry).to_be_visible()
+        retry.press("Enter")
+        results = page.locator("#results button")
+        expect(results.first).to_have_text("500-D · Central Silk Board")
+        expect(results.nth(1)).to_have_text("500-D · Hebbala")
+        search.press("ArrowDown")
+        page.keyboard.press("Enter")
+        expect(page.locator("#summary")).to_be_focused()
+        expect(page.locator("#summary")).to_have_text("Route 500-D")
+        context.grant_permissions([])
+        page.evaluate("""() => Object.defineProperty(navigator, 'clipboard', {configurable:true,
+          value:{writeText:async()=>{throw new DOMException('Denied','NotAllowedError')}}})""")
+        page.locator("#copy-link").press("Enter")
+        manual = page.locator("#manual-link")
+        expect(manual).to_be_focused()
+        link = manual.input_value()
+        assert "stop=" not in link
+        fresh = browser.new_page(ignore_https_errors=True)
+        fresh.goto(link, wait_until="domcontentloaded")
+        expect(fresh.locator("#direction option:checked")).to_contain_text("Central Silk Board")
+        page.goto(site + "?route=retired&id=invalid", wait_until="domcontentloaded")
+        expect(page.locator("#link-status")).to_contain_text("out of date")
+        expect(page.locator("#details")).to_be_hidden()
+        expect(search).to_be_focused()
+        search.fill("Anjanapura RTO Office")
+        search.press("ArrowDown")
+        page.keyboard.press("Enter")
+        serving = page.locator("#serving-routes button").first
+        expect(serving).to_be_focused()
+        serving.press("Enter")
+        expect(page.locator("#summary")).to_have_text("Route 215-B")
+        page.go_back()
+        expect(page.locator("#summary")).to_have_text("Stop details")
+        page.go_forward()
+        expect(page.locator("#summary")).to_have_text("Route 215-B")
+        page.reload(wait_until="domcontentloaded")
+        expect(page.locator("#selected-stop")).to_contain_text("Anjanapura RTO Office")
+        browser.close()
+
+
+if __name__ == "__main__":
+    run(sys.argv[1].rstrip("/") + "/")

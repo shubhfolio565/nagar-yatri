@@ -2,6 +2,10 @@
 
 Updated 7 December 2026 (IST). This is an edited project history for contributors starting a fresh Codex chat. Check the current repository and deployed version before acting on this snapshot.
 
+## Rider UX and recovery · 7 December 2026
+
+The [UX audit](docs/rider-audit/ux-dec7.md) records seven findings from public v23, including route search variants, expired links, failed timetable downloads and delayed geometry overriding zoom controls.
+
 ## Fleet status, controls and rider location · 7 December 2026
 
 Public Site v23 (application commit `3516043`) was verified on 7 December. Production browser tests checked seven sizes from 320 to 1,440 pixels, including landscape. Search, status, map key, location and zoom controls were within the viewport and did not overlap each other. The status clock advanced and automatic polling completed in desktop WebGL and phone-sized Canvas. Simulated device coordinates produced one centered blue dot after repeat presses; simulated denial, delayed feed, outage, empty feed and recovery behaved as expected. Physical GPS remains untested. The 12 Node tests and timetable validation passed.

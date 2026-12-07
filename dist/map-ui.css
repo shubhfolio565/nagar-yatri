@@ -113,3 +113,6 @@ body:not(.radar-mode) .feed-info{display:none}
  #radar-count .view-total{font-size:12px;font-weight:500;color:#51627b}
  #radar-time{font-size:12px}
 }
+
+#link-status:not(:empty){margin-top:6px;padding:8px 12px;background:white;color:var(--ink);border:1px solid var(--edge);border-radius:12px}
+.map-controls:has(.map-key[open]){z-index:10}
