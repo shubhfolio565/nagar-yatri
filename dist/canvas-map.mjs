@@ -6,6 +6,9 @@ const zoomOffset = 1;
 export async function createCanvasMap(target, onStop, motionDuration, onBackground) {
  const view = new View({center: fromLonLat([77.5946, 12.9716]), zoom: 12, maxZoom: 23, enableRotation: false});
  const map = new Map({target, view});
+ for(const control of [...map.getControls().getArray()]){
+  if(control.element?.classList.contains('ol-zoom'))map.removeControl(control);
+ }
  const styleUrl = new URL('liberty.json', document.baseURI).href;
  const response = await fetch(styleUrl);
  if (!response.ok) throw Error('Map style unavailable');
@@ -102,7 +105,8 @@ export async function createCanvasMap(target, onStop, motionDuration, onBackgrou
   project: point=>map.getPixelFromCoordinate(fromLonLat(point)),
   zoom: ()=>view.getZoom()-zoomOffset,
   onMove: fn=>map.on('moveend',fn),
-  go: (point,zoom)=>view.animate({center:fromLonLat(point),zoom:zoom+zoomOffset,duration:350}),
+  go: (point,zoom,duration)=>{view.cancelAnimations();view.animate({center:fromLonLat(point),zoom:zoom+zoomOffset,duration})},
+  zoomBy: (delta,duration)=>{view.cancelAnimations();view.animate({zoom:view.getZoom()+delta,duration})},
   clearPopup() {popup.setPosition(undefined)},
   setNetwork(stops) {
    if (!network.isEmpty()) return;

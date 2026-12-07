@@ -57,12 +57,13 @@ function startRadar(){
  const camera = canvasMap || {
   project:point=>{const {x,y}=map.project(point);return [x,y]},
   zoom:()=>map.getZoom(),
-  go:(point,zoom)=>map.easeTo({center:point,zoom,duration:350}),
+  go:(point,zoom,duration)=>map.easeTo({center:point,zoom,duration}),
+  zoomBy:(delta,duration)=>map.easeTo({zoom:map.getZoom()+delta,duration}),
   onMove:fn=>map.on('moveend',fn),
   addVehicle:(element,point)=>new maplibregl.Marker({element}).setLngLat(point).addTo(map)
  };
  radar=initializeRadar(camera,showBusPath);
- if(radarMode){camera.go([77.5946,12.9716],13);radar.start()}
+ if(radarMode){camera.go([77.5946,12.9716],13,0);radar.start()}
 }
 function setRadarMode(active){
  if(active===radarMode)return;
@@ -414,7 +415,7 @@ async function initializeWebGL() {
  // MapLibre requires absolute sprite URLs, including the Site's own highway shields.
  for (const sprite of style.sprite) sprite.url = new URL(sprite.url, document.baseURI).href;
  // Resolve Site-hosted tile URLs before passing them to a Web Worker.
- map=new maplibregl.Map({container:'map',style,transformRequest:url=>({url:new URL(url,document.baseURI).href}),center:[77.5946,12.9716],zoom:11,pitch:0,maxPitch:0,dragRotate:false,pitchWithRotate:false,touchPitch:false});map.touchZoomRotate.disableRotation();map.addControl(new maplibregl.NavigationControl({showCompass:false}));
+ map=new maplibregl.Map({container:'map',style,transformRequest:url=>({url:new URL(url,document.baseURI).href}),center:[77.5946,12.9716],zoom:11,pitch:0,maxPitch:0,dragRotate:false,pitchWithRotate:false,touchPitch:false});map.touchZoomRotate.disableRotation();
  map.on('zoomend',()=>{if(map.getZoom()<14)popup?.remove()});
  map.on('error',()=>say('Some map tiles could not load. Route and stop search is available.'));
  map.on('load',async ()=>{

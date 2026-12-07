@@ -2,6 +2,12 @@
 
 Updated 7 December 2026 (IST). This is an edited project history for contributors starting a fresh Codex chat. Check the current repository and deployed version before acting on this snapshot.
 
+## Fleet status, controls and rider location · 7 December 2026
+
+The status pill ticks every second and distinguishes the last successful site check from the provider feed timestamp. The app polls once every 30 seconds while visible and rechecks when the tab returns. A green dot indicates a feed timestamp within 90 seconds. A delay or outage changes both the color and text. The map key explains the total, recent and route-assigned counts and supports filtering to recent positions. These are feed observations, not a verified count of buses in service. The reference's indexed status and rider screenshots informed the layout; its filtering rules and network polling interval are unknown.
+
+Search and status share the same height. Map controls reserve room for attribution. My location places a blue dot on the map and reports device accuracy when supplied, with pending and error feedback. Tapping again obtains a new fix. No rider coordinates are sent to the fleet API. Camera zoom and recenter respect reduced motion.
+
 ## Tapping a reported bus · 7 December 2026
 
 Public Site v21 (application commit `d78d2a0`) was verified in Chrome. A 401-R bus opened the BEML Layout 5th Stage to Yelahanka Old Town pattern with 67 stops, independently selectable from its 68-stop variant. An unassigned marker opened the unconfirmed state. Closing it restored marker focus. The route filter updated the viewport count and restored all reports when switched off. All 12 Node tests and timetable validation passed.

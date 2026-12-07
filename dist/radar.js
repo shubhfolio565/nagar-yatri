@@ -3,7 +3,9 @@ function initializeRadar(camera,showPath) {
  const get = id => document.getElementById(id);
  const map = get('map'), count = get('radar-count'), time = get('radar-time');
  const refresh = get('radar-refresh'), card = get('radar-card');
- let active=false, generation=0;
+ let active=false, generation=0, clockTimer, lastCheck, retryAt, fetching=false;
+ const recentOnly=get('recent-only'), bar=get('radar-bar');
+ const isRecent=v=>{const seconds=age(v.fixAt);return seconds!==null && seconds>=0 && seconds<=90};
  let snapshot, markers = [], timer, selected, selectedMarker;
  function ageText(seconds) {
   if (seconds === null || seconds < 0) return 'time unknown';
@@ -60,13 +62,37 @@ function initializeRadar(camera,showPath) {
  document.addEventListener('keydown',event=>{
   if(event.key==='Escape' && selected){event.preventDefault();dismiss(true)}
  });
+ function tick(){
+  if(!active)return;
+  if(!snapshot){
+   if(retryAt)time.textContent='Retry in '+Math.max(0,Math.ceil((retryAt-Date.now())/1000))+'s';
+   return;
+  }
+  const feedAge=age(snapshot.feedAt);
+  const healthy=feedAge!==null && feedAge>=0 && feedAge<=90;
+  const elapsed=Math.max(0,Math.floor((Date.now()-lastCheck)/1000));
+  bar.dataset.state=healthy?'current':'delayed';
+  time.textContent=healthy ? (elapsed<2?'Checked just now':'Checked '+elapsed+'s ago') :
+   feedAge===null || feedAge<0?'Feed time unknown':'Feed '+ageText(feedAge);
+  time.title='Provider feed: '+ageText(feedAge)+'. Automatically checked every 30 seconds.';
+ }
+ function updateBreakdown(){
+  const vehicles=snapshot.vehicles;
+  const recent=vehicles.filter(isRecent).length;
+  const assigned=vehicles.filter(v=>v.route).length;
+  get('fleet-breakdown').textContent=vehicles.length.toLocaleString('en-IN')+' reported citywide. '+
+   recent.toLocaleString('en-IN')+' had a fix within 90 seconds at the last check; '+
+   assigned.toLocaleString('en-IN')+' had a route assignment.';
+ }
  function render() {
+  const focusKey=document.activeElement?.dataset.radarKey;
   markers.forEach(m=>m.remove());markers=[];selectedMarker=null;
   if (!active || !snapshot) return;
   const groups = new Map(), zoom=camera.zoom();
-  let visible=0;
+  let visible=0, eligible=0;
   for (const v of snapshot.vehicles) {
-   if(assignedOnly.checked && !v.route)continue;
+   if((assignedOnly.checked && !v.route) || (recentOnly.checked && !isRecent(v)))continue;
+   eligible++;
    const point=[v.longitude,v.latitude], pixel=camera.project(point);
    if(!pixel) continue;
    const [x,y]=pixel;
@@ -77,13 +103,13 @@ function initializeRadar(camera,showPath) {
    if(group){group.count++;continue}
    groups.set(key,{vehicle:v,point,count:1});
   }
-  count.textContent=snapshot.vehicles.length.toLocaleString('en-IN')+' reported · '+visible+(assignedOnly.checked?' with routes in view':' in view');
-  time.textContent='Feed: '+ageText(age(snapshot.feedAt));
-  for (const {vehicle:v,point,count:n} of groups.values()) {
+  count.textContent=eligible.toLocaleString('en-IN')+(recentOnly.checked?' recent':assignedOnly.checked?' assigned':' reported')+' · '+visible+' in view';
+  tick();
+  for (const [groupKey,{vehicle:v,point,count:n}] of groups) {
    const el=document.createElement('button');el.type='button';el.className='radar-marker';
    if(n>1) {
     el.textContent=n;el.classList.add('cluster');el.title='Zoom to '+n+' reported buses';
-    el.onclick=event=>{event.stopPropagation();camera.go(point,Math.min(17,zoom+2))};
+    el.onclick=event=>{event.stopPropagation();camera.go(point,Math.min(17,zoom+2),reduceMotion.matches?0:240)};
    } else {
     const secs=age(v.fixAt);
     el.classList.toggle('old',secs===null || secs<0 || secs>90);
@@ -95,16 +121,19 @@ function initializeRadar(camera,showPath) {
     el.setAttribute('aria-pressed',String(v.id===selected));
     if(v.id===selected) selectedMarker=el;
    }
+   el.dataset.radarKey=n>1?'group:'+groupKey:'bus:'+v.id;
    el.setAttribute('aria-label',el.title);
    markers.push(camera.addVehicle(el,point));
+   if(el.dataset.radarKey===focusKey)el.focus({preventScroll:true});
   }
   if(selected){
    const v=snapshot.vehicles.find(v=>v.id===selected);
-   if(v && (!assignedOnly.checked || v.route)) details(v);else dismiss();
+   if(v && (!assignedOnly.checked || v.route) && (!recentOnly.checked || isRecent(v))) details(v);else dismiss();
   }
  }
  async function update() {
-  if(!active)return;
+  if(!active || fetching || document.hidden)return;
+  fetching=true;retryAt=null;
   const id=++generation;
   clearTimeout(timer); refresh.disabled=true;
   try {
@@ -112,25 +141,54 @@ function initializeRadar(camera,showPath) {
    if(!res.ok) throw Error();
    const data=await res.json();
    if(data.mode!=='live'||data.status!=='available'||!Array.isArray(data.vehicles)) throw Error();
-   if(id===generation){snapshot=data;render()}
+   if(id===generation){snapshot=data;lastCheck=Date.now();updateBreakdown();render()}
   } catch {
    if(id!==generation)return;
    snapshot=null;render();dismiss(false,true);
-   count.textContent='Bus positions unavailable';time.textContent='Retrying in 30 sec';
-  } finally {if(id===generation){refresh.disabled=false;timer=setTimeout(update,30000)}}
+   bar.dataset.state='offline';retryAt=Date.now()+30000;count.textContent='Positions unavailable';
+   time.title='';get('fleet-breakdown').textContent='Fleet counts are unavailable.';tick();
+  } finally {if(id===generation){fetching=false;refresh.disabled=false;if(!document.hidden)timer=setTimeout(update,30000)}}
  }
- get('near-me').onclick=()=>{
-  const notice=document.getElementById('notice');
-  if(!navigator.geolocation){notice.textContent='Location unavailable.';return}
-  navigator.geolocation.getCurrentPosition(p=>{
-   camera.go([p.coords.longitude,p.coords.latitude],15);notice.textContent='';
-  },()=>{notice.textContent='Location unavailable. Pan the map to your area.'},{timeout:10000});
+ let locationMarker, noticeTimer;
+ const locate=get('near-me'), notice=get('notice');
+ function locationNotice(message, clearAfter=0){
+  clearTimeout(noticeTimer);notice.textContent=message;
+  if(clearAfter)noticeTimer=setTimeout(()=>{if(notice.textContent===message)notice.textContent=''},clearAfter);
+ }
+ locate.disabled=false;
+ locate.onclick=()=>{
+  if(!navigator.geolocation){locationNotice('Location is unavailable in this browser.',6000);return}
+  locate.disabled=true;locate.setAttribute('aria-busy','true');
+  locationNotice('Finding your location…');
+  function finished(){locate.disabled=false;locate.removeAttribute('aria-busy')}
+  navigator.geolocation.getCurrentPosition(({coords})=>{
+   finished();
+   const point=[coords.longitude,coords.latitude], dot=document.createElement('span');
+   dot.className='user-location';dot.setAttribute('role','img');dot.setAttribute('aria-label','Your location');
+   locationMarker?.remove();locationMarker=camera.addVehicle(dot,point);
+   camera.go(point,15,reduceMotion.matches?0:300);
+   const accuracy=Number.isFinite(coords.accuracy)?' · within about '+Math.ceil(coords.accuracy)+' m':'';
+   locationNotice('Blue dot: your location'+accuracy,5500);
+  },error=>{
+   finished();locationNotice(error.code===1?'Location access is off. Allow location in your browser to show the blue dot.':
+    error.code===3?'Location timed out. Tap My location to retry.':'Your device could not determine its location. Try again.',8000);
+  },{timeout:10000,maximumAge:15000,enableHighAccuracy:true});
  };
- assignedOnly.onchange=render;
+ for(const [id,delta] of [['zoom-in',1],['zoom-out',-1]]){
+  const button=get(id);button.disabled=false;
+  button.onclick=()=>camera.zoomBy(delta,reduceMotion.matches?0:180);
+ }
+ assignedOnly.onchange=recentOnly.onchange=render;
+ document.addEventListener('visibilitychange',()=>{
+  clearTimeout(timer);
+  if(active && !document.hidden){tick();update()}
+ });
  refresh.onclick=update;camera.onMove(render);
  return {
   dismiss,
-  start(){active=true;update()},
-  stop(){active=false;generation++;clearTimeout(timer);snapshot=null;render();dismiss(false,true)}
+  start(){active=true;bar.dataset.state='loading';retryAt=null;
+   count.textContent='Loading positions…';time.textContent='';refresh.disabled=true;
+   clockTimer=setInterval(tick,1000);update()},
+  stop(){active=false;generation++;fetching=false;clearInterval(clockTimer);clearTimeout(timer);snapshot=null;render();dismiss(false,true)}
  };
 }
