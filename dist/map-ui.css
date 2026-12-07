@@ -120,5 +120,6 @@ body:not(.radar-mode) .feed-info{display:none}
 #service-key{display:grid;gap:.3rem;list-style:none;padding:0;margin:.45rem 0 0}
 #service-key li{display:flex;align-items:center;gap:.5rem}
 #service-key li::before{content:'';width:.85rem;height:.85rem;border-radius:50%;background:var(--service-color);flex:none}
-.marker[data-state]{color:var(--bus);border-color:var(--bus)}
-.radar-marker[aria-pressed=true] b{background:var(--bus)}
+.marker[data-state],.radar-marker.old{color:#2563eb;border-color:#2563eb}
+.radar-marker:not(.cluster){color:#2563eb}
+.marker b,.radar-marker b,.radar-marker[aria-pressed=true] b,.radar-marker.cluster{background:var(--badge-fill);text-shadow:0 1px 2px #162034b3}

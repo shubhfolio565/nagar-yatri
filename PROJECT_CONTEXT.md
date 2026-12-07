@@ -2,6 +2,10 @@
 
 Updated 7 December 2026 (IST). This is an edited project history for contributors starting a fresh Codex chat. Check the current repository and deployed version before acting on this snapshot.
 
+## Reference route badges · 7 December 2026
+
+Codex measured five distinct bus badge fills on BengaluruBus.one across two map zoom levels. The implementation matches the displayed route families: blue `#2563EB` for other or unassigned routes, green `#059669` for V routes, sky blue `#0284C7` for KIA, purple `#7C3AED` for MF and 500-series routes, and orange `#EA580C` for KBS and G routes. For example, 500-D is purple and V-500D is green. These rules reflect observed route badges. The map key and both citywide and route-specific markers share the palette. The timetable continues to supply service details. This supersedes the v25 badge colors below. Publication and public browser checks are pending.
+
 ## Bus service colors · 7 December 2026
 
 Public Site v25 (application `05f8443`) was verified on desktop WebGL and responsive Canvas. Both rendered multiple marker colors, the eight labeled key entries and a service label on selection. A public feed check included ordinary, Vajra, airport, feeder, express, Divya Darshana, mixed and unconfirmed reports. White badge text has at least 5.56:1 contrast across the palette. All twelve Node tests and the timetable integrity check passed.

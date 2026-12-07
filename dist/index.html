@@ -11,13 +11,13 @@
 <label class="route-filter"><input type="checkbox" id="assigned-only"> Only show buses with a route</label>
 <label class="route-filter"><input type="checkbox" id="recent-only"> Only show fixes from the last 90 seconds</label>
 <dl>
-<dt>Bus service colors</dt><dd>Colors follow the assigned timetable route.<ul id="service-key"></ul></dd>
+<dt>Bus route colors</dt><dd>Read the route number on each badge.<ul id="service-key"></ul></dd>
 <dt><img src="vendor/timetable-stop.svg" width="18" height="18" alt="">Timetable stop</dt><dd>Tap a stop to see its serving routes.</dd>
 <dt><span class="key-route" aria-hidden="true"></span>Selected route</dt><dd>Rings mark stops on this pattern. Chevrons point toward the selected destination where the timetable shape confirms direction.</dd>
 <dt><img src="vendor/boarding-stop.svg" width="24" height="30" alt="">Selected stop</dt><dd>The pin tip marks the timetable coordinate. Check the destination on the bus before boarding.</dd>
 <dt><span class="key-demo" aria-hidden="true">▲</span>Reported bus</dt><dd>The arrow shows its reported heading. A dot means the heading is unknown. Tap a bus for its last fix.</dd>
 <dt><span class="key-demo key-stale" aria-hidden="true">▲</span>Stale or untimed report</dt><dd>A dashed ring means the fix is over 90 seconds old or its time is unknown.</dd>
-<dt>Bus groups</dt><dd>A numbered circle groups nearby buses. Gray can indicate several services in one group. Select it to zoom in.</dd>
+<dt>Bus groups</dt><dd>A numbered circle groups nearby buses. Groups with several badge colors appear blue. Select a group to see its buses.</dd>
 <dt>Demo bus</dt><dd>A label marked Demo shows an illustrative vehicle from the test fleet.</dd>
 <dt>Zero reported</dt><dd>The active feed returned no positions matching this view or selection.</dd>
 <dt>Positions unavailable</dt><dd>The feed could not supply positions. The timetable still works.</dd>
@@ -37,4 +37,4 @@
 <li><span aria-hidden="true" style="width:21px;height:21px;background-position:-0px -169px"></span>Shop</li>
 </ul></details></dd>
 </dl></details><button id="near-me" type="button" disabled aria-label="My location" title="My location"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.3" fill="currentColor"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg></button><div class="zoom-group"><button id="zoom-in" disabled aria-label="Zoom in">+</button><button id="zoom-out" disabled aria-label="Zoom out">−</button></div></div><output id="notice" role="status"></output></article></main>
-<script src="vendor/map.js"></script><script src="map-names.js"></script><script src="names.js"></script><script src="direction-arrows.js"></script><script src="radar.js"></script><script src="app.js" defer></script></body></html>
+<script src="vendor/map.js"></script><script src="map-names.js"></script><script src="names.js"></script><script src="direction-arrows.js"></script><script src="route-badges.js"></script><script src="radar.js"></script><script src="app.js" defer></script></body></html>
