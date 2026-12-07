@@ -42,6 +42,7 @@ export function normalize(feed, timetable, now) {
       bearing: Number.isFinite(bearing) && bearing >= 0 && bearing < 360 ? bearing : null,
       routeId: conflict || !label ? null : routeId,
       route: conflict ? null : label ?? null,
+      shapeId: exact ? trip.shapeId || null : null,
       direction: exact ? trip.direction ?? null : null,
       assignment: conflict ? 'conflict' : exact ? 'trip' : label ? 'route_only' : 'unknown',
     });

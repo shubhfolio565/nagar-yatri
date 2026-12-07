@@ -2,6 +2,12 @@
 
 Updated 7 December 2026 (IST). This is an edited project history for contributors starting a fresh Codex chat. Check the current repository and deployed version before acting on this snapshot.
 
+## Tapping a reported bus · 7 December 2026
+
+A marker opens a compact route card. An exact static trip contributes its shape ID. A uniquely matched timetable pattern draws its line without moving the map and links to its ordered stops. Selecting another bus replaces the path. Close, Escape, or a background tap clears it. Opening and closing respect reduced motion. The map key includes an optional filter for vehicles with assigned routes.
+
+In one Reclaim snapshot, 3,188 of 4,349 position records included both route and trip IDs and 1,161 included neither. The paired trip-update sample contained 3,188 records. Unassigned observations remain visible by default. The map uses explicit unconfirmed states for missing or conflicting assignments. The reference author's public feature description and the supplied screenshot informed this interaction. The reference site's precise animation was unverified.
+
 ## Transit colors · 7 December 2026
 
 Public Site v20 (application commit `254a51a`) was verified in Chrome on the deployed map. Selecting a dashed blue 146-B marker opened its destination, four-minute fix age and stale status. All 12 Node tests and the timetable validation passed.

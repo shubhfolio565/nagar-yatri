@@ -11,6 +11,48 @@ let radarMode = !['explore','route','id','shape','toward','stop'].some(key=>para
 document.body.classList.toggle('radar-mode',radarMode);
 const mapElement=$('map');
 let radar;
+let pathRequest=0;
+function paintRadarPath(points){
+ if(!ready || !radarMode)return;
+ if(canvasMap){canvasMap.draw(points,[],stops,false,[]);return}
+ map.getSource('path').setData({type:'FeatureCollection',features:points.length>1
+  ? [{type:'Feature',geometry:{type:'LineString',coordinates:points},properties:{}}] : []});
+}
+async function shapePoints(shape){
+ const bucket=Array.from(new TextEncoder().encode(shape)).reduce((sum,b)=>sum+b,0)%128;
+ if(!buckets.has(bucket))buckets.set(bucket,await json('data/shapes-'+bucket+'.json'));
+ return buckets.get(bucket)[shape];
+}
+async function showBusPath(vehicle){
+ const ticket=++pathRequest;
+ paintRadarPath([]);
+ const status=$('radar-pattern'), explore=$('radar-explore');
+ explore.hidden=true;explore.onclick=null;
+ status.textContent='';
+ if(!vehicle?.routeId)return;
+ status.textContent='Finding timetable route…';
+ await timetableReady;
+ if(ticket!==pathRequest)return;
+ const matches=sourceRoutes.map((row,i)=>({row,i})).filter(({row})=>row[3]===vehicle.routeId &&
+  (!vehicle.shapeId || row[4]===vehicle.shapeId) && (!vehicle.direction || row[1]===vehicle.direction));
+ if(matches.length!==1){
+  status.textContent=matches.length?'Several timetable patterns serve this route. The bus’s pattern is unconfirmed.':'Timetable path unavailable for this report.';
+  return;
+ }
+ const {row,i}=matches[0], ids=row[2];
+ const first=stops[ids[0]][0],last=stops[ids.at(-1)][0];
+ $('radar-destination').textContent=vehicle.direction ? first+' → '+vehicle.direction : first+' → '+last+' (timetable)';
+ explore.hidden=false;explore.onclick=()=>navigate(()=>selectRoute(i));
+ try {
+  const points=await shapePoints(row[4]);
+  if(ticket!==pathRequest)return;
+  if(!points || points.length<2)throw Error('Missing route shape');
+  paintRadarPath(points);
+  status.textContent=ids.length+' timetable stops';
+ } catch {
+  if(ticket===pathRequest)status.textContent='Route line unavailable. The stop list is available.';
+ }
+}
 function startRadar(){
  const camera = canvasMap || {
   project:point=>{const {x,y}=map.project(point);return [x,y]},
@@ -19,7 +61,7 @@ function startRadar(){
   onMove:fn=>map.on('moveend',fn),
   addVehicle:(element,point)=>new maplibregl.Marker({element}).setLngLat(point).addTo(map)
  };
- radar=initializeRadar(camera);
+ radar=initializeRadar(camera,showBusPath);
  if(radarMode){camera.go([77.5946,12.9716],13);radar.start()}
 }
 function setRadarMode(active){
@@ -332,8 +374,7 @@ async function selectRoute(index,stopId=null){
  }
  draw(false);
  if(stopId!==null)showStop(stopId);
- const bucket=Array.from(new TextEncoder().encode(shape)).reduce((a,b)=>a+b,0)%128;
- let points;try{if(!buckets.has(bucket))buckets.set(bucket,await json('data/shapes-'+bucket+'.json'));points=buckets.get(bucket)[shape]}catch{}
+ let points;try{points=await shapePoints(shape)}catch{}
  if(request!==version)return;
  directionArrows=routeArrows(points,stops[ids[0]],stops[ids[ids.length-1]]);
  line=points?.length?points:ids.map(id=>stops[id].slice(1));draw(!focusedStopId && cameraIntent===initialIntent)
@@ -409,6 +450,7 @@ async function initializeWebGL() {
   const distance = f=>map.project(f.geometry.coordinates).dist(event.point);
   const nearest = candidates.sort((a,b)=>distance(a)-distance(b))[0];
   if (nearest && distance(nearest)<=radius) pickMapStop(nearest.properties.id);
+  else radar?.dismiss();
  });ready=true;addNetworkStops();draw();startRadar()})
 }
 initializeWebGL().catch(() => {
@@ -417,7 +459,7 @@ initializeWebGL().catch(() => {
  $('map').replaceChildren();
  const stylesheet=document.createElement('link');
  stylesheet.rel='stylesheet';stylesheet.href='vendor/canvas-map.css';document.head.append(stylesheet);
- import('./canvas-map.mjs').then(module=>module.createCanvasMap($('map'),pickMapStop,motionDuration)).then(renderer=>{
+ import('./canvas-map.mjs').then(module=>module.createCanvasMap($('map'),pickMapStop,motionDuration,()=>radar?.dismiss())).then(renderer=>{
   canvasMap=renderer;ready=true;addNetworkStops();draw();startRadar()
  }).catch(()=>say('Map unavailable. Browse routes and stops below.'))
 });
@@ -443,7 +485,7 @@ function openInitialSelection() {
  search();
  $('share-status').textContent='This link is out of date. Search for a route or stop above.';
 }
-Promise.all([json('data/routes.json'),json('data/stops.json')]).then(([r,s])=>{
+const timetableReady=Promise.all([json('data/routes.json'),json('data/stops.json')]).then(([r,s])=>{
  sourceRoutes=r;
  ({routes,stops}=RiderNames.timetable(r,s));
  addNetworkStops();if(!radarMode)openInitialSelection();else search();

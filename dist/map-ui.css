@@ -56,3 +56,16 @@ main aside,.radar-mode main aside{display:contents}
 @media(prefers-reduced-motion:no-preference){#details,#results:not(:empty){animation:show-card .15s ease-out}@keyframes show-card{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}}
 
 #radar-name,#radar-credit strong{color:var(--bus-dark)}
+
+.radar-mode #radar-card:not([hidden]){display:grid;grid-template-columns:1fr 40px;gap:5px 12px;width:min(345px,calc(100vw - 84px));padding:16px 18px;border-radius:18px;box-shadow:var(--shadow);overflow:visible}
+#radar-name{grid-column:1;grid-row:1;align-self:center;font-size:19px}
+#radar-close{grid-column:2;grid-row:1;width:40px;height:40px;border-radius:50%;font-size:21px}
+#radar-card p,#radar-explore{grid-column:1/-1}
+#radar-card #radar-destination{font-weight:600}
+#radar-detail,#radar-pattern{color:#51627b}
+#radar-pattern:empty{display:none}
+#radar-explore{justify-self:start;background:var(--tint);color:var(--bus-dark);border:0;border-radius:12px;padding:10px 14px;min-height:44px;margin-top:5px;font-weight:650}
+
+.route-filter{display:flex;align-items:center;gap:8px;padding:8px 13px;min-height:44px;border-top:1px solid var(--edge);font-weight:500}
+.route-filter input{accent-color:var(--bus);width:16px;height:16px}
+body:not(.radar-mode) .route-filter{display:none}

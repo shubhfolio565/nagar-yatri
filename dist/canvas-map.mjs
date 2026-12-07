@@ -3,7 +3,7 @@ import {Map, View, Overlay, Feature, VectorLayer, VectorSource, Point, LineStrin
 
 // OpenLayers uses a 256-pixel world at zoom zero, MapLibre uses 512.
 const zoomOffset = 1;
-export async function createCanvasMap(target, onStop, motionDuration) {
+export async function createCanvasMap(target, onStop, motionDuration, onBackground) {
  const view = new View({center: fromLonLat([77.5946, 12.9716]), zoom: 12, maxZoom: 23, enableRotation: false});
  const map = new Map({target, view});
  const styleUrl = new URL('liberty.json', document.baseURI).href;
@@ -79,7 +79,7 @@ export async function createCanvasMap(target, onStop, motionDuration) {
    if (d < nearest) { nearest = d; id = f.get('stopId'); }
   }, {hitTolerance: 12});
   if (id) onStop(id);
-  else popup.setPosition(undefined);
+  else {popup.setPosition(undefined);onBackground()}
  });
  map.on('pointermove', event => {
   if (event.dragging || event.originalEvent.pointerType === 'touch') return;

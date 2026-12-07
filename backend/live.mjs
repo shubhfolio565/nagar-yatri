@@ -5,8 +5,8 @@ import {createFleetCache} from './fleet.mjs';
 const message = bindings.transit_realtime.FeedMessage;
 const source = 'https://maps.reclaim.city/bengaluru/rt/vehicle_positions.pb';
 const trips = new Map();
-for (const [routeId, direction, ids] of index.groups) {
-  const trip = {routeId, direction};
+for (const [routeId, direction, shapeId, ids] of index.groups) {
+  const trip = {routeId, direction, shapeId};
   for (const id of ids) trips.set(id, trip);
 }
 const timetable = {routes:new Map(Object.entries(index.routes)), trips};
