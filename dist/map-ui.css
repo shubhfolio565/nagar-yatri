@@ -77,7 +77,7 @@ body:not(.radar-mode) .feed-info{display:none}
 .zoom-group button+button{border-top:1px solid var(--edge)}
 .zoom-group button:hover,.map-controls #near-me:hover{background:var(--tint)}
 .zoom-group button:focus-visible{outline-offset:-4px}
-.map-controls .map-key,.radar-mode .map-controls .map-key{position:fixed;display:block;top:var(--top);bottom:auto;left:auto;right:max(12px,env(safe-area-inset-right));border-radius:22px}
+.map-controls .map-key,.radar-mode .map-controls .map-key{position:fixed;display:block;max-width:none;top:var(--top);bottom:auto;left:auto;right:max(12px,env(safe-area-inset-right));border-radius:22px}
 .map-controls .map-key[open]{width:min(310px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 190px);overflow:auto;overscroll-behavior:contain}
 .map-controls .map-key dl{overflow:visible;max-height:none}
 #notice:not(:empty){top:auto;bottom:calc(36px + env(safe-area-inset-bottom));right:72px;left:auto;max-width:min(290px,calc(100vw - 96px));height:auto;z-index:8;padding:9px 12px;font-size:14px;pointer-events:none}
@@ -103,4 +103,13 @@ body:not(.radar-mode) .feed-info{display:none}
  .zoom-group button+button{border-top:0;border-left:1px solid var(--edge)}
  .map-controls .map-key[open]{max-height:calc(100dvh - 88px)}
  #radar-card:not([hidden]){max-height:calc(100dvh - 140px);overflow:auto}
+}
+
+#radar-count span,#radar-time{white-space:nowrap}
+@media(max-width:420px){
+ #radar-count{flex:1;min-width:0;line-height:1.25}
+ #radar-count span{display:block}
+ #radar-count .count-divider{display:none}
+ #radar-count .view-total{font-size:12px;font-weight:500;color:#51627b}
+ #radar-time{font-size:12px}
 }

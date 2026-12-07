@@ -103,7 +103,11 @@ function initializeRadar(camera,showPath) {
    if(group){group.count++;continue}
    groups.set(key,{vehicle:v,point,count:1});
   }
-  count.textContent=eligible.toLocaleString('en-IN')+(recentOnly.checked?' recent':assignedOnly.checked?' assigned':' reported')+' · '+visible+' in view';
+  const fleetTotal=document.createElement('span'), viewTotal=document.createElement('span'), divider=document.createElement('span');
+  fleetTotal.textContent=eligible.toLocaleString('en-IN')+(recentOnly.checked?' recent':assignedOnly.checked?' assigned':' reported');
+  viewTotal.className='view-total';viewTotal.textContent=visible.toLocaleString('en-IN')+' in view';
+  divider.className='count-divider';divider.textContent=' · ';
+  count.replaceChildren(fleetTotal,divider,viewTotal);
   tick();
   for (const [groupKey,{vehicle:v,point,count:n}] of groups) {
    const el=document.createElement('button');el.type='button';el.className='radar-marker';
