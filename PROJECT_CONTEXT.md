@@ -4,6 +4,10 @@ Updated 7 December 2026 (IST). This is an edited project history for contributor
 
 ## Fleet status, controls and rider location · 7 December 2026
 
+Public Site v23 (application commit `3516043`) was verified on 7 December. Production browser tests checked seven sizes from 320 to 1,440 pixels, including landscape. Search, status, map key, location and zoom controls were within the viewport and did not overlap each other. The status clock advanced and automatic polling completed in desktop WebGL and phone-sized Canvas. Simulated device coordinates produced one centered blue dot after repeat presses; simulated denial, delayed feed, outage, empty feed and recovery behaved as expected. Physical GPS remains untested. The 12 Node tests and timetable validation passed.
+
+At 08:17 IST on 7 December one Reclaim-backed snapshot contained 4,526 reports, 3,247 with a route and 79 with a valid fix at most 90 seconds old. The reference site's publicly indexed count was obtained separately and cannot establish relative fleet coverage.
+
 The status pill ticks every second and distinguishes the last successful site check from the provider feed timestamp. The app polls once every 30 seconds while visible and rechecks when the tab returns. A green dot indicates a feed timestamp within 90 seconds. A delay or outage changes both the color and text. The map key explains the total, recent and route-assigned counts and supports filtering to recent positions. These are feed observations, not a verified count of buses in service. The reference's indexed status and rider screenshots informed the layout; its filtering rules and network polling interval are unknown.
 
 Search and status share the same height. Map controls reserve room for attribution. My location places a blue dot on the map and reports device accuracy when supplied, with pending and error feedback. Tapping again obtains a new fix. No rider coordinates are sent to the fleet API. Camera zoom and recenter respect reduced motion.
