@@ -1,3 +1,25 @@
+// Colors describe the assigned route's timetable service. Freshness uses the ring.
+const busServices = {
+ ordinary:['Ordinary','#2456ac'],
+ vajra:['Vajra / Vajra Vistara','#007665'],
+ airport:['Vayu Vajra · Airport','#146274'],
+ feeder:['Metro feeder (MF)','#743ca4'],
+ express:['Express','#a3470e'],
+ darshana:['Divya Darshana','#963c65'],
+ mixed:['Mixed timetable service','#565e70'],
+ unknown:['Service unconfirmed','#565e70']
+};
+function busService(code){
+ return Object.hasOwn(busServices,code) ? busServices[code] : busServices.unknown;
+}
+const serviceKey=document.getElementById('service-key');
+for(const [label,color] of Object.values(busServices)){
+ const row=document.createElement('li');
+ row.style.setProperty('--service-color',color);
+ row.textContent=label;
+ serviceKey.append(row);
+}
+
 // Render only the viewport, grouping nearby observations at overview scales.
 function initializeRadar(camera,showPath) {
  const get = id => document.getElementById(id);
@@ -43,7 +65,7 @@ function initializeRadar(camera,showPath) {
    if(opening)animateCard(true);
   }
   const secs=age(vehicle.fixAt);
-  get('radar-detail').textContent='Last fix · '+ageText(secs)+(secs>90 ? ' · Stale' : '');
+  get('radar-detail').textContent=busService(vehicle.service)[0]+' · Last fix · '+ageText(secs)+(secs>90 ? ' · Stale' : '');
   if(marker)get('radar-close').focus({preventScroll:true});
  }
  function dismiss(restoreFocus=false,immediate=false){
@@ -100,8 +122,12 @@ function initializeRadar(camera,showPath) {
    visible++;
    const key=zoom<14 && v.id!==selected ? Math.floor(x/46)+','+Math.floor(y/46) : v.id;
    const group=groups.get(key);
-   if(group){group.count++;continue}
-   groups.set(key,{vehicle:v,point,count:1});
+   if(group){
+    group.count++;
+    if(group.service!==v.service)group.service='mixed';
+    continue;
+   }
+   groups.set(key,{vehicle:v,point,count:1,service:v.service});
   }
   const fleetTotal=document.createElement('span'), viewTotal=document.createElement('span'), divider=document.createElement('span');
   fleetTotal.textContent=eligible.toLocaleString('en-IN')+(recentOnly.checked?' recent':assignedOnly.checked?' assigned':' reported');
@@ -109,10 +135,12 @@ function initializeRadar(camera,showPath) {
   divider.className='count-divider';divider.textContent=' · ';
   count.replaceChildren(fleetTotal,divider,viewTotal);
   tick();
-  for (const [groupKey,{vehicle:v,point,count:n}] of groups) {
+  for (const [groupKey,{vehicle:v,point,count:n,service}] of groups) {
    const el=document.createElement('button');el.type='button';el.className='radar-marker';
+   const [serviceLabel,color]=busService(service);
+   el.style.setProperty('--bus',color);
    if(n>1) {
-    el.textContent=n;el.classList.add('cluster');el.title='Zoom to '+n+' reported buses';
+    el.textContent=n;el.classList.add('cluster');el.title='Zoom to '+n+' reported buses · '+serviceLabel;
     el.onclick=event=>{event.stopPropagation();camera.go(point,Math.min(17,zoom+2),reduceMotion.matches?0:240)};
    } else {
     const secs=age(v.fixAt);
@@ -121,7 +149,7 @@ function initializeRadar(camera,showPath) {
     arrow.style.transform='rotate('+(v.bearing||0)+'deg)';
     const label=document.createElement('b');label.textContent=v.route || 'Bus';
     el.append(arrow,label);
-    el.title=(v.route || 'Route unknown')+' · '+ageText(secs);el.onclick=event=>{event.stopPropagation();details(v,el)};
+    el.title=(v.route || 'Route unknown')+' · '+serviceLabel+' · '+ageText(secs);el.onclick=event=>{event.stopPropagation();details(v,el)};
     el.setAttribute('aria-pressed',String(v.id===selected));
     if(v.id===selected) selectedMarker=el;
    }

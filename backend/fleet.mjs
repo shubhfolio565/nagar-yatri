@@ -41,6 +41,7 @@ export function normalize(feed, timetable, now) {
       id, latitude, longitude, fixAt: fix,
       bearing: Number.isFinite(bearing) && bearing >= 0 && bearing < 360 ? bearing : null,
       routeId: conflict || !label ? null : routeId,
+      service: (!conflict && label && timetable.services?.get(routeId)) || 'unknown',
       route: conflict ? null : label ?? null,
       shapeId: exact ? trip.shapeId || null : null,
       direction: exact ? trip.direction ?? null : null,

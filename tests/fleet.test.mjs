@@ -39,6 +39,7 @@ test('HTTP clients share a snapshot; failures return unknown counts, then recove
   assert.deepEqual([a.fixAt,a.freshness,a.direction], [start+3,'fresh','Hebbala']);
   assert.deepEqual([b.freshness,b.assignment,b.direction], ['stale','route_only',null]);
   assert.deepEqual([c.route,c.assignment], [null,'unknown']);
+  assert.deepEqual([a.service,b.service,c.service], ['ordinary','ordinary','unknown']);
   now += 7000;
   assert.equal((await get()).vehicles[0].ageSeconds, 19);
   assert.equal(reads, 2);

@@ -320,8 +320,10 @@ function demo() {
     'Last seen ' + (age < 60 ? age + ' sec' : Math.floor(age / 60) + ' min') + ' ago';
   const route = RiderNames.sourceText(vehicle.route, 'Route unknown');
   const ageState = vehicle.freshness === 'stale' ? 'Stale · ' : '';
-  const detail = (live ? 'Reclaim · ' : 'Demo · ') + ageState + route + ' · ' + (RiderNames.sourceText(vehicle.direction) ? 'Toward ' + RiderNames.sourceText(vehicle.direction) : 'Direction unknown') + ' · ' + lastSeen;
+  const [serviceLabel,color]=busService(vehicle.service);
+  const detail = (live ? 'Reclaim · ' : 'Demo · ') + ageState + route + ' · '+serviceLabel+' · ' + (RiderNames.sourceText(vehicle.direction) ? 'Toward ' + RiderNames.sourceText(vehicle.direction) : 'Direction unknown') + ' · ' + lastSeen;
   const el = document.createElement('button');
+  el.style.setProperty('--bus',color);
   el.className = 'marker'; el.dataset.state = vehicle.freshness;
   el.dataset.route = vehicle.route || 'unknown'; el.title = detail; el.setAttribute('aria-label', detail);
   const arrow = document.createElement('i');

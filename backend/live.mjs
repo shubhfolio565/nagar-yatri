@@ -9,7 +9,7 @@ for (const [routeId, direction, shapeId, ids] of index.groups) {
   const trip = {routeId, direction, shapeId};
   for (const id of ids) trips.set(id, trip);
 }
-const timetable = {routes:new Map(Object.entries(index.routes)), trips};
+const timetable = {services:new Map(Object.entries(index.services)), routes:new Map(Object.entries(index.routes)), trips};
 
 async function read() {
   const response = await fetch(source, {

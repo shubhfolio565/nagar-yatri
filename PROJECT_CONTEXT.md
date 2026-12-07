@@ -2,6 +2,10 @@
 
 Updated 7 December 2026 (IST). This is an edited project history for contributors starting a fresh Codex chat. Check the current repository and deployed version before acting on this snapshot.
 
+## Bus service colors · 7 December 2026
+
+The [BengaluruBus.one map](https://bengalurubus.one/) showed blue, green, purple and orange route badges. V-500D appeared green and MF-42 appeared purple in the inspected view. Its public interface also lists vehicle categories including AC, low-floor, express, feeder and standard. Nagar Yatri uses its own timetable service palette in place of v20’s all-blue markers. Colors follow the matched route ID’s Reclaim GTFS service description, with the MF route designation for metro feeders. They describe scheduled service; low-floor equipment and the physical bus model are unverified. Mixed and unconfirmed services use gray. Dashed rings indicate older or untimed reports. Check the Map key and tap an individual bus to read its service.
+
 ## Rider UX and recovery · 7 December 2026
 
 Public Site v24 (application `46f19c8`) fixes seven [rider UX findings](docs/rider-audit/ux-dec7.md). Public WebGL and responsive Canvas checks passed for stop and route sharing, direction changes, recovery and boarding. Demo markers returned after 5.4–5.6 seconds without moving the map. Keyboard-only search, timetable retry and stale-link recovery passed. Rerun the two browser suites linked in the audit after search or navigation changes.

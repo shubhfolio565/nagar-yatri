@@ -1,5 +1,6 @@
 // Invented IDs and coordinates for local acceptance testing.
 export const timetable = {
+  services: new Map([['r-500', 'ordinary']]),
   routes: new Map([['r-500', '500-D']]),
   trips: new Map([['t-1', {routeId: 'r-500', direction: 'Hebbala'}]]),
 };
