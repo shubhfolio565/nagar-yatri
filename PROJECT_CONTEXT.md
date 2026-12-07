@@ -4,7 +4,7 @@ Updated 7 December 2026 (IST). This is an edited project history for contributor
 
 ## Rider UX and recovery · 7 December 2026
 
-The [UX audit](docs/rider-audit/ux-dec7.md) records seven findings from public v23, including route search variants, expired links, failed timetable downloads and delayed geometry overriding zoom controls.
+Public Site v24 (application `46f19c8`) fixes seven [rider UX findings](docs/rider-audit/ux-dec7.md). Public WebGL and responsive Canvas checks passed for stop and route sharing, direction changes, recovery and boarding. Demo markers returned after 5.4–5.6 seconds without moving the map. Keyboard-only search, timetable retry and stale-link recovery passed. Rerun the two browser suites linked in the audit after search or navigation changes.
 
 ## Fleet status, controls and rider location · 7 December 2026
 
@@ -134,7 +134,7 @@ Share the GitHub `main` link so future contributors see the latest revision. Eac
 
 - [GitHub repository](https://github.com/shubhfolio565/nagar-yatri), branch `main`. Each contributor uses their own GitHub access.
 - [Existing public Nagar Yatri Site](https://nagar-yatri.beigemotor3.chatgpt.site). Sites project ID `appgprj_6b13f5ef29e48191b38b775ce900cad9` is tracked in `.openai/hosting.json`. An editor needs edit access to this same Site as well as write access to the GitHub repo.
-- Last confirmed application release: `94c6e63` (Site v13). Site v12 (`b6c7dda`) corrected stop browsing. Site v11 introduced sharing and Site v10 published the synthetic fleet. Version 9 (`b96f52d`) updated the colours and camera. Version 8 (`af9af9f`) added the favicon. Version 7 (`5ec668d`) standardized map markers. Version 6 (`c656d0b`) adjusted street labels and rail symbols. Version 5 (`5f205a6`) expanded street widths at close zoom. Version 4 (`3152cf4`) introduced the English styling and Canvas fallback. Version 3 (`d691846`) shipped nearby stops and landmark changes. Earlier releases: `3e6412f` introduced the citywide explorer and `5397ec6` introduced the cooler street style. This handoff is a subsequent documentation change.
+- Last confirmed application release: `46f19c8` (Site v24). Earlier v13 application: `94c6e63`. Site v12 (`b6c7dda`) corrected stop browsing. Site v11 introduced sharing and Site v10 published the synthetic fleet. Version 9 (`b96f52d`) updated the colours and camera. Version 8 (`af9af9f`) added the favicon. Version 7 (`5ec668d`) standardized map markers. Version 6 (`c656d0b`) adjusted street labels and rail symbols. Version 5 (`5f205a6`) expanded street widths at close zoom. Version 4 (`3152cf4`) introduced the English styling and Canvas fallback. Version 3 (`d691846`) shipped nearby stops and landmark changes. Earlier releases: `3e6412f` introduced the citywide explorer and `5397ec6` introduced the cooler street style. This handoff is a subsequent documentation change.
 
 ## Product decisions
 
