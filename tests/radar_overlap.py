@@ -48,8 +48,7 @@ def run(url, output, canvas):
         expect(cluster).to_be_visible(timeout=60000)
         def activate(button):
             if canvas:
-                rect=button.bounding_box()
-                page.touchscreen.tap(rect["x"]+rect["width"]/2,rect["y"]+rect["height"]/2)
+                button.tap()
             else:
                 button.click()
         activate(cluster)

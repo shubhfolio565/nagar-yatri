@@ -4,7 +4,9 @@ Updated 7 December 2026 (IST). This is an edited project history for contributor
 
 ## Rider layout and fleet selection redesign · 7 December 2026
 
-The [redesign audit](docs/redesign-dec7/README.md) started from public v26 and GitHub handoff `c4fab00`. During the audit another editor published the focused-bus update `309c441` as v27. The subsequent v28 confirmed-trip correction (application `ec95359`, handoff `4467e04`) was also reconciled before publication. The redesign incorporates its route-colored geometry, reported peers, matched stops, pattern selector and Show all buses action. It adds a separate map and selection panel, keyboard navigation, route-line recovery and explicit choices for overlapping reports. The published release and public tests are recorded after deployment.
+Public v29 checks found that a new fix timestamp could clear a timetable pattern chosen for an ambiguous report. A follow-up retains the rider’s explicit choice for that vehicle and route while it remains a valid match. Desktop WebGL and touch-sized Canvas passed the changing-timestamp fixture before publication.
+
+The [redesign audit](docs/redesign-dec7/README.md) started from public v26 and GitHub handoff `c4fab00`. During the audit another editor published the focused-bus update `309c441` as v27. The subsequent v28 confirmed-trip correction (application `ec95359`, handoff `4467e04`) was also reconciled before publication. The redesign incorporates its route-colored geometry, reported peers, matched stops, pattern selector and Show all buses action. It adds a separate map and selection panel, keyboard navigation, route-line recovery and explicit choices for overlapping reports. The existing public Site published v29 from `c543066` on 7 December at 21:12 IST. Eighteen served files matched the release tree byte-for-byte, including the homepage, both renderer paths, badge definitions, route and stop data. [Public checks and comparison images](docs/redesign-dec7/verification.md).
 
 ## Focus a bus route · 7 December 2026
 

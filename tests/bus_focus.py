@@ -26,10 +26,13 @@ with sync_playwright() as pw:
               ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--use-gl=angle']))
     page = browser.new_page(ignore_https_errors=True, reduced_motion='reduce',
         viewport=dict(width=393, height=851) if args.canvas else dict(width=1280, height=830))
+    generation = 0
     def feed(request):
+        global generation
+        generation += 1
         now = int(time.time())
         request.fulfill(json=dict(mode='live', status='available', feedAt=now,
-                            vehicles=[dict(v, fixAt=now) for v in vehicles]))
+                            vehicles=[dict(v, fixAt=now - generation) for v in vehicles]))
     page.route('**/api/bengaluru/live-vehicles', feed)
     page.goto(args.url, wait_until='domcontentloaded')
     page.wait_for_function('typeof routes!=="undefined" && routes.length && ready',timeout=90000)
@@ -56,6 +59,11 @@ with sync_playwright() as pw:
     expect(page.locator('#radar-variants')).to_be_visible()
     page.locator('#radar-variant').select_option(index=1)
     expect(page.locator('#radar-pattern')).to_contain_text('Chosen pattern')
+    chosen = page.locator('#radar-variant').input_value()
+    page.locator('#radar-refresh').click()
+    expect(page.locator('#radar-refresh')).to_be_enabled()
+    expect(page.locator('#radar-pattern')).to_contain_text('Chosen pattern',timeout=30000)
+    expect(page.locator('#radar-variant')).to_have_value(chosen)
     page.locator('#radar-all').click()
     expect(page.locator('#radar-card')).to_be_hidden()
     expect(page.locator('#radar-count')).to_contain_text('3 reported')

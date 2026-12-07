@@ -1,5 +1,7 @@
 # A Bengaluru rider’s map
 
+[Public Site v29](https://nagar-yatri.beigemotor3.chatgpt.site/) shipped on 7 December at 21:12 IST from [c543066](https://github.com/shubhfolio565/nagar-yatri/commit/c5430661c4e3b73e6fec78e8993f8f4ce8a3154a). See the [public verification and matched screenshots](verification.md).
+
 The baseline for the matched comparisons is Nagar Yatri v26, application `2b5e035` and handoff `c4fab00`. The redesign was reconciled with public v27, `309c441`, which another editor published during this audit. Tapping a bus continues to expose the tracked route and same-route reports, stop rings and known or uncertain timetable patterns.
 
 The v28 correction hiding the pattern selector for confirmed trips (application `ec95359`, handoff `4467e04`) is included as well.

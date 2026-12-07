@@ -17,6 +17,7 @@ const mapElement=$('map');
 let radar;
 let pathRequest=0;
 let focusedPattern=null;
+let busPatternChoice=null;
 function paintRadarPath(points=[],ids=[],color='#2563eb',index=-1){
  if(!ready || !radarMode)return;
  const stopStyles=ids.map((id,i)=>({
@@ -43,7 +44,7 @@ async function shapePoints(shape){
  if(!buckets.has(bucket))buckets.set(bucket,await json('data/shapes-'+bucket+'.json'));
  return buckets.get(bucket)[shape];
 }
-async function showBusPath(vehicle,fit=false,chosen=null){
+async function showBusPath(vehicle,fit=false){
  const intent=cameraIntent;
  focusedPattern=null;
  const ticket=++pathRequest;
@@ -51,9 +52,13 @@ async function showBusPath(vehicle,fit=false,chosen=null){
  const status=$('radar-pattern'), explore=$('radar-explore');
  explore.hidden=true;explore.onclick=null;
  const variants=$('radar-variants'), select=$('radar-variant');
+ const restoreVariantFocus=document.activeElement===select;
  variants.hidden=true;select.replaceChildren();select.onchange=null;
  status.textContent='';
  if(!vehicle?.routeId)return;
+ if(busPatternChoice && (vehicle.id!==busPatternChoice.vehicleId || vehicle.routeId!==busPatternChoice.routeId)){
+  busPatternChoice=null;
+ }
  status.textContent='Finding timetable route…';
  await timetableReady;
  if(ticket!==pathRequest)return;
@@ -66,9 +71,13 @@ async function showBusPath(vehicle,fit=false,chosen=null){
   for(const {row,i} of matches){
    select.add(new Option(stops[row[2][0]][0]+' → '+routes[i][1]+' · '+row[2].length+' stops',i));
   }
-  variants.hidden=false;select.value=chosen===null?'':String(chosen);
-  select.onchange=()=>showBusPath(vehicle,true,select.value===''?null:Number(select.value));
-  match=matches.find(entry=>entry.i===chosen);
+  match=matches.find(entry=>entry.i===busPatternChoice?.index);
+  variants.hidden=false;select.value=match ? String(match.i) : '';
+  if(restoreVariantFocus && document.activeElement===document.body)select.focus({preventScroll:true});
+  select.onchange=()=>{
+   busPatternChoice=select.value==='' ? null : {vehicleId:vehicle.id,routeId:vehicle.routeId,index:Number(select.value)};
+   showBusPath(vehicle,true);
+  };
   if(!match){status.textContent='Bus direction unconfirmed. Choose a timetable pattern to see its stops.';return}
  }
  const {row,i}=match, ids=row[2];

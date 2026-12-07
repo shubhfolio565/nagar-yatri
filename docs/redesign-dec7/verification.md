@@ -20,3 +20,19 @@ The v26 desktop run received 5,179 reports from the public live endpoint; 368 ha
 The timetable has 9,350 patterns, 5,359 route IDs, 5,211 displayed names and 10,165 stops, matching the baseline with zero invalid coordinates or broken references. Removing Bellanduru record `SjGqOTi0` from a disposable copy produced exit 1 and 135 broken references, including 500-D toward Hebbala, shape `5TOdeIPI`, stop #9. On the baseline, 13 Node tests and five Python tests passed.
 
 For fixture and keyboard reproduction use the repository's `tests/radar_overlap.py`, `tests/search_recovery.py` and `tests/rider_journeys.py`. The last test covers the full sequence of routes, links, outage/recovery, selection and Back. Use `python scripts/check_timetable.py` for the data check. The reference audit and layout report record cross-site observations and the viewport matrix.
+
+## Before-and-after views
+
+The busy-map pair uses the same opening camera and 1280 × 830 desktop viewport. The two public feed samples changed between runs. The count and arrangement of buses therefore cannot measure fleet growth or accuracy. The phone pairs use 393 CSS pixels of width, the same 500-D route state and the Canvas renderer. Search is tested at 510 px of height and boarding at 851 px. The redesign gives the selected stop a separate panel, so equal viewport size leaves a different amount of map available.
+
+![Bengaluru citywide feed before and after the redesign](compare-busy.jpg)
+
+![Anjanapura search with a shortened phone viewport](compare-search.jpg)
+
+![Central Silk Board selected on the Hebbala-bound 500-D](compare-stop.jpg)
+
+## Candidate results
+
+The desktop WebGL end-to-end journey passed both 215-B directions, stop-only and route-direction-stop links in fresh profiles, the retired-stop fallback, Back, keyboard-accessible legend and a valid empty demo response. On panned 500-D, the demo recovered from zero markers to two in 5.6 seconds with no camera, selected-stop or direction change. Explicit recentring put the pin tip within 0.2 CSS px of the center. In a separate phone Canvas test the same 500-D route, Bellanduru selection and 36-stop list survived the simulated outage. The pin remained at (197, 207) throughout, purple markers returned after 5.4 seconds, and their computed fill was rgb(124, 58, 237). The public live feed used by the preview delivered 4,753 reports in one desktop run. The card for an actual 171-G report displayed its bus ID, destination, heading and stale last-fix age.
+
+The two-report overlap reproduction, computed badge colors, directional rings and selected-card behavior across refresh are recorded in the [fleet verification](fleet.md). The [layout checks](layout-checks.md) cover live hit areas, long stop names, landscape, 320 px, tablet and enlarged type.
