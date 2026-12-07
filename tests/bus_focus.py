@@ -40,6 +40,7 @@ with sync_playwright() as pw:
     expect(page.locator('[data-radar-key="bus:unknown"]')).to_have_count(0)
     expect(target).to_have_attribute('aria-pressed', 'true')
     expect(page.locator('#radar-all')).to_be_focused()
+    expect(page.locator('#radar-variants')).to_be_hidden()
     if not args.canvas:
         page.wait_for_function("map.querySourceFeatures('bus-focus').some(f=>f.geometry.type==='Point')")
         features = page.evaluate("""() => map.querySourceFeatures('bus-focus').map(f=>[f.geometry.type,f.properties.color])""")

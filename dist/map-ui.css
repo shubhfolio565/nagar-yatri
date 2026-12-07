@@ -129,6 +129,7 @@ body:not(.radar-mode) .feed-info{display:none}
 .radar-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .radar-actions button{min-height:44px;margin:0}
 #radar-all{border:1px solid var(--edge);background:white;color:var(--ink);border-radius:12px;padding:8px 12px;font-weight:650}
+#radar-variants[hidden]{display:none}
 #radar-variants select{width:100%;min-height:44px}
 .radar-marker[aria-pressed=true]{z-index:4;box-shadow:0 0 0 4px #fff,0 0 0 8px #e11d48,0 0 0 14px #e11d4836}
 .ol-overlay-container:has(>.radar-marker[aria-pressed=true]){z-index:4}
