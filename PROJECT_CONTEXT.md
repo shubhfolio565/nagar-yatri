@@ -4,6 +4,8 @@ Updated 7 December 2026 (IST). This is an edited project history for contributor
 
 ## Bus service colors · 7 December 2026
 
+Public Site v25 (application `05f8443`) was verified on desktop WebGL and responsive Canvas. Both rendered multiple marker colors, the eight labeled key entries and a service label on selection. A public feed check included ordinary, Vajra, airport, feeder, express, Divya Darshana, mixed and unconfirmed reports. White badge text has at least 5.56:1 contrast across the palette. All twelve Node tests and the timetable integrity check passed.
+
 The [BengaluruBus.one map](https://bengalurubus.one/) showed blue, green, purple and orange route badges. V-500D appeared green and MF-42 appeared purple in the inspected view. Its public interface also lists vehicle categories including AC, low-floor, express, feeder and standard. Nagar Yatri uses its own timetable service palette in place of v20’s all-blue markers. Colors follow the matched route ID’s Reclaim GTFS service description, with the MF route designation for metro feeders. They describe scheduled service; low-floor equipment and the physical bus model are unverified. Mixed and unconfirmed services use gray. Dashed rings indicate older or untimed reports. Check the Map key and tap an individual bus to read its service.
 
 ## Rider UX and recovery · 7 December 2026
@@ -138,7 +140,7 @@ Share the GitHub `main` link so future contributors see the latest revision. Eac
 
 - [GitHub repository](https://github.com/shubhfolio565/nagar-yatri), branch `main`. Each contributor uses their own GitHub access.
 - [Existing public Nagar Yatri Site](https://nagar-yatri.beigemotor3.chatgpt.site). Sites project ID `appgprj_6b13f5ef29e48191b38b775ce900cad9` is tracked in `.openai/hosting.json`. An editor needs edit access to this same Site as well as write access to the GitHub repo.
-- Last confirmed application release: `46f19c8` (Site v24). Earlier v13 application: `94c6e63`. Site v12 (`b6c7dda`) corrected stop browsing. Site v11 introduced sharing and Site v10 published the synthetic fleet. Version 9 (`b96f52d`) updated the colours and camera. Version 8 (`af9af9f`) added the favicon. Version 7 (`5ec668d`) standardized map markers. Version 6 (`c656d0b`) adjusted street labels and rail symbols. Version 5 (`5f205a6`) expanded street widths at close zoom. Version 4 (`3152cf4`) introduced the English styling and Canvas fallback. Version 3 (`d691846`) shipped nearby stops and landmark changes. Earlier releases: `3e6412f` introduced the citywide explorer and `5397ec6` introduced the cooler street style. This handoff is a subsequent documentation change.
+- Last confirmed application release: `05f8443` (Site v25). Site v24 (`46f19c8`) improved search and recovery. Earlier v13 application: `94c6e63`. Site v12 (`b6c7dda`) corrected stop browsing. Site v11 introduced sharing and Site v10 published the synthetic fleet. Version 9 (`b96f52d`) updated the colours and camera. Version 8 (`af9af9f`) added the favicon. Version 7 (`5ec668d`) standardized map markers. Version 6 (`c656d0b`) adjusted street labels and rail symbols. Version 5 (`5f205a6`) expanded street widths at close zoom. Version 4 (`3152cf4`) introduced the English styling and Canvas fallback. Version 3 (`d691846`) shipped nearby stops and landmark changes. Earlier releases: `3e6412f` introduced the citywide explorer and `5397ec6` introduced the cooler street style. This handoff is a subsequent documentation change.
 
 ## Product decisions
 
