@@ -4,6 +4,8 @@ Updated 7 December 2026 (IST). This is an edited project history for contributor
 
 ## Map interface · 7 December 2026
 
+Public Site v19 (application commit `f183ee6`) was verified on December 7 in desktop Chromium and a phone-sized touch viewport using the Canvas fallback. Checks covered live fleet loading, route and stop search, closing a selection, preserving serving routes during another search, and opening a shared stop link. Physical-device testing is pending.
+
 The live fleet opens on a full-screen Bengaluru map. Search is a floating control at the top left. Selecting a route or stop opens a dismissible card on desktop and a bottom sheet on narrow screens. Closing the selection restores the fleet at the current camera position. The map key, location and zoom controls are on the right. The UI uses the existing open basemap and Reclaim feed. Shared links still open their selected route or stop.
 
 ## Citywide live map
