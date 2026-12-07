@@ -4,6 +4,8 @@ Updated 7 December 2026 (IST). This is an edited project history for contributor
 
 ## Transit colors · 7 December 2026
 
+Public Site v20 (application commit `254a51a`) was verified in Chrome on the deployed map. Selecting a dashed blue 146-B marker opened its destination, four-minute fix age and stale status. All 12 Node tests and the timetable validation passed.
+
 The reference screenshot uses compact blue route labels above white direction discs. The previous citywide palette used brown for old or untimed reports and green for grouped buses. The new palette keeps every bus and cluster blue. Dashed rings identify older or untimed reports, and a double ring identifies the selected bus. Route overlays, boarding pins, the map key, focused controls and search use the same blue family on both renderers.
 
 ## Map interface · 7 December 2026
