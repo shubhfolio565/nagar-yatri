@@ -32,8 +32,7 @@ function paintRadarPath(points=[],ids=[],color='#2563eb',index=-1){
 function fitBusPath(points,vehicle){
  const coordinates=[...points,[vehicle.longitude,vehicle.latitude]];
  resizeSelectionMap();
- const inset=fitPadding();
- const padding={top:inset,right:inset,bottom:inset,left:inset};
+ const padding=selectionPadding();
  if(canvasMap){canvasMap.fitBus(coordinates,padding);return}
  const bounds=new maplibregl.LngLatBounds();
  coordinates.forEach(p=>bounds.extend(p));
@@ -157,6 +156,7 @@ window.addEventListener('popstate',()=>{
  if(routes.length) openInitialSelection();
 });
 function returnToLive(){
+ if(radarMode)radar?.dismiss(false,true);
  document.querySelector('.map-key').open=false;
  $('link-status').textContent='';
  ++version;current=-1;focusedStopId=null;line=[];directionArrows=[];
@@ -256,11 +256,12 @@ function showStop(id) {
  resizeSelectionMap();
  const [,x,y]=stops[id], center=[x,y];
  setBoardingPin(stops[id]);
- if (canvasMap) {canvasMap.showStop([heading,x,y]);return}
+ const padding=selectionPadding();
+ if (canvasMap) {canvasMap.showStop([heading,x,y],padding);return}
  popup?.remove();
  popup=new maplibregl.Popup({offset:[0,-27],focusAfterOpen:false}).setLngLat(center).setText(heading).addTo(map);
  const distance=map.project(center).dist(map.project(map.getCenter()));
- map.easeTo({center,zoom:Math.max(15,map.getZoom()),duration:motionDuration(distance)});
+ map.easeTo({center,zoom:Math.max(15,map.getZoom()),padding,retainPadding:false,duration:motionDuration(distance)});
 }
 function browseStop(id) {
  $('shape-status').replaceChildren();
@@ -341,9 +342,18 @@ function addNetworkStops() {
   paint: {'text-color': '#476674', 'text-halo-color': '#ffffff', 'text-halo-width': 1.3}
  }, 'route-casing');
 }
-// A route or stop selection can change the map's layout before the next
-// ResizeObserver callback. Fit against the new viewport on that first action.
-function fitPadding(){return Math.min(48,Math.floor(Math.min(mapElement.clientWidth,mapElement.clientHeight)/6))}
+// Both engines fit into the exposed map. The phone sheet already reduces
+// the map element. The floating desktop detail card still covers its left side.
+function selectionPadding() {
+ const mapBox=mapElement.getBoundingClientRect();
+ const gap=Math.min(36,Math.floor(Math.min(mapBox.width,mapBox.height)/9));
+ const card=$(radarMode?'radar-card':'details').getBoundingClientRect();
+ const searchBox=document.querySelector('.search-pill').getBoundingClientRect();
+ const cardCoversLeft=card.width>0 && card.width<mapBox.width*.65 && card.top<mapBox.bottom;
+ const left=cardCoversLeft ? Math.ceil(card.right-mapBox.left)+gap : gap;
+ const top=cardCoversLeft ? gap : Math.min(Math.ceil(searchBox.bottom-mapBox.top)+gap,mapBox.height*.36);
+ return {top:Math.floor(top),right:gap,bottom:gap,left};
+}
 function resizeSelectionMap() {
  if(canvasMap)canvasMap.resize();
  else map?.resize();
@@ -353,7 +363,7 @@ function draw(moveCamera=true){
  if(!ready)return;
  if(moveCamera)resizeSelectionMap();
  const ids=current>=0?routes[current][2]:[];
- if(canvasMap){canvasMap.draw(line,ids,stops,moveCamera && !focusedStopId,ids.length ? directionArrows : []);if(moveCamera && focusedStopId)showStop(focusedStopId);demo();return}
+ if(canvasMap){canvasMap.draw(line,ids,stops,moveCamera && !focusedStopId,ids.length ? directionArrows : [],null,selectionPadding());if(moveCamera && focusedStopId)showStop(focusedStopId);demo();return}
  map.getSource('direction-arrows').setData({type:'FeatureCollection',features:(ids.length ? directionArrows : []).map(a=>({
   type:'Feature', geometry:{type:'Point',coordinates:a.point}, properties:{bearing:a.bearing,minZoom:a.minZoom}
  }))});
@@ -369,7 +379,7 @@ function draw(moveCamera=true){
   const bounds=new maplibregl.LngLatBounds();
   extent.forEach(point=>bounds.extend(point));
   const distance=map.project(bounds.getCenter()).dist(map.project(map.getCenter()));
-  map.fitBounds(bounds,{padding:fitPadding(),maxZoom:15,duration:motionDuration(distance)});
+  map.fitBounds(bounds,{padding:selectionPadding(),retainPadding:false,maxZoom:15,duration:motionDuration(distance)});
  }
  demo();
 }
@@ -684,7 +694,23 @@ $('search').addEventListener('keydown',e=>{
  if(e.key==='ArrowDown'){e.preventDefault();$('results').querySelector('button')?.focus()}
 });
 const mapKey=document.querySelector('.map-key');
-$('search').addEventListener('focus',()=>{mapKey.open=false});
+const searchRegion=document.querySelector('.intro');
+function dismissSuggestions(event){
+ if(!searchRegion.contains(event.target) && $('search').value && $('results').childNodes.length){
+  $('results').replaceChildren();
+ }
+}
+document.addEventListener('pointerdown',event=>{
+ dismissSuggestions(event);
+ if(mapKey.open && !mapKey.contains(event.target))mapKey.open=false;
+});
+document.addEventListener('focusin',dismissSuggestions);
+function reopenSuggestions(){
+ mapKey.open=false;
+ if($('search').value && !$('results').childNodes.length)search();
+}
+$('search').addEventListener('focus',reopenSuggestions);
+$('search').addEventListener('click',reopenSuggestions);
 $('results').addEventListener('keydown',event=>{
  const result=event.target.closest('button');
  if(!result)return;

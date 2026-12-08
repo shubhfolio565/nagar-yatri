@@ -2,6 +2,12 @@
 
 Updated 8 December 2026 (IST). This is an edited project history for contributors starting a fresh Codex chat. Check the current repository and deployed version before acting on this snapshot.
 
+## Google Maps UI correction · 8 December 2026
+
+The owner confirmed that Google Maps is the reference for the interface as well as the basemap. Future edits should retain the earlier floating layout, the live Bengaluru fleet at the root URL and direct links to individual stops and routes. The owner rejected v29’s full-width green header. BengaluruBus.one remains a reference for bus behavior and the route-family colors.
+
+Codex prepared the correction against v30. The upper-left search pill joins its results while typing. Fleet freshness sits at the upper right on wide screens and below search on phones. The map key sits at the lower left. Location and zoom sit at the lower right above attribution. Desktop details float beside the selected point. On narrow screens a scrollable bottom sheet leaves the pin, map controls and attribution visible. [Google Maps measurements and interactions](docs/google-ui-dec8.md)
+
 ## Verified public release · 8 December 2026
 
 Codex published v30 to the existing Nagar Yatri Site on 8 December at 07:42 IST from application commit `35665697465d4e51bc29b02baa5dba5e8b7d20ff`. Public desktop WebGL and touch-sized Canvas both retained the rider’s chosen 362-C timetable pattern when the next location report arrived. Both restored a shared 500-D stop and recovered from a demo outage with the selected stop and camera in place. Eighteen public assets matched the release. The v26 to v30 comparison includes the v27 and v28 changes made during the handoff. [Findings and screenshots](docs/redesign-dec7/README.md) · [Public test matrix](docs/redesign-dec7/verification.md#public-v30-checks)

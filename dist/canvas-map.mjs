@@ -139,7 +139,7 @@ export async function createCanvasMap(target, onStop, motionDuration, onBackgrou
    view.cancelAnimations();
    view.fit(new LineString(points.map(p=>fromLonLat(p))),{padding:[top,right,bottom,left],maxZoom:15+zoomOffset,duration:motionDuration(450)});
   },
-  draw(line, ids, stops, fitRoute, arrows, focus) {
+  draw(line, ids, stops, fitRoute, arrows, focus, fitInsets) {
    routeStopIds = new Set(ids);
    nearbyLayer.changed();
    route.clear();
@@ -161,11 +161,11 @@ export async function createCanvasMap(target, onStop, motionDuration, onBackgrou
     const [west,south,east,north] = path.getExtent();
     const distance = distanceInPixels([(west+east)/2,(south+north)/2]);
     view.cancelAnimations();
-    const padding=Math.min(48,Math.floor(Math.min(target.clientWidth,target.clientHeight)/6));
-    view.fit(path, {padding: [padding,padding,padding,padding], maxZoom: 16, duration: motionDuration(distance)});
+    const {top,right,bottom,left}=fitInsets;
+    view.fit(path, {padding: [top,right,bottom,left], maxZoom: 16, duration: motionDuration(distance)});
    }
   },
-  showStop([name,x,y]) {
+  showStop([name,x,y], {top,right,bottom,left}) {
    const point = fromLonLat([x,y]);
    const label = document.createElement('span');
    label.className = 'canvas-popup';
@@ -181,7 +181,10 @@ export async function createCanvasMap(target, onStop, motionDuration, onBackgrou
    popup.setPosition(point);
    view.cancelAnimations();
    const distance = distanceInPixels(point);
-   view.animate({center: point, zoom: Math.max(view.getZoom(), 15 + zoomOffset), duration: motionDuration(distance)});
+   const zoom = Math.max(view.getZoom(), 15 + zoomOffset);
+   const resolution = view.getResolutionForZoom(zoom);
+   const center = [point[0] - (left-right)*resolution/2, point[1] + (top-bottom)*resolution/2];
+   view.animate({center, zoom, duration: motionDuration(distance)});
   },
   addPin(element, point) {
    const overlay = new Overlay({element, positioning:'bottom-center', position:fromLonLat(point), stopEvent:false});
