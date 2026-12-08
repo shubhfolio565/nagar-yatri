@@ -34,3 +34,13 @@ The correction restores the floating layout from before the green header. The li
 On the signed-out Google desktop map, search appeared in the upper left, the account actions in the upper right, Layers in the lower left and location and zoom in the lower right. Nagar Yatri uses the account corner for its live fleet count and last check. On a phone that information moves under search and makes room for results when typing. The map key occupies the Layers corner. Desktop details leave the selected point visible to their right. The phone sheet keeps controls and attribution on the exposed map above it.
 
 The audit reproduced two collisions during implementation. A 393 × 851 desktop-renderer emulation placed the attribution toggle underneath Zoom out. Reserving a separate bottom band restored both hit targets. Scrolling a short selection sheet could also move the close action out of reach. Making it sticky kept it reachable while the rest of the sheet scrolled.
+
+## Public verification
+
+Site v31 shipped on 8 December 2026 at 19:07 IST. Fresh Chromium sessions opened the root URL and received 4,572 reports from the genuine Bengaluru feed in the sampled response. The served homepage, search and layout code, both map implementations and route-badge code matched the release bytes. [Live map](https://nagar-yatri.beigemotor3.chatgpt.site/) · [Application commit](https://github.com/shubhfolio565/nagar-yatri/commit/9c1cb811e0ed85afc552ad92330ca6fbfd9a6274)
+
+The public layout checks covered seven viewport and text-size combinations on WebGL and Canvas. Each combination exercised the live overview, open search and selected stop. All 42 checks passed, including the actual click targets for zoom, location, map key, attribution and the close action. The stop pin remained visible after selecting Anjanapura RTO Office. A simulated location produced a single location dot. The tests used controlled fleet reports after the genuine startup sample to keep interaction checks repeatable.
+
+The phone measurements used touch emulation. A shorter viewport represented keyboard space. Physical GPS and the native Android keyboard remain unverified. One public desktop capture displayed a partial tile-loading notice while streets, the fleet layer and search remained usable.
+
+![Published desktop and phone live maps, search suggestions and selected-stop sheet](nagar-ui-v31.jpg)
