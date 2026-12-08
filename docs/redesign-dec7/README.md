@@ -1,6 +1,6 @@
 # A Bengaluru rider’s map
 
-[Public Site v29](https://nagar-yatri.beigemotor3.chatgpt.site/) shipped on 7 December at 21:12 IST from [c543066](https://github.com/shubhfolio565/nagar-yatri/commit/c5430661c4e3b73e6fec78e8993f8f4ce8a3154a). See the [public verification and matched screenshots](verification.md).
+The redesign first shipped in v29. On 8 December at 07:42 IST, v30 shipped the fix for losing a chosen timetable pattern when the next bus location arrives. Fresh desktop and responsive phone sessions verified the published release. [Public Site](https://nagar-yatri.beigemotor3.chatgpt.site/) · [Application commit](https://github.com/shubhfolio565/nagar-yatri/commit/35665697465d4e51bc29b02baa5dba5e8b7d20ff) · [Verification and v26 to v30 screenshots](verification.md)
 
 The baseline for the matched comparisons is Nagar Yatri v26, application `2b5e035` and handoff `c4fab00`. The redesign was reconciled with public v27, `309c441`, which another editor published during this audit. Tapping a bus continues to expose the tracked route and same-route reports, stop rings and known or uncertain timetable patterns.
 
@@ -16,8 +16,9 @@ The v28 correction hiding the pattern selector for confirmed trips (application 
 
 ## Findings and acceptance criteria
 
-| Severity | Reproduce in v26 | Change | Retest |
+| Severity | Reproduction (v26 unless specified) | Change | Retest |
 |---|---|---|---|
+| High | On v29, select an ambiguous 362-C report, choose a timetable pattern, then update the same vehicle with a new fix timestamp. The pattern selection clears. | Retain the rider’s choice while it is valid for the same vehicle and route. | Passed on public v30 with controlled changing timestamps on WebGL and Canvas. |
 | High | Open two reports at the same coordinate. Zoom the group until it separates, then try to choose each report. | At detailed scales a chooser exposes each represented bus by ID. Selecting an assigned bus keeps v27’s route focus and Show all buses. | Check both bus IDs, stale and unassigned reports, highlighted state and focus return on WebGL and Canvas. [Fleet evidence](fleet.md) |
 | High | Open Anjanapura, choose a serving route and read the stop near the edge of the phone sheet. | The map has its own viewport. Fits use its actual dimensions. The name and serving destinations precede secondary information. | Check the exact pin and hit-test actionable controls at 320 px, 393 px and tablet width. [Layout measurements](layout-checks.md) |
 | High | Keep a reported bus selected and fail the next fetch. | Keep the last-known report card with explicit status. Remove unsupported current markers and geometry. | Compare a failed request, a successful empty snapshot and recovery. [Fleet evidence](fleet.md) |

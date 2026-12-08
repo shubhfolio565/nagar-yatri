@@ -1,6 +1,12 @@
 # Nagar Yatri — shared project handoff
 
-Updated 7 December 2026 (IST). This is an edited project history for contributors starting a fresh Codex chat. Check the current repository and deployed version before acting on this snapshot.
+Updated 8 December 2026 (IST). This is an edited project history for contributors starting a fresh Codex chat. Check the current repository and deployed version before acting on this snapshot.
+
+## Verified public release · 8 December 2026
+
+Codex published v30 to the existing Nagar Yatri Site on 8 December at 07:42 IST from application commit `35665697465d4e51bc29b02baa5dba5e8b7d20ff`. Public desktop WebGL and touch-sized Canvas both retained the rider’s chosen 362-C timetable pattern when the next location report arrived. Both restored a shared 500-D stop and recovered from a demo outage with the selected stop and camera in place. Eighteen public assets matched the release. The v26 to v30 comparison includes the v27 and v28 changes made during the handoff. [Findings and screenshots](docs/redesign-dec7/README.md) · [Public test matrix](docs/redesign-dec7/verification.md#public-v30-checks)
+
+One public desktop capture displayed the partial map tile warning. Native Android keyboard behavior, physical GPS and on-road fleet accuracy remain unverified. For the next change to bus selection, repeat the changing-timestamp and overlap checks against both public renderers.
 
 ## Rider layout and fleet selection redesign · 7 December 2026
 
@@ -89,10 +95,11 @@ The [rider audit](docs/rider-audit/README.md) compares the existing public v13 r
 
 Codex tested the new regional basemap and neighbourhood/street label placement against four matched Google views. The sample scored 19/24 (79.2%), up from 16/24 (66.7%). Site v13 shipped commit `94c6e63` at approximately 13:08 IST. Public WebGL and phone-sized Canvas checks passed, and the deployed assets matched GitHub. The v12 sharing and opt-in demo fleet remain available. [Scorecard, screenshots, sources and remaining gaps](docs/map-audit/regional-labels.md)
 
-## Team status · 6 December 2026
+## Team status · updated 8 December 2026
 
 | Area | Latest recorded evidence | Next step |
 |---|---|---|
+| Current public redesign | Site v30 passed public search, exact-place sharing, five route-family colors, overlapping bus selection, pattern retention and demo outage recovery. | Repeat the [public checks](docs/redesign-dec7/verification.md#public-v30-checks) after changes to search, rendering or fleet refresh. |
 | Worldwide basemap | Public v15 (`2e3aa27`) applies the revised road widths and colours worldwide in WebGL and Canvas. Across 28 sampled transects at Google zoom 12 the four-city median secondary-width errors averaged 1.43 px in v13 and 0.50 px in v15. | Mumbai secondary roads are still heavy and major roads in Tokyo need more contrast. Measure these at adjacent zooms and in more cities before estimating broader similarity. [Matched views and measurements](docs/map-audit/urban-roads.md) |
 | Boarding and directions | Public v14 (`af15f6b`) ships direction-specific boarding hints, persistent selected pins, validated route chevrons, English naming, map and fleet keys, Back and return-to-selection controls. v13 (`94c6e63`) remains the before-audit baseline. | Recheck matching sides at SI Apartment and the shared terminal at Silk Board after timetable changes. Confirm walking access and bays from an authorized source. [Evidence and findings](docs/rider-audit/README.md) |
 | Route and stop sharing | Copy link captures the route ID, headsign, shape and optional focused stop. Verified on the public Site in fresh Pixel 7 Chromium emulation on 6 December: copying Hebbala-bound 500-D at Bellanduru City Light Appartment reopened that direction and stop. Replacing the stop ID with a retired ID opened route search, where Central Silk Board could be selected. | Recheck a shared 500-D stop after timetable refreshes. |
@@ -154,7 +161,7 @@ Share the GitHub `main` link so future contributors see the latest revision. Eac
 
 - [GitHub repository](https://github.com/shubhfolio565/nagar-yatri), branch `main`. Each contributor uses their own GitHub access.
 - [Existing public Nagar Yatri Site](https://nagar-yatri.beigemotor3.chatgpt.site). Sites project ID `appgprj_6b13f5ef29e48191b38b775ce900cad9` is tracked in `.openai/hosting.json`. An editor needs edit access to this same Site as well as write access to the GitHub repo.
-- Last confirmed application release: `05f8443` (Site v25). Site v24 (`46f19c8`) improved search and recovery. Earlier v13 application: `94c6e63`. Site v12 (`b6c7dda`) corrected stop browsing. Site v11 introduced sharing and Site v10 published the synthetic fleet. Version 9 (`b96f52d`) updated the colours and camera. Version 8 (`af9af9f`) added the favicon. Version 7 (`5ec668d`) standardized map markers. Version 6 (`c656d0b`) adjusted street labels and rail symbols. Version 5 (`5f205a6`) expanded street widths at close zoom. Version 4 (`3152cf4`) introduced the English styling and Canvas fallback. Version 3 (`d691846`) shipped nearby stops and landmark changes. Earlier releases: `3e6412f` introduced the citywide explorer and `5397ec6` introduced the cooler street style. This handoff is a subsequent documentation change.
+- Last confirmed application release is Site v30 (`3566569`). Site v25 (`05f8443`) introduced the service colors before the v26 badge audit. Site v24 (`46f19c8`) improved search and recovery. Earlier v13 application: `94c6e63`. Site v12 (`b6c7dda`) corrected stop browsing. Site v11 introduced sharing and Site v10 published the synthetic fleet. Version 9 (`b96f52d`) updated the colours and camera. Version 8 (`af9af9f`) added the favicon. Version 7 (`5ec668d`) standardized map markers. Version 6 (`c656d0b`) adjusted street labels and rail symbols. Version 5 (`5f205a6`) expanded street widths at close zoom. Version 4 (`3152cf4`) introduced the English styling and Canvas fallback. Version 3 (`d691846`) shipped nearby stops and landmark changes. Earlier releases: `3e6412f` introduced the citywide explorer and `5397ec6` introduced the cooler street style. This handoff is a subsequent documentation change.
 
 ## Product decisions
 
