@@ -571,6 +571,42 @@ $('search').oninput=()=>{$('link-status').textContent='';search()};$('direction'
  navigate(()=>selectRoute(index,stop));
 };
 for(const [id,other] of [['live','demo'],['demo','live']]) $(id).onchange=()=>{if($(id).checked) $(other).checked=false;toggleFleet()};
+function watchBasemapRequests(renderer) {
+ const tileWarning='Some map tiles could not load. Route and stop search is available.';
+ const sourceWarning='A basemap source could not load. Route and stop search is available.';
+ const failedTiles=new Map();
+ const failedSources=new Set();
+ function updateNotice(){
+  const message=failedSources.size ? sourceWarning : failedTiles.size ? tileWarning : '';
+  const current=$('notice').textContent;
+  if(message || current===tileWarning || current===sourceWarning)say(message);
+ }
+ function clearTile(tile){
+  if(!failedTiles.has(tile))return;
+  clearTimeout(failedTiles.get(tile));
+  failedTiles.delete(tile);
+  updateNotice();
+ }
+ renderer.on('error',event=>{
+  console.error(event.error);
+  if(!['vector','raster'].includes(event.source?.type))return;
+  if(event.tile){
+   if(failedTiles.has(event.tile))return;
+   // Retry only this tile once. A second failure leaves its notice visible.
+   const timer=setTimeout(()=>renderer.refreshTiles(event.sourceId,[event.tile.tileID.canonical]),1500);
+   failedTiles.set(event.tile,timer);
+  }else{
+   failedSources.add(event.sourceId);
+  }
+  updateNotice();
+ });
+ renderer.on('sourcedata',event=>{
+  if(event.sourceDataType==='metadata' && failedSources.delete(event.sourceId))updateNotice();
+  clearTile(event.tile);
+ });
+ renderer.on('sourcedataabort',event=>clearTile(event.tile));
+ renderer.on('remove',()=>{for(const timer of failedTiles.values())clearTimeout(timer)});
+}
 async function initializeWebGL() {
  const style = EnglishMapStyle(await json('liberty.json'));
  // MapLibre requires absolute sprite URLs, including the Site's own highway shields.
@@ -578,7 +614,7 @@ async function initializeWebGL() {
  // Resolve Site-hosted tile URLs before passing them to a Web Worker.
  map=new maplibregl.Map({container:'map',style,transformRequest:url=>({url:new URL(url,document.baseURI).href}),center:[77.5946,12.9716],zoom:11,pitch:0,maxPitch:0,dragRotate:false,pitchWithRotate:false,touchPitch:false});map.touchZoomRotate.disableRotation();
  map.on('zoomend',()=>{if(map.getZoom()<14)popup?.remove()});
- map.on('error',()=>say('Some map tiles could not load. Route and stop search is available.'));
+ watchBasemapRequests(map);
  map.on('load',async ()=>{
  try {
   const icon = await map.loadImage('vendor/timetable-stop.png');
@@ -607,7 +643,10 @@ async function initializeWebGL() {
  map.addLayer({...focusLine,id:'bus-focus-line',paint:{'line-color':['get','color'],'line-width':4}});
  map.addLayer({id:'bus-focus-stops',type:'circle',source:'bus-focus',filter:['==',['geometry-type'],'Point'],
   paint:{'circle-color':'#fff','circle-stroke-color':['get','color'],'circle-stroke-width':2.5,
-   'circle-radius':['case',['get','terminal'],6,['interpolate',['linear'],['zoom'],9,2,12,3.5,15,5]]}});
+   'circle-radius':['interpolate',['linear'],['zoom'],
+    9,['case',['get','terminal'],6,2],
+    12,['case',['get','terminal'],6,3.5],
+    15,['case',['get','terminal'],6,5]]}});
  for(const layer of ['bus-focus-stops','stop-points','nearby-stops']){
   map.on('mouseenter',layer,()=>{map.getCanvas().style.cursor='pointer'});
   map.on('mouseleave',layer,()=>{map.getCanvas().style.cursor=''});

@@ -2,6 +2,10 @@
 
 Updated 8 December 2026 (IST). This is an edited project history for contributors starting a fresh Codex chat. Check the current repository and deployed version before acting on this snapshot.
 
+## Live map tile warning · 8 December 2026
+
+Codex traced the v31 startup warning to MapLibre’s rejection of the circle-radius expression on the focused bus stop layer. A desktop reproduction loaded 9,543 basemap features while emitting a style validation error without a failed tile request. The Canvas fallback opened cleanly. The correction puts zoom interpolation at the outer level and preserves the intended terminal and intermediate stop sizes. The WebGL notice now distinguishes failed basemap requests from other renderer diagnostics, retries an affected tile once and clears the warning after recovery. The floating layout and the layout stylesheet are unchanged. Recheck with `tests/tile_warning.py` and `tests/bus_focus.py` after changes to map styles or error handling.
+
 ## Google Maps UI correction · 8 December 2026
 
 The owner confirmed that Google Maps is the reference for the interface as well as the basemap. Future edits should retain the earlier floating layout, the live Bengaluru fleet at the root URL and direct links to individual stops and routes. The owner rejected v29’s full-width green header. BengaluruBus.one remains a reference for bus behavior and the route-family colors.

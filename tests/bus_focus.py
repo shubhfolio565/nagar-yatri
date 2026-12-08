@@ -47,6 +47,7 @@ with sync_playwright() as pw:
     expect(page.locator('#radar-variants')).to_be_hidden()
     if not args.canvas:
         page.wait_for_function("map.querySourceFeatures('bus-focus').some(f=>f.geometry.type==='Point')")
+        page.wait_for_function("map.queryRenderedFeatures({layers:['bus-focus-stops']}).length > 0")
         features = page.evaluate("""() => map.querySourceFeatures('bus-focus').map(f=>[f.geometry.type,f.properties.color])""")
         assert ['LineString','#2563EB'] in features
         assert all(['Point',c] in features for c in ['#15803d','#dc2626','#e11d48','#94a3b8'])
