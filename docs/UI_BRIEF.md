@@ -4,9 +4,9 @@
 
 A rider should be able to answer four questions quickly. **Which bus do I take? Where do I board? How long will it take? What will I pay?** Show the journey on the map and let the rider open the details they need.
 
-## Current review · 15 December 2026
+## Published v39 and v40 · 15 December 2026
 
-Read the [walkthrough and test cases](simple/README.md), [source and coverage notes](fares.md) and [verified release record](../PROJECT_CONTEXT.md) before editing. This pass builds on the shared v38 city and bus artwork. The planner now shows the full trip and handles missing data. The criteria below remain regression checks.
+See the [matched before-and-after screenshots](simple/README.md#before-and-after). Read the [walkthrough and test cases](simple/README.md), [source and coverage notes](fares.md) and [verified release record](../PROJECT_CONTEXT.md) before editing. The v39 journey planner builds on the shared v38 city and bus artwork. The [v40 street-zoom update](illustrated/README.md#street-zoom) preserves these features and improves bus labels and touch targets. The planner now shows the full trip and handles missing data. The criteria below remain regression checks.
 
 ## Copy this prompt
 
@@ -109,11 +109,13 @@ Keep the rest of a valid trip usable when one value is unavailable. Where no ser
 
 Reuse the existing map stack, feeds and attribution. Keep the app free of paid API requirements. Preserve the distinction between the time the feed was checked and the age of an individual fix. Never invent GPS positions, headings, movement, weather or arrivals.
 
-## Acceptance checks for the next editor
+## Release checks · repeat before the next publication
 
-- [ ] Compare the same map cameras before and after. Include a busy overview, a street, search results, a selected bus, a planned trip and the favicon at tab size. Explain what was removed, moved or kept.
-- [ ] Try desktop, 390 × 844, 320 px width, short landscape, 200% text and the phone keyboard. Verify focus order, safe areas, touch targets, visible attribution and a selected bus clear of the sheet.
-- [ ] Search 500-D, follow a report, inspect its timetable and close it. Switch 215-B direction. Test stale, missing and overlapping reports, location denial, interrupted tiles, reduced motion and recovery.
-- [ ] Plan Hebbala to Central Silk Board, swap endpoints and verify the selected route. Try Kengeri Railway Station to Attibele via Corporation if the current schedule permits. Check every leg, transfer wait, fare basis and distance against sources. Cover missing fares, missing shapes, repeated stops, midnight and no service.
-- [ ] Re-run the updated camera checks in `tests/city_trip.py` and `tests/street_scene.py`. Prove the switch is absent, 3D opens by default, reset works and automatic fallback remains usable. Run the [existing checks](illustrated/README.md#reproduce-the-checks) and add tests for fare, time and distance. Keep fixtures out of production.
-- [ ] Reconcile concurrent changes, verify the deployed build on the existing public URL and update [PROJECT_CONTEXT.md](../PROJECT_CONTEXT.md) with evidence, limits, remaining work, application commit and Site version.
+- [x] Compare the same map cameras before and after. Include a busy overview, a street, search results, a selected bus, a planned trip and the favicon at tab size. Explain what was removed, moved or kept.
+- [x] Try desktop, 390 × 844, 320 px width, short landscape, 200% text and the phone keyboard. Verify focus order, safe areas, touch targets, visible attribution and a selected bus clear of the sheet.
+- [x] Search 500-D, follow a report, inspect its timetable and close it. Switch 215-B direction. Test stale, missing and overlapping reports, location denial, interrupted tiles, reduced motion and recovery.
+- [x] Plan Hebbala to Central Silk Board, swap endpoints and verify the selected route. Try Kengeri Railway Station to Attibele via Corporation if the current schedule permits. Check every leg, transfer wait, fare basis and distance against sources. Cover missing fares, missing shapes, repeated stops, midnight and no service.
+- [x] Re-run the updated camera checks in `tests/city_trip.py` and `tests/street_scene.py`. Prove the switch is absent, 3D opens by default, reset works and automatic fallback remains usable. Run the [existing checks](illustrated/README.md#reproduce-the-checks) and add tests for fare, time and distance. Keep fixtures out of production.
+- [x] Reconcile concurrent changes, verify the deployed build on the existing public URL and update [PROJECT_CONTEXT.md](../PROJECT_CONTEXT.md) with evidence, limits, remaining work, application commit and Site version.
+
+The checks above describe Chromium desktop and phone emulation, including a keyboard-sized viewport. Physical phones, live fare confirmation and in-person platform wayfinding are pending. See the [prioritised field checks](simple/README.md#further-opportunities-in-rider-priority-order).
