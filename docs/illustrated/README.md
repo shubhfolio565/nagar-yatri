@@ -2,6 +2,14 @@
 
 [Open Nagar Yatri](https://nagar-yatri.beigemotor3.chatgpt.site/) · [Design brief](../UI_BRIEF.md) · [Tiny BLR reference](https://tiny-blr.notacp.workers.dev/)
 
+## Published map
+
+The [v37 release](https://github.com/shubhfolio565/nagar-yatri/commit/7d5367b5d00889c50c6e0e4d0b463df9c3630b24) was checked on the existing public Site on 15 December 2026. These three views use the provider feed without any browser overrides. The browser saw 3,176 reports at the time. A number next to a miniature bus groups nearby reports. Check the fleet list to inspect individual vehicles.
+
+[![Live map near Cubbon Park](public-desktop.jpg)](public-desktop.jpg)
+
+[Citywide groups](public-city.jpg) · [390 × 844 phone](public-phone.jpg) · [Matched before and after comparisons](#same-street-same-camera)
+
 ## From loading to riding
 
 The opening illustration pairs a Bengaluru bus with Vidhana Soudha and a flowering gulmohar. The text changes as the renderer and stops become available. The map opens when its controls are ready, independently of the vehicle feed. Tap the illustration, choose **Skip intro** or press Escape to dismiss it. Keyboard focus moving to the app also dismisses the screen. A time limit and an independent CSS fallback prevent the screen from covering a stalled map indefinitely.
@@ -55,6 +63,8 @@ python tests/street_scene.py "$url"
 python tests/tile_warning.py "$url"
 python tests/map_controls.py "$url"
 python tests/map_controls.py "$url" --canvas
+python tests/rider_journeys.py "$url" /tmp/nagar-desktop
+python tests/rider_journeys.py "$url" /tmp/nagar-phone --phone --canvas
 ```
 
 Phone checks use Chromium emulation. A resized viewport approximates the space left by a keyboard. This does not measure physical GPS, touch latency, memory consumption or battery use. Check Safari and a low-power Android phone on a real ride before drawing performance conclusions.

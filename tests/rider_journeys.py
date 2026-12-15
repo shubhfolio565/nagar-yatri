@@ -145,6 +145,10 @@ def run(args):
                 # A pan must survive the poll. Only the rider's explicit return should refit.
                 page.locator("#recenter").click()
                 page.wait_for_timeout(800)
+                # Software WebGL may still be easing at the first sample.
+                # Measure final placement with the same 3 px tolerance.
+                if not args.canvas:
+                    page.wait_for_function("!map.isMoving()", timeout=60000)
                 pin = page.locator(".boarding-pin")
                 expect(pin).to_be_visible()
                 box = page.locator("#map").bounding_box()
