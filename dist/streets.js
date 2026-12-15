@@ -1,0 +1,252 @@
+// Original miniature models, batched by material. Share MapLibre's WebGL
+// context. HTML markers remain the accessible selection and fallback layer.
+import * as T from './vendor/three.module.min.js';
+import {plant,terraces} from './groves.js';
+
+const PI=Math.PI, markerLimit=360;
+function litScene(){
+ const group=new T.Scene();
+ const sun=new T.DirectionalLight(0xfff4db,1.95);
+ sun.position.set(-4,4,8);
+ const sky=new T.HemisphereLight(0xf2f9ff,0xffe8d4,1.88);
+ sky.position.set(0,0,1);
+ group.add(sky,sun);
+ return group;
+}
+// Bake small coloured solids into one vertex buffer per repeatable part.
+function parts(){
+ const points=[],colors=[];
+ function solid(geometry,xyz,size,color,rotation=[0,0,0]){
+  const [x,y,z]=xyz;
+  geometry.scale(...size);
+  const [rx,ry,rz]=rotation;
+  geometry.rotateX(rx);geometry.rotateY(ry);geometry.rotateZ(rz);
+  geometry.translate(x,y,z);
+  const raw=geometry.index?geometry.toNonIndexed():geometry;
+  const vertices=raw.getAttribute('position'),rgb=new T.Color(color);
+  points.push(...vertices.array);
+  for(let i=0;i<vertices.count;i++)colors.push(rgb.r,rgb.g,rgb.b);
+  raw.dispose();geometry.dispose();
+ }
+ const box=(...args)=>solid(new T.BoxGeometry(),...args);
+ const crown=(...args)=>solid(new T.IcosahedronGeometry(1),...args);
+ const wheel=(...args)=>solid(new T.CylinderGeometry(1,1,1,12),...args);
+ function batch(scene,n,alpha=1){
+  const geometry=new T.BufferGeometry();
+  geometry.setAttribute('position',new T.Float32BufferAttribute(points,3));
+  geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+  geometry.computeVertexNormals();
+  const material=alpha===1?new T.MeshLambertMaterial({vertexColors:true}):
+    new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:alpha,depthWrite:false});
+  const mesh=new T.InstancedMesh(geometry,material,n);
+  mesh.frustumCulled=false;mesh.count=0;
+  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  scene.add(mesh);
+  return mesh;
+ }
+ return {solid,box,crown,wheel,batch};
+}
+function busParts(scene){
+ const p=parts(),paint=parts(),shadow=parts(),heading=parts();
+ const ink='#142e44',rim='#c0d6e1',white='#f9fbff',tyre='#162238';
+ // Local +X is the front. The marker's centre sits between the wheel pairs.
+ paint.box([0,0,7.8],[41,13,11.4],'white');
+ p.box([0,0,1.85],[36,11.5,1.5],ink);
+ p.box([0,0,13.8],[40.6,12.7,.94],white);
+ for(const y of [-5.7,5.7])paint.box([0,y,14.3],[39,1.15,.29],'white');
+ p.box([0,0,10.3],[41.25,13.16,6.1],ink);
+ p.box([-.2,0,6.88],[41.3,13.23,.85],white);
+ p.box([-.1,0,3.9],[41.2,13.18,.47],rim);
+ for(const side of [-1,1]){
+  // Window mullions, door frames, mirrors and wheels.
+  for(let i=0;i<7;i++){
+   const x=-17+i*5.45;
+   p.box([x,side*6.61,10.35],[4.95,.22,4.54],i%3===0?'#32516a':'#25425e');
+   p.box([x,side*6.77,12.29],[4.85,.12,.37],'#7ba8bc');
+  }
+  for(const x of [-2,16.7])if(side===1){
+   p.box([x,side*6.72,7.52],[4.5,.24,10.1],ink);
+   p.box([x,side*6.88,7.5],[.27,.16,9],rim);
+  }
+  for(const x of [-12.75,12.75]){
+   p.wheel([x,side*6.58,2.85],[2.85,1.05,2.85],tyre);
+   p.wheel([x,side*7.16,2.85],[1.46,.22,1.46],rim);
+   p.wheel([x,side*7.35,2.85],[.72,.16,.72],ink);
+  }
+  p.box([19,side*7.48,10.6],[1.66,1.5,2.4],ink);
+  p.box([20.64,side*4.7,5.16],[.4,2.4,1.06],'#ffefab');
+  p.box([-20.66,side*5.4,4.9],[.43,1.25,2.6],'#ff4436');
+ }
+ p.box([20.72,0,12.1],[.2,8.1,.87],'#ffba4e');
+ p.box([20.7,0,9.98],[.22,11.8,.36],'#7597aa');
+ p.box([20.71,0,3.51],[.33,4,1.13],'#ffb12a');
+ p.box([-9,0,14.9],[12.5,8.7,1.42],'#b0c4d0');
+ for(const x of [-13,-11,-9,-7,-5])p.box([x,0,15.69],[.53,6.1,.18],'#667f91');
+ for(const side of [-1,1])heading.box([10,side*2.04,14.54],[7.2,2.3,.4],'white',[0,0,-side*.68]);
+ shadow.wheel([1.5,-1.4,.08],[23,.1,9],'#142033',[PI/2,0,0]);
+ return {body:p.batch(scene,markerLimit),trim:paint.batch(scene,markerLimit),
+  arrow:heading.batch(scene,markerLimit),shade:shadow.batch(scene,markerLimit,.32)};
+}
+function roofs(scene,limit){
+ const attic=parts(),panel=parts();
+ attic.box([0,0,1],[5.6,3.5,2.05],'#c3bfb4');
+ attic.box([0,0,2.1],[5.9,3.85,.3],'#fffdf3');
+ attic.box([0,-1.83,.87],[1.16,.12,1.92],'#758290');
+ for(const x of [-1.28,1.28]){
+  attic.wheel([x,0,2.34],[.87,.16,.87],'#93a3ae',[PI/2,0,0]);
+  attic.wheel([x,0,2.42],[.51,.15,.51],'#82949f',[PI/2,0,0]);
+ }
+ panel.box([0,0,.4],[8.6,5.2,.91],'#9baeb5');
+ for(const x of [-3,-1,1,3])for(const y of [-1.2,1.2]){
+  panel.box([x,y,1.2],[1.84,2.16,.18],'#486485',[.22,0,0]);
+ }
+ return {attic:attic.batch(scene,limit),panel:panel.batch(scene,limit)};
+}
+function greenery(scene,limit){
+ const leaves=parts(),trunk=parts(),flower=parts(),shade=parts(),palm=parts();
+ trunk.box([0,0,3.5],[.89,.89,7],'#775237');
+ for(const [x,y,z,r,c] of [[0,0,7.6,4.35,'#b8cbad'],[-2.6,1.1,7.5,2.86,'#eaf2df'],[1,2.7,7.2,2.54,'#dde5c3'],[2,-1.8,6.7,3.08,'#b5c9b8'],[-.4,.2,9.8,3.1,'#fafcdd']]){
+  leaves.crown([x,y,z],[r,r*.87,r*.93],c,[.08*y,.16*x,z]);
+ }
+ for(let i=0;i<9;i++){
+  const a=i*PI*2/9;
+  palm.crown([Math.cos(a)*2.4,Math.sin(a)*2.4,7.75],[3.03,.74,.46],i%2?'#68a73f':'#458541',[0,.35,a]);
+ }
+ for(const [x,y,z] of [[2,-.6,11],[-1,2,11.9],[-3,0,9],[0,-2,11.6]])flower.crown([x,y,z],[1.74,1.35,1.35],'#ff7040');
+ shade.wheel([1.8,-2.3,.06],[5.72,.06,4.9],'#243f25',[PI/2,0,0]);
+ return {leaves:leaves.batch(scene,limit),trunk:trunk.batch(scene,limit),
+  shade:shade.batch(scene,limit,.21),flowers:flower.batch(scene,limit),palm:palm.batch(scene,limit)};
+}
+function reset(parts){for(const part of Object.values(parts))part.count=0}
+function flush(parts){
+ for(const mesh of Object.values(parts)){
+  mesh.instanceMatrix.needsUpdate=true;
+  if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
+ }
+}
+function add(mesh,matrix,color){
+ if(color)mesh.setColorAt(mesh.count,color);
+ mesh.setMatrixAt(mesh.count++,matrix);
+}
+const greens=['#679e48','#488f59','#8bb749','#77ab51','#3b9768','#699f52'];
+export function mount(map){
+ if(!map.getCanvas()?.isConnected)return;
+ const forest=litScene(),traffic=litScene(),root=map.getContainer();
+ const camera=new T.Camera(),screen=new T.OrthographicCamera();
+ const maxTrees=matchMedia('(max-width:700px)').matches?800:1650;
+ const grove={...greenery(forest,maxTrees),...roofs(forest,360)},fleet=busParts(traffic);
+ const pose=new T.Object3D(),color=new T.Color(),matrix=new T.Matrix4();
+ const merc=maplibregl.MercatorCoordinate;
+ let renderer,origin,units,disabled=false,dirty=true,timeout;
+ const enabled=()=>document.body.classList.contains('city-mode');
+ function populate(){
+  if(disabled||!enabled()||map.getZoom()<15||!map.isSourceLoaded('openmaptiles')||map.isMoving())return;
+  dirty=false;
+  const trees=plant(map,maxTrees);
+  origin=merc.fromLngLat(map.getCenter());units=origin.meterInMercatorCoordinateUnits();
+  reset(grove);
+  for(const {point,size,variety,angle} of trees){
+   const pos=merc.fromLngLat(point);
+   pose.position.set((pos.x-origin.x)/units,(origin.y-pos.y)/units,0);
+   pose.rotation.set(0,0,angle);pose.scale.setScalar(size);pose.updateMatrix();
+   const m=pose.matrix;
+   add(grove.shade,m);add(grove.trunk,m);
+   if(variety<.077)add(grove.palm,m);
+   else{
+    add(grove.leaves,m,color.set(greens[Math.floor(variety*greens.length)]));
+    if(variety>.948)add(grove.flowers,m);
+   }
+  }
+  if(map.getZoom()>=16){
+   for(const {point,orientation,height,solar} of terraces(map,360)){
+    const pos=merc.fromLngLat(point);
+    pose.position.set((pos.x-origin.x)/units,(origin.y-pos.y)/units,height);
+    pose.rotation.set(0,0,orientation);pose.scale.setScalar(1);pose.updateMatrix();
+    add(solar?grove.panel:grove.attic,pose.matrix);
+   }
+  }
+  flush(grove);
+  root.dataset.roofs=grove.attic.count+grove.panel.count;
+  root.dataset.trees=trees.length;
+  map.triggerRepaint();
+ }
+ function queue(){
+  if(!dirty||disabled||map.isMoving())return;
+  clearTimeout(timeout);
+  timeout=setTimeout(()=>{try{populate()}catch(err){dirty=false;console.warn('Vegetation unavailable',err)}},90);
+ }
+ function moved(){dirty=true;queue()}
+ function unload(){
+  clearTimeout(timeout);map.off('moveend',moved);map.off('idle',queue);
+  for(const part of [...Object.values(fleet),...Object.values(grove)]){
+   part.geometry.dispose();part.material.dispose();part.dispose();
+  }
+  renderer?.dispose();
+ }
+ function fallback(err){
+  disabled=true;
+  root.querySelectorAll('.mesh').forEach(el=>el.classList.remove('mesh'));
+  console.warn('Using the lightweight street view.',err);
+ }
+ function prepare(gl){
+  renderer.resetState();
+  renderer.setViewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight);
+ }
+ const treesLayer={
+  id:'street-trees',type:'custom',renderingMode:'3d',
+  onAdd(_,gl){
+   try{
+    renderer=new T.WebGLRenderer({canvas:map.getCanvas(),context:gl,antialias:true,alpha:true});
+    renderer.autoClear=false;
+    map.on('moveend',moved);map.on('idle',queue);queue();
+   }catch(err){fallback(err)}
+  },
+  onRemove:unload,
+  render(gl,args){
+   if(disabled||!enabled()||!origin||map.getZoom()<15||!(grove.trunk.count+grove.attic.count+grove.panel.count))return;
+   try{
+    const m=args.defaultProjectionData.mainMatrix;
+    matrix.makeScale(units,-units,units).setPosition(origin.x,origin.y,0);
+    camera.projectionMatrix.fromArray(m).multiply(matrix);
+    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+    prepare(gl);renderer.render(forest,camera);
+   }catch(err){fallback(err)}
+  }
+ };
+ // Render against the projected GPS anchors in a second pass. This keeps
+ // hand-sized tap targets even when a building obscures the street beneath.
+ const busLayer={
+  id:'street-buses',type:'custom',renderingMode:'2d',
+  render(gl){
+   if(disabled||!enabled()||map.getZoom()<14.3)return;
+   const targets=root.querySelectorAll('.model');
+   if(!targets.length)return;
+   try{
+    const w=root.clientWidth,h=root.clientHeight;
+    const pitch=-map.getPitch()*PI/180,angle=map.getBearing();
+    Object.assign(screen,{left:0,right:w,top:h,bottom:0,near:-300,far:300});
+    screen.updateProjectionMatrix();
+    reset(fleet);
+    for(const el of targets){
+     const data=el.cityBus;
+     if(!data||fleet.body.count>=markerLimit)continue;
+     const pos=map.project(data.point);
+     if(pos.x< -60||pos.y< -60||pos.x>w+60||pos.y>h+60)continue;
+     pose.position.set(pos.x+(data.dx||0),h-pos.y-(data.dy||0),0);
+     pose.rotation.set(pitch,0,PI/2-((data.bearing??65)-angle)*PI/180,'XYZ');
+     const scale=Math.max(.78,Math.min(1.37,1+(map.getZoom()-16.25)*.143));
+     pose.scale.setScalar(scale);pose.updateMatrix();
+     add(fleet.body,pose.matrix);add(fleet.shade,pose.matrix);
+     color.set(data.color);add(fleet.trim,pose.matrix,color);
+     if(!data.group&&Number.isFinite(data.bearing))add(fleet.arrow,pose.matrix,color);
+     if(!el.classList.contains('mesh'))el.classList.add('mesh');
+    }
+    flush(fleet);
+    prepare(gl);renderer.clearDepth();renderer.render(traffic,screen);
+   }catch(err){fallback(err)}
+  }
+ };
+ map.addLayer(treesLayer,'road_one_way_arrow');
+ if(!disabled)map.addLayer(busLayer);
+ map.triggerRepaint();
+}

@@ -208,6 +208,7 @@ function initializeRadar(camera,showPath) {
  }
  function render() {
   const focused=document.activeElement?.dataset.radarMember;
+  if(markers.length)City.redraw();
   markers.forEach(marker=>marker.remove());
   markers=[];selectedMarker=null;
   inView=[];
@@ -215,7 +216,7 @@ function initializeRadar(camera,showPath) {
   const positions=new Map();
   const currentBus=selected && snapshot.vehicles.find(item=>item.id===selected);
   if(currentBus)details(currentBus);
-  const zoom=camera.zoom(),radius=zoom<14?48:document.body.classList.contains('city-mode')?54:36,grid=new Map(),groups=[];
+  const zoom=camera.zoom(),radius=zoom<14?(focusedRoute?39:48):document.body.classList.contains('city-mode')?54:36,grid=new Map(),groups=[];
   let visible=0, eligible=0, selectedGroup;
   for(const vehicle of snapshot.vehicles){
    if(focusedRoute && vehicle.route!==focusedRoute)continue;
@@ -252,15 +253,15 @@ function initializeRadar(camera,showPath) {
   tick();
   const targets=groups.flatMap(group=>{
    const vehicles=group.vehicles;
-   // In route focus, keep every peer independently available to the keyboard.
-   const representatives=focusedRoute?vehicles:[vehicles.find(v=>v.id===selected) || vehicles[0]];
+   // Nearby reports remain available in the keyboard-accessible vehicle picker.
+   const representatives=focusedRoute && eligible<=2?vehicles:[vehicles.find(v=>v.id===selected) || vehicles[0]];
    return representatives.map(vehicle=>({vehicle,list:vehicles}));
   });
   for(const {vehicle:v,list} of targets){
    const isSelected=v.id===selected;
    const point=[v.longitude,v.latitude], el=document.createElement('button');
    el.type='button';el.className='radar-marker';
-   const clustered=!focusedRoute && list.length>1;
+   const clustered=(!focusedRoute || eligible>2) && list.length>1;
    if(focusedRoute && !isSelected)el.classList.add('peer');
    const badge=RouteBadges.forRoute(v.route);
    const uniform=list.every(item=>RouteBadges.forRoute(item.route)===badge);
@@ -271,7 +272,7 @@ function initializeRadar(camera,showPath) {
    if(clustered && !isSelected){
     el.classList.add('cluster');el.textContent=list.length;
     City.model(el,v,true);
-    el.title=(zoom<14?'Zoom to ':'Choose from ')+list.length+' reported buses';
+    el.title=(zoom<14 && !focusedRoute?'Zoom to ':'Choose from ')+list.length+' reported buses';
    } else {
     const secs=age(v.fixAt);
     el.classList.toggle('old',secs===null || secs<0 || secs>90);
@@ -298,12 +299,12 @@ function initializeRadar(camera,showPath) {
    // Coordinate interpolation is visual easing, never extrapolation past a GPS fix.
    if(!clustered && isRecent(v)){
     const old=lastPositions.get(v.id);
-    positions.set(v.id,{point,fix:v.fixAt});
-    if(old && v.fixAt>old.fix && v.fixAt-old.fix<=90 && !reduceMotion.matches){
+    positions.set(v.id,{point,fix:v.fixAt,bearing:v.bearing,pattern:v.shapeId});
+    if(old && old.pattern===v.shapeId && v.fixAt>old.fix && v.fixAt-old.fix<=90 && !reduceMotion.matches){
      const before=camera.project(old.point),after=camera.project(point);
      if(before && after){
       const dx=before[0]-after[0],dy=before[1]-after[1],distance=Math.hypot(dx,dy);
-      if(distance>1 && distance<120)el.animate([{translate:dx+'px '+dy+'px'},{translate:'0 0'}],{duration:720,easing:'ease-in-out'});
+      if(distance>1 && distance<120)City.glide(el,dx,dy,old.bearing);
      }
     }
    }

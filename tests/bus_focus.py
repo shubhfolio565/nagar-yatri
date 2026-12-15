@@ -37,7 +37,7 @@ with sync_playwright() as pw:
     page.goto(args.url, wait_until='domcontentloaded')
     page.wait_for_function('typeof routes!=="undefined" && routes.length && ready',timeout=90000)
     # Start over the fixture at overview scale, independent of the new city camera.
-    page.evaluate("() => canvasMap ? canvasMap.go([77.5946,12.9716],13,0) : map.jumpTo({center:[77.5946,12.9716],zoom:13})")
+    page.evaluate("() => canvasMap ? canvasMap.go([77.5946,12.9716],13,0) : void map.jumpTo({center:[77.5946,12.9716],zoom:13})")
     target = page.locator('[data-radar-key="bus:target"]')
     target.click(timeout=60000)
     expect(page.locator('#radar-pattern')).to_contain_text('33 timetable stops',timeout=30000)

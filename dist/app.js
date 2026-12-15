@@ -107,7 +107,7 @@ function startRadar(){
   zoom:()=>map.getZoom(),
   focus:(point,duration)=>map.easeTo({center:point,zoom:Math.max(16.5,map.getZoom()),padding:selectionPadding(),retainPadding:false,duration}),
   go:(point,zoom,duration)=>map.easeTo({center:point,zoom,duration}),
-  zoomBy:(delta,duration)=>map.easeTo({zoom:map.getZoom()+delta,duration}),
+  zoomBy:(delta,duration)=>map.easeTo({zoom:map.getZoom()+delta,duration:duration?340:0,easing:t=>1-(1-t)**3}),
   onMove:fn=>map.on('moveend',fn),
   addVehicle:(element,point)=>new maplibregl.Marker({element}).setLngLat(point).addTo(map)
  };
@@ -654,7 +654,7 @@ async function initializeWebGL() {
  // MapLibre requires absolute sprite URLs, including the Site's own highway shields.
  for (const sprite of style.sprite) sprite.url = new URL(sprite.url, document.baseURI).href;
  // Resolve Site-hosted tile URLs before passing them to a Web Worker.
- map=new maplibregl.Map({container:'map',style,transformRequest:url=>({url:new URL(url,document.baseURI).href}),center:City.home,zoom:City.zoom,pitch:City.tilt,bearing:City.angle,maxPitch:64});
+ map=new maplibregl.Map({container:'map',style,transformRequest:url=>({url:new URL(url,document.baseURI).href}),center:City.home,zoom:City.zoom,pitch:City.tilt,bearing:City.angle,maxPitch:64,canvasContextAttributes:{antialias:devicePixelRatio<=1.25}});
  map.on('moveend',()=>{if(!radarMode)demo()});
  map.on('zoomend',()=>{if(map.getZoom()<14)popup?.remove()});
  watchBasemapRequests(map);
