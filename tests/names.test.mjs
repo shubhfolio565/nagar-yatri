@@ -35,3 +35,12 @@ test('provider precedence handles missing fields, local-only and mixed tags', ()
   [{name:'ಬೆಂಗಳೂರು'},''], [{'name:en':'ಮೆಟ್ರೋ'},''], [{},'']
  ]) assert.equal(names.mapName(props),expected);
 });
+
+test('both maps reject missing road reference lengths before numeric comparisons',()=>{
+ for (const canvas of [false,true]){
+  const style=prepareStyle(JSON.parse(readFileSync(new URL('../dist/liberty.json',import.meta.url))),canvas);
+  const shields=style.layers.filter(l=>l.id.includes('shield'));
+  assert.equal(shields.length,3);
+  for(const layer of shields)assert.deepEqual(layer.filter[1],['==',['typeof',['get','ref_length']],'number']);
+ }
+});

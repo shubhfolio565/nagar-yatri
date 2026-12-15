@@ -50,7 +50,7 @@ export async function createCanvasMap(target, onStop, motionDuration, onBackgrou
  const named = new Style({image: nearbyImage, text: new Text({font: '11px sans-serif', textAlign: 'left', offsetX: 11,
   fill: new Fill({color: '#476674'}), stroke: new Stroke({color: '#fff', width: 3})})});
  const routeLabel = new Style({text:named.getText().clone()});
- const nearbyLayer = new VectorLayer({source: network, minZoom: 14 + zoomOffset - 0.001, declutter: true,
+ const nearbyLayer = new VectorLayer({className:'transit-overlay',source: network, minZoom: 14 + zoomOffset - 0.001, declutter: true,
   style(feature, resolution) {
    const onRoute = routeStopIds.has(feature.get('stopId'));
    if (view.getZoomForResolution(resolution) < 16 + zoomOffset) return onRoute ? undefined : nearby;
@@ -58,8 +58,18 @@ export async function createCanvasMap(target, onStop, motionDuration, onBackgrou
    style.getText().setText(feature.get('name'));
    return style;
   }});
+ function relight(){
+  const paint=Daylight.stopPaint();
+  for(const style of [named,routeLabel]){
+   style.getText().getFill().setColor(paint['text-color']);
+   style.getText().getStroke().setColor(paint['text-halo-color']);
+  }
+  nearbyLayer.changed();
+ }
+ relight();
+ document.addEventListener('citylight',relight);
  map.addLayer(nearbyLayer);
- map.addLayer(new VectorLayer({source: route, style(feature, resolution) {
+ map.addLayer(new VectorLayer({className:'transit-overlay',source: route, style(feature, resolution) {
   const zoom = view.getZoomForResolution(resolution) - zoomOffset;
   if(feature.get('focusStop'))return focusDot(feature.get('focusStop'),zoom);
   if (zoom < 8 && !feature.get('focused')) return;

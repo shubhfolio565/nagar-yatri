@@ -1,0 +1,12 @@
+# Local dependencies, caches and test output. The deployable dist/ is tracked.
+node_modules/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.cache/
+.DS_Store
+*.log
+coverage/
+*.tsbuildinfo
+playwright-report/
+test-results/

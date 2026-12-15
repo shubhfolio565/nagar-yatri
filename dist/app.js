@@ -469,8 +469,13 @@ function addNetworkStops() {
    'text-font': ['Noto Sans Regular'], 'text-size': 11,
    'text-anchor': 'left', 'text-offset': [0.9, 0], 'text-optional': true
   },
-  paint: {'text-color': '#476674', 'text-halo-color': '#ffffff', 'text-halo-width': 1.3}
+  paint: {...Daylight.stopPaint(), 'text-halo-width': 1.3}
  }, 'route-casing');
+ function relight(){
+  for(const [key,value] of Object.entries(Daylight.stopPaint()))map.setPaintProperty('nearby-stops',key,value);
+ }
+ document.addEventListener('citylight',relight);
+ map.once('remove',()=>document.removeEventListener('citylight',relight));
 }
 // Both engines fit into the exposed map. The phone sheet already reduces
 // the map element. The floating desktop detail card still covers its left side.
@@ -850,7 +855,7 @@ initializeWebGL().catch(() => {
  $('map').replaceChildren();
  const stylesheet=document.createElement('link');
  stylesheet.rel='stylesheet';stylesheet.href='vendor/canvas-map.css';document.head.append(stylesheet);
- import('./canvas-map.mjs').then(module=>module.createCanvasMap($('map'),pickMapStop,motionDuration,()=>radar?.dismiss())).then(renderer=>{
+ import('./canvas-map.mjs?v=20261215-light').then(module=>module.createCanvasMap($('map'),pickMapStop,motionDuration,()=>radar?.dismiss())).then(renderer=>{
   canvasMap=renderer;ready=true;addNetworkStops();draw();startRadar()
  }).catch(()=>{
   revealMap();

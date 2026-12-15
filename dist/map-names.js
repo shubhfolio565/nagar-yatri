@@ -35,6 +35,10 @@ const EnglishMapStyle = (() => {
   for (const layer of style.layers) {
    const label = layer.layout?.['text-field'];
    if (!label || layer.source !== 'openmaptiles') continue;
+   // Tiles may contain roads without a signed route reference.
+   if(layer.filter && ['highway-shield-non-us','highway-shield-us-interstate','road_shield_us'].includes(layer.id)){
+    layer.filter=['all',['==',['typeof',['get','ref_length']],'number'],layer.filter];
+   }
    if (layer.id === 'minor-road-names-nearby') label[2] = name;
    else if (['address-numbers','highway-shield-non-us','highway-shield-us-interstate','road_shield_us'].includes(layer.id)) {
     if (canvas) {

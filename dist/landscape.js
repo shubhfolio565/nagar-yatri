@@ -2,11 +2,11 @@
 // Liberty's original paint. All patterns are ground-anchored, underneath roads.
 const Landscape=(()=>{
  const palette={
-  background:'#e5c8a8',landuse_residential:'#dbc6a6',park:'#b6bb83',park_outline:'#9ba371',
-  landcover_grass:'#b8be88',landcover_wood:'#95a575',landuse_pitch:'#a5b582',
-  landuse_cemetery:'#a8b687',landuse_track:'#d6b78e',landuse_hospital:'#e9bfa9',
-  landuse_school:'#e4d3b2',water:'#84b9b0',waterway_other:'#88b5ab',waterway_river:'#84b9b0',
-  waterway_tunnel:'#9cc1b9',landcover_sand:'#e7d0a8',building:'#c8b190',
+  background:'#f2cd9d',landuse_residential:'#eac697',park:'#a4c76a',park_outline:'#749948',
+  landcover_grass:'#b2d57b',landcover_wood:'#70aa63',landuse_pitch:'#7dbc71',
+  landuse_cemetery:'#a1c682',landuse_track:'#e59866',landuse_hospital:'#f4b9a2',
+  landuse_school:'#f8d48b',water:'#51b6c1',waterway_other:'#5ebcc9',waterway_river:'#51b6c1',
+  waterway_tunnel:'#73bfca',landcover_sand:'#ffdc9a',building:'#dbac7d',
   aeroway_fill:'#bbb3a7',aeroway_runway:'#969598',aeroway_taxiway:'#aba09a'
  };
  const size=512;
@@ -68,7 +68,7 @@ const Landscape=(()=>{
   const size=1024;
   const c=document.createElement('canvas');c.width=c.height=size;
   const g=c.getContext('2d',{willReadFrequently:true});
-  const wash=['#dec4a2','#ebc6a3','#dfb792','#d4b698','#e3cba5','#e5c8a8','#c5ad91','#c8b48e','#bbac8a','#e7d3ae','#e6bc9a','#d8c19d'];
+  const wash=['#dec4a2','#ebc6a3','#dfb792','#d4b698','#e3cba5','#f2cd9d','#c5ad91','#c8b48e','#bbac8a','#e7d3ae','#e6bc9a','#d8c19d'];
   const n=7;
   const grid=Array.from({length:n*n},()=>[.62*rand(),.5*rand()]);
   function node(i,j){

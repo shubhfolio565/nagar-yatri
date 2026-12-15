@@ -21,6 +21,8 @@ const vertexShader=`
   gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
  }`;
 const fragmentShader=`
+ uniform float night;
+ uniform float sunset;
  varying vec2 cell;
  varying vec3 paint;
  varying vec3 style;
@@ -28,7 +30,12 @@ const fragmentShader=`
   return smoothstep(start-aa,start+aa,x)*(1.-smoothstep(end-aa,end+aa,x));
  }
  void main(){
-  vec3 col=paint;
+  vec3 sun=paint*vec3(1.045,1.005,.94);
+  sun=mix(vec3(dot(sun,vec3(.3,.59,.11))),sun,1.22);
+  sun*=mix(vec3(1.),vec3(1.08,.82,.70),sunset);
+  vec3 cool=paint*vec3(.245,.31,.49)+vec3(.012,.035,.085);
+  if(style.x<0.)cool*=vec3(1.2,1.18,1.15);
+  vec3 col=mix(sun,cool,night);
   vec2 aa=max(fwidth(cell)*.55,vec2(.002));
   if(style.x>0.){
    float floors=style.x;
@@ -51,7 +58,19 @@ const fragmentShader=`
    float reflected=smoothstep(.915,.97,tone)*smoothstep(.3,.75,variation);
    pane=mix(pane,vec3(.98,.81,.56),reflected*.82);
    pane+=vec3(.22,.19,.14)*inside(q.x,.475,.515,aa.x);
-   float detail=legibility*step(.5,bays);
+   // Occupancy and bulb warmth are deterministic per bay and storey.
+   // No screen-coordinate noise or animation when the camera moves.
+   vec2 id=vec2(floor(cell.x),level);
+   // Neighbours can share a room. Vary occupancy between floors as well.
+   float seed=variation*31.+level*13.37;
+   vec2 key=fract((id+seed)*vec2(.1031,.11369));
+   key+=dot(key,key.yx+19.19);
+   float room=fract((key.x+key.y)*key.x);
+   float lit=smoothstep(.53,.61,room+.28*(fract(seed)-.5));
+   vec3 bulb=mix(vec3(1.,.55,.16),vec3(1.,.86,.59),tone);
+   float power=smoothstep(.08,.88,night);
+   pane=mix(pane,mix(vec3(.07,.125,.208),bulb,lit),power);
+   float detail=max(legibility,night*(1.-smoothstep(.16,.54,max(aa.x,aa.y))))*step(.5,bays);
    col=mix(col,pane,detail*arch*.94);
    col+=vec3(.085)*detail*inside(q.x,pier-.05,1.05-pier,aa.x)*inside(q.y,sill-.075,sill,aa.y);
    float ledge=step(.52,variation)*tower;
@@ -62,6 +81,8 @@ const fragmentShader=`
    col*=.83+.17*smoothstep(0.,.42,cell.y);
    col*=1.-.16*inside(floors-cell.y,.05,.19,aa.y);
    col+=vec3(.17,.15,.12)*inside(floors-cell.y,0.,.06,aa.y);
+   float bloom=1.-smoothstep(.11,.64,length(q-vec2(.5,.55)));
+   col+=power*lit*bulb*(.17*bloom*detail+.025*row);
   }else if(style.x<0.){
    // Sparse terrace joints and weathered clay ridges at close range.
    float joint=1.-smoothstep(0.,max(aa.y,.015),abs(fract(cell.y)-.5));
@@ -178,7 +199,7 @@ function block(data,rings,base,top,seed,close){
 }
 
 export function architecture(scene){
- const material=new T.ShaderMaterial({vertexShader,fragmentShader,side:T.DoubleSide,
+ const material=new T.ShaderMaterial({uniforms:{night:{value:0},sunset:{value:0}},vertexShader,fragmentShader,side:T.DoubleSide,
   polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
  const mesh=new T.Mesh(new T.BufferGeometry(),material);
  mesh.frustumCulled=false;

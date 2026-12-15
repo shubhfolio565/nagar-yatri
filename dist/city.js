@@ -14,6 +14,89 @@ const City = (()=>{
   return ['interpolate',['linear'],['zoom'],13.7,0,15.5,
    ['min',v,['+',24,['*',.53,['max',0,['-',v,24]]]],82]];
  }
+ // Keep the original paint expressions so the sun can set or rise while
+ // a trip is open. Only paint changes, never sources, camera or selections.
+ const tones=[];
+ function blend(hex,to,t){
+  if(t===0)return hex;
+  if(!/^#[0-9a-f]{6}$/i.test(hex))return t>.5?to:hex;
+  return '#'+[1,3,5].map(i=>{
+   const a=parseInt(hex.slice(i,i+2),16),b=parseInt(to.slice(i,i+2),16);
+   return Math.round(a+(b-a)*t).toString(16).padStart(2,'0');
+  }).join('');
+ }
+ const midnight={
+  background:'#19223b',landuse_residential:'#242d48',park:'#193e3f',park_outline:'#457061',
+  landcover_wood:'#133534',landcover_grass:'#224641',landuse_pitch:'#276056',
+  landuse_school:'#413749',landuse_cemetery:'#2e504b',landuse_track:'#725037',
+  landuse_hospital:'#4d3546',landcover_wetland:'#205163',landcover_ice:'#496580',
+  landcover_sand:'#494054',building:'#404661',aeroway_fill:'#383f56'
+ };
+ function roadTone(id){
+  if(id.includes('casing'))return '#161e33';
+  if(id.includes('rail'))return id.includes('hatching')?'#959bb0':'#605571';
+  if(id.startsWith('lane-'))return '#eac78b';
+  if(id.startsWith('boundary'))return '#807c9d';
+  if(id.includes('path'))return '#615764';
+  if(/motorway|primary|trunk/.test(id))return '#987450';
+  if(/secondary|tertiary|regional-road/.test(id))return '#796458';
+  return id.includes('service')?'#42465c':'#525772';
+ }
+ function prepareLight(layers){
+  const defaults=new Map(paint.map(([id,key,value])=>[id+'/'+key,value]));
+  for(const l of layers){
+   const p=l.paint||{},id=l.id;
+   function track(key,night,gold){
+    if(p[key]==null)return;
+    const flat=defaults.get(id+'/'+key)??p[key];
+    tones.push({id,key,day:p[key],flat,night,gold});
+    p[key]=tone(tones.at(-1),true);
+   }
+   if(l.type==='symbol'){
+    // Shield text is paired with a fixed sprite, including white backgrounds.
+    if(id.includes('shield'))continue;
+    track('text-color',id.includes('water')?'#9ddbe6':id.includes('park')?'#a8dfb7':'#e7e9f0');
+    track('text-halo-color','#131b31');
+   }else if(l.type==='raster')track('raster-opacity',.22);
+   else if(id==='paint-earth'||id==='paint-paper')track('background-opacity',id==='paint-earth'?.035:.46);
+   else if(id.startsWith('paint-'))track('fill-opacity',.19);
+   else if(id.startsWith('block-shadow'))track('fill-color','#090e20');
+   else if(id==='lamp-corridors')track('line-opacity',1);
+   else if(id==='road_area_pattern')track('fill-opacity',.1);
+   else{
+    const water=id.startsWith('water');
+    const color=water?'#0e3653':midnight[id]||(l.type==='line'?roadTone(id):'#38425e');
+    const gold=water?'#f4a275':l.type==='line'?'#ba7371':'#ff964e';
+    track(l.type+'-color',color,gold);
+    track('fill-outline-color',id==='building'?'#2a304b':color);
+   }
+  }
+ }
+ function tone(rule,city){
+  const {night,gold,dark}=Daylight.current;
+  const base=city?rule.day:rule.flat;
+  // Flip glyph and halo together, retaining contrast through twilight.
+  if(rule.key.startsWith('text-'))return dark?rule.night:base;
+  if(rule.id==='lamp-corridors')return night*.46;
+  if(!night&&!gold)return base;
+  function recolor(value){
+   if(typeof value==='number')return value*(1-night*(1-rule.night));
+   if(typeof value==='string'){
+    const c=rule.gold?blend(value,rule.gold,gold*.34):value;
+    return blend(c,rule.night,night);
+   }
+   if(!Array.isArray(value))return value;
+   // Preserve zoom stops and match keys (including numeric feature IDs).
+   if(value[0]==='interpolate')return value.map((part,i)=>i>=4&&i%2===0?recolor(part):part);
+   if(value[0]==='match')return value.map((part,i)=>i===value.length-1||i>=3&&i%2===1?recolor(part):part);
+   if(value[0]==='case')return value.map((part,i)=>i===value.length-1||i>=2&&i%2===0?recolor(part):part);
+   return value;
+  }
+  return recolor(base);
+ }
+ function illuminate(){
+  for(const rule of tones)scene.setPaintProperty(rule.id,rule.key,tone(rule,tilted));
+ }
  function setup(style){
   // Render heights are metres. Give unmapped heights a restrained illustrative default.
   const measured=['to-number',['coalesce',['get','render_height'],0],0];
@@ -33,10 +116,6 @@ const City = (()=>{
   const width=(base,side)=>['interpolate',['exponential',1.65],['zoom'],13,base*.16+side*.38,
    15,base*.59+side*.75,16,base+side,18,base*3.25+side*2,20,base*12+side*5,22,base*47+side*20];
   for(const l of style.layers){
-   // Tiles may contain roads without a signed route reference.
-   if(['highway-shield-non-us','highway-shield-us-interstate','road_shield_us'].includes(l.id)){
-    l.filter=['all',['==',['typeof',['get','ref_length']],'number'],l.filter];
-   }
    const threshold={poi_r20:19.1,poi_r7:18.6,poi_r1:17.6,'poi-bus-stops':18,poi_transit:17,
     'address-numbers':20,'road_one_way_arrow':17.6,'road_one_way_arrow_opposite':17.6,
     'minor-road-names-nearby':16.2,'highway-name-path':17,'highway-name-minor':17.5}[l.id];
@@ -52,7 +131,7 @@ const City = (()=>{
     const large=/trunk_primary|motorway|secondary_tertiary/.test(l.id) && !l.id.includes('link');
     const rim=l.id.endsWith('casing'), path=/path|pedestrian/.test(l.id), service=/service|track/.test(l.id);
     const base=large?(/secondary/.test(l.id)?10:13):path?2:service?3.6:6.2;
-    const asphalt=large?'#858997':path?'#efdbac':service?'#a79e92':'#969598';
+    const asphalt=large?'#737f97':path?'#f8dc99':service?'#aba091':'#88919d';
     color=['interpolate',['linear'],['zoom'],11,rim?'#aba39c':large?'#797e8c':'#b7ab99',14,rim?large?'#636d79':'#827e7b':asphalt];
     if(!l.id.startsWith('tunnel_')){
      const road=width(base,rim?(large?1.35:.95):0);
@@ -82,6 +161,15 @@ const City = (()=>{
      'fill-extrusion-height':compressed(top),
      'fill-extrusion-base':compressed(baseHeight),
      'fill-extrusion-opacity':1,'fill-extrusion-vertical-gradient':true}});
+  // A broad pool on main roads at neighbourhood scale, under names and routes.
+  const streets=style.layers.findIndex(l=>l.id==='road_motorway_link_casing');
+  style.layers.splice(streets,0,{id:'lamp-corridors',type:'line',source:'openmaptiles','source-layer':'transportation',
+   minzoom:9,filter:['all',['in',['get','class'],['literal',['primary','trunk','motorway','secondary','tertiary']]],['!=',['get','brunnel'],'tunnel']],
+   paint:{'line-opacity':0,'line-color':'#ff9c43',
+    'line-width':['interpolate',['exponential',1.65],['zoom'],9,2,13,6,16,30,18,95,22,1200],
+    'line-blur':['interpolate',['exponential',1.65],['zoom'],9,3,13,7,16,19,18,55,22,740]}});
+  style.layers.find(l=>l.id==='road_area_pattern').paint['fill-opacity']=1;
+  prepareLight(style.layers);
   return style;
  }
  function mode(next){
@@ -92,13 +180,19 @@ const City = (()=>{
   for(const l of scene.getStyle().layers)if(l.id===layer||/^(paint-|lane-|block-shadow)/.test(l.id)){
    scene.setLayoutProperty(l.id,'visibility',next?'visible':'none');
   }
+  illuminate();
   scene.easeTo({pitch:next?tilt:0,bearing:next?angle:0,duration:reduced.matches?0:480});
  }
  function attach(map){
   scene=map; tilted=true;
   document.body.classList.add('city-mode');
   try{Landscape.add(scene)}catch(error){console.warn('Ground texture unavailable.',error)}
-  import('./streets.js').then(module=>module.mount(scene)).catch(error=>{
+  const textures=scene.getStyle().layers.filter(l=>l.id.startsWith('paint-'));
+  prepareLight(textures);
+  illuminate();
+  document.addEventListener('citylight',illuminate);
+  scene.once('remove',()=>document.removeEventListener('citylight',illuminate));
+  import('./streets.js?v=20261215-light').then(module=>module.mount(scene)).catch(error=>{
    console.warn('Detailed streets unavailable. Keeping simple markers.',error);
   });
   $('turn-city').hidden=false;

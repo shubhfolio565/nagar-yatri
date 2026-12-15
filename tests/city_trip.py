@@ -4,7 +4,7 @@ import json
 import os
 from pathlib import Path
 import shutil
-import time
+import datetime
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -25,11 +25,13 @@ with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=shutil.which('chromium'),args=flags,
                               proxy={'server':proxy,'bypass':'localhost,127.0.0.1'} if proxy else None)
     page=browser.new_page(ignore_https_errors=True,viewport={'width':390,'height':844},has_touch=True,reduced_motion='reduce')
+    instant=datetime.datetime.fromisoformat('2026-12-15T18:10:00+05:30')
+    page.clock.set_fixed_time(instant)
     page.set_default_timeout(45000)
     errors=[]
     page.on('pageerror',lambda error:errors.append(str(error)))
     def report(r):
-        now=int(time.time())
+        now=int(instant.timestamp())
         age=180 if vehicle['freshness']=='stale' else 5
         r.fulfill(json=dict(mode='live',status='available',feedAt=now,vehicles=[dict(vehicle,fixAt=now-age)]))
     page.route('**/api/bengaluru/live-vehicles*',report)
@@ -66,7 +68,8 @@ with sync_playwright() as pw:
     get('#origin').fill('Hebbala')
     get('#destination').fill('Central Silk Board')
     get('#find-trips').click()
-    option=get('.journey .route-choice').filter(has_text='500-D').first
+    # The 46-stop 500-DJ can sort above 500-D as the service day advances.
+    option=get('.journey .route-choice').filter(has=page.get_by_text('500-D',exact=True)).first
     expect(option).to_be_visible(timeout=30000)
     expect(get('.journey-time').first).to_contain_text('Scheduled',timeout=30000)
     # A report can age out while its original trip result remains open.

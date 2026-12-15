@@ -11,13 +11,13 @@ docs/illustrated/DESIGN.md. Check the latest main branch, active changes and the
 current site at https://nagar-yatri.beigemotor3.chatgpt.site/ before editing.
 Preserve other contributors’ work.
 
-Make Bengaluru feel like a sunlit miniature city from a hand-painted Japanese
+Make Bengaluru feel like a miniature city that follows local daylight from a hand-painted Japanese
 animated film. Study https://tiny-blr.notacp.workers.dev/ at overview, neighbourhood
 and street scale. Compare its roads, fields, trees, building edges, shadows, grain,
 clouds and controls with the current site. Use original artwork. The rider should
 notice the bus first, the street second and the little details as they zoom in.
 
-Use warm ochre and peach ground with subtle variations, dusty sage parks, grey-blue
+Use warm ochre and peach ground with subtle variations, fresh green parks and turquoise lakes, grey-blue
 roads with fine ivory lane marks, clusters of leafy trees with occasional red-orange
 blossoms, and soft directional shadows. Give buildings thin ink edges, shaded walls,
 varied roofs and restrained rooftop details. Give tall buildings visible floors,
@@ -28,7 +28,9 @@ panels, dark ink type, a restrained blue action colour and consistent spacing. K
 the map full screen, with floating search, trip planning, status and compact map
 controls. Default to the 47° illustrated view. Keep secondary controls under Map
 tools. Allow a flat camera gesture and automatic lightweight fallback. Keep the
-opening screen free of a mode switch.
+opening screen free of a mode switch. At sunset let street lamps and warm windows
+come on gradually. Keep the indigo night palette and amber actions in sync with
+Bengaluru’s sunlight. Leave bus routes readable over every surface.
 
 Keep the existing bus data and attribution. Grow individual buses gradually above zoom 18. Cap their size on small screens
 and leave a gap between the roof and the route badge. Keep route colours consistent across
@@ -46,19 +48,23 @@ coordinate one reviewed release to the existing site.
 
 The reference uses a narrow range of tones across large surfaces. Small marks carry the detail. In the original Nagar Yatri comparison, identical pale walls and broad flat lawns compete with dark pavement and stark white road edges. Soften the pavement, vary neighbouring surfaces and reserve high contrast for decisions riders need to make. Keep Bengaluru’s actual geography. Airport runways, aircraft, tracking controls and decorative traffic have no role on a bus map.
 
-### Palette guide
+### Daylight and evening · 15 December 2026
+
+See [the light study](../light/README.md) for the seasonal clock, street lamps, stable window patterns and rendering limits. This palette supersedes the earlier muted sage treatment. Preserve warm late-afternoon light and gradual dusk. At night use indigo land (`#19223B`), deep green parks (`#193E3F`), dark blue water (`#0E3653`), light text over navy controls (`#172239`) and an amber primary action (`#FFBE76`). Keep the service families unchanged across lighting conditions. Lamps are decorative and should never be used to assess a walking route.
+
+### Daytime palette guide
 
 These are approximate starting colours derived from the reference and comparison renders. Judge the final pixels after lighting, materials and transparency.
 
 | Surface | Suggested colours | Application |
 | --- | --- | --- |
-| Ground | `#DBC6A6` `#E5C8A8` `#C8B190` | Irregular tonal washes, sparse grass flecks, delicate edges. Avoid a repeating checkerboard. |
-| Meadows and canopies | `#AFB77E` `#939A75` `#6D8B56` | Leave clearings. Vary crown size and altitude. Keep playing fields and carriageways open. |
+| Ground | `#EAC697` `#F2CD9D` `#DBAC7D` | Irregular tonal washes, sparse grass flecks, delicate edges. Avoid a repeating checkerboard. |
+| Meadows and canopies | `#A4C76A` `#70AA63` `#3C894E` | Leave clearings. Vary crown size and altitude. Keep playing fields and carriageways open. |
 | Flowers and clay | `#E5683C` `#C98461` | Sparse gulmohar accents and occasional terracotta roofs. |
-| Streets | `#858997` `#969598` `#FFFAEE` | Thin darker casing, soft dashes on major roads, quiet side streets. |
+| Streets | `#737F97` `#88919D` `#FFFAEE` | Thin darker casing, soft dashes on major roads, quiet side streets. |
 | Walls and roofs | `#E5CEB0` `#E9DFCB` `#C9D2CB` | Warm plaster, occasional cooler roofs, thin brown-grey ink, blue-grey glazing. |
-| Water | `#84B9B0` | Calm lakes with clear, accurate shorelines. |
-| Controls | `#FFFBF3` `#283B43` `#315F80` | Warm paper, dark ink and a single deep blue primary action. Preserve route-family colours and the status meanings. |
+| Water | `#51B6C1` | Calm lakes with clear, accurate shorelines. |
+| Controls | `#FFFBF3` `#283B43` `#225F83` | Warm paper, dark ink and a single deep blue primary action. Preserve route-family colours and the status meanings. |
 
 ### Draw at three distances
 
@@ -84,7 +90,7 @@ Use the [matched 365-J views](README.md#street-zoom) to judge changes. Cover a d
 - A bus tap selects the correct report and route when known. Show heading only if known. Keep direction, stop sequence and scheduled timings distinct from live information. Handle overlapping buses, unknown assignments and stale positions. Closing returns to useful map context.
 - Smooth movement only between compatible recent fixes. Stop at the last report. Keep the time of checking separate from the GPS age. Do not label scheduled times as live ETAs. Preserve location permission handling, outage messaging, camera gestures, Canvas fallback and reduced motion.
 
-Use the shared badge definitions in `dist/route-badges.js`. The route number must remain readable without colour. Other routes use blue `#315F80`, V uses green `#247054`, KIA uses teal `#096883`, MF and the 500 series use plum `#705291`, and KBS and G use clay `#A34928`. Reserve a blue halo for the rider’s location and a warm outline for selection. Keep a number for clustered reports. A missing assignment should remain explicit.
+Use the shared badge definitions in `dist/route-badges.js`. The route number must remain readable without colour. Other routes use blue `#225F83`, V uses green `#247054`, KIA uses teal `#096883`, MF and the 500 series use plum `#705291`, and KBS and G use clay `#A34928`. Reserve a blue halo for the rider’s location and a warm outline for selection. Keep a number for clustered reports. A missing assignment should remain explicit.
 
 ## Where to work
 

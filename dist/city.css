@@ -1,5 +1,4 @@
 /* Atmosphere sits below the map controls. */
-.city-mode #map:after{background:linear-gradient(180deg,#dceafb67,transparent 16%,transparent 96%,#f1f7ff24)}
 .weather-edge{display:none}
 .city-mode .weather-edge{display:block;pointer-events:none;position:absolute;inset:0;overflow:hidden;opacity:var(--cloudiness,0);z-index:1}
 .weather-edge canvas{width:118%;height:23%;position:absolute;left:-9%;top:0;opacity:.8}
@@ -92,13 +91,9 @@
 #map .maplibregl-ctrl-attrib:not(.maplibregl-compact) a {color:var(--ink)}
 
 /* Report freshness belongs to the feed. The selected bus has its own GPS age. */
-#radar-bar #fleet-open {
- display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 16px;min-height:44px;
- align-content:center;color:var(--ink);background:none;text-align:left;padding:0;line-height:1.25;
-}
+#radar-bar #fleet-open {text-align:left;line-height:1.25}
 #radar-count,#radar-time {grid-column:1}
-#radar-bar .list-button {grid-row:1/span 2;grid-column:2;color:var(--ink)}
-#fleet-open:hover #radar-count {text-decoration:underline;text-underline-offset:3px}
+#radar-bar .list-button {color:var(--ink)}
 #fleet-open:hover .list-button {color:var(--accent)}
 #radar-name.route-badge {letter-spacing:-.02em;padding:4px 8px;font-size:clamp(18px,1.15rem,24px)}
 #radar-destination {letter-spacing:-.015em}
@@ -226,10 +221,8 @@
  #find {order:0}
  #plan {padding:0}
  #plan span {display:none}
- .radar-mode #radar-bar {padding:4px 4px 4px 16px;min-height:52px;gap:12px;border-radius:16px}
  #radar-count {font-size:clamp(14px,.875rem,18px)}
  #radar-time {font-size:clamp(13px,.8125rem,17px)}
- #radar-bar #fleet-open {column-gap:12px}
  :is(#planner,#directory) .plan-head {padding-block:8px}
 }
 @media(min-width:701px) and (max-height:540px) {

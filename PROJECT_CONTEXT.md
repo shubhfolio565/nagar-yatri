@@ -4,6 +4,12 @@ Updated 15 December 2026 (IST). This is an edited project history for contributo
 
 **Design reviews.** The project owner wants candid critique before changes. Explain the rider problem, the trade-off and the evidence for a recommendation. Apply a suggestion when it improves the experience. If it would make the map harder to use, explain why and recommend a better option.
 
+## Bengaluru daylight and repository cleanup · 15 December 2026
+
+**Candidate under verification.** Codex started on GitHub `2ec5c23` and verified the app matched public v40 (`3dc4bfa`). The [light study](docs/light/README.md) records the reference, implementation, seasonal times and cache review. The new city has brighter greens, turquoise lakes, warm late-afternoon light, illustrated lamps and varied lit windows. The panels, labels and loading screen switch automatically. The [design guide](docs/illustrated/DESIGN.md) supersedes earlier muted colours. Original geography, the 47° camera, route families, planner, feed, timetable and fare data remain intact.
+
+Codex removed obsolete layout rules and an unused PNG, consolidated ignore rules and changed the asset URLs for revalidation. No Actions caches or tracked development caches were found. Keep the active map data, fallback assets and shared vehicle snapshot. Chromium passed the phone clock test in WebGL and Canvas on a device emulating a different time zone. The planner retained its input and the camera stayed fixed. Startup, missing Three.js, map controls, tile recovery and the Canvas transfer check passed. The managed preview relay timed out, so staged testing used local asset responses in Chromium against the existing URL. All 35 Node tests, five Python tests and the 9,350-pattern baseline passed. The release check must verify the public files and run the clock tests again.
+
 ## Bus size at street zoom · 15 December 2026
 
 **Verified public v40.** The concurrent street-zoom update shipped from [`3dc4bfa`](https://github.com/shubhfolio565/nagar-yatri/commit/3dc4bfab8d310239c5abaf0e11fe2167b56e688a) at 18:13 IST, after [v39 journey planning](docs/simple/README.md). It is a direct descendant of `da113ae`. All 61 sampled files on the public Site matched GitHub after the update propagated. The journey planner, trip calculations and fare data are unchanged. Keep both changes when continuing from main.
@@ -217,6 +223,7 @@ Codex tested the new regional basemap and neighbourhood/street label placement a
 
 | Area | Latest recorded evidence | Next step |
 |---|---|---|
+| Daylight and cleanup | Codex verified [solar transitions](docs/light/README.md) and the planner on both renderers in staged Chromium. | Confirm the new public build and check physical devices. |
 | Current public layout | Site v40 (`3dc4bfa`) combines [street zoom](docs/illustrated/README.md#street-zoom) and [whole journeys](docs/simple/README.md) from v39 (`da113ae`). The v38 illustrated city, gestures and permanent bus mark are preserved. | Test physical phones, boarding sides at busy stops and high-contrast visibility outdoors. |
 | Trip data | Codex matched [adult ticket estimates](docs/fares.md) to the 20261109 schedule and verified the complete 500-D and Corporation examples in both renderers. | Verify current stages and service classes against BMTC. Keep fare, route and timetable imports paired. |
 | Worldwide basemap | Public v15 (`2e3aa27`) applies the revised road widths and colours worldwide in WebGL and Canvas. Across 28 sampled transects at Google zoom 12 the four-city median secondary-width errors averaged 1.43 px in v13 and 0.50 px in v15. | Mumbai secondary roads are still heavy and major roads in Tokyo need more contrast. Measure these at adjacent zooms and in more cities before estimating broader similarity. [Matched views and measurements](docs/map-audit/urban-roads.md) |

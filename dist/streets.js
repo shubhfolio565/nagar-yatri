@@ -1,8 +1,8 @@
 // Original miniature models, batched by material. Share MapLibre's WebGL
 // context. HTML markers remain the accessible selection and fallback layer.
 import * as T from './vendor/three.module.min.js';
-import {plant} from './groves.js';
-import {architecture} from './architecture.js';
+import {plant,lampSites} from './groves.js?v=20261215-light';
+import {architecture} from './architecture.js?v=20261215-light';
 
 const PI=Math.PI, markerLimit=360;
 function litScene(){
@@ -12,6 +12,7 @@ function litScene(){
  const sky=new T.HemisphereLight(0xf2f9ff,0xffe8d4,1.88);
  sky.position.set(0,0,1);
  group.add(sky,sun);
+ group.userData={sky,sun};
  return group;
 }
 // Bake small coloured solids into one vertex buffer per repeatable part.
@@ -128,6 +129,56 @@ function greenery(scene,limit){
  return {leaves:leaves.batch(scene,limit),trunk:trunk.batch(scene,limit),
   shade:shade.batch(scene,limit,.092),flowers:flower.batch(scene,limit),palm:palm.batch(scene,limit)};
 }
+// A single instanced draw for all lamps. The lower quads lie on the
+// pavement. Posts and raised bulbs face the viewer.
+function lighting(scene,limit){
+ const shape=new T.BufferGeometry();
+ shape.setAttribute('position',new T.Float32BufferAttribute(
+  [-1,-1,0,1,-1,0,1,1,0,-1,1,0, -1,-1,1,1,-1,1,1,1,1,-1,1,1,
+    -1,0,2,1,0,2,1,1,2,-1,1,2],3));
+ shape.setIndex([0,1,2,0,2,3,4,5,6,4,6,7,8,9,10,8,10,11]);
+ const material=new T.ShaderMaterial({
+  uniforms:{power:{value:0},viewport:{value:new T.Vector2()}},
+  vertexShader:`
+   uniform vec2 viewport;
+   varying vec2 offset;
+   varying float raised;
+   void main(){
+    raised=position.z;
+    offset=position.xy;
+    vec4 center=projectionMatrix*instanceMatrix*vec4(0.,0.,5.6,1.);
+    vec4 edge=projectionMatrix*instanceMatrix*vec4(4.6,0.,5.6,1.);
+    vec4 ground=projectionMatrix*instanceMatrix*vec4(position.xy*13.,.18,1.);
+    vec2 projected=(edge.xy/edge.w-center.xy/center.w)*viewport;
+    float radius=clamp(length(projected),11.,28.);
+    center.xy+=position.xy*radius*center.w/viewport;
+    gl_Position=raised>.5?center:ground;
+    if(raised>1.5){
+     // One narrow glint along the post, widening slightly at street zoom.
+     gl_Position=projectionMatrix*instanceMatrix*vec4(0.,0.,position.y*5.6,1.);
+     gl_Position.x+=position.x*gl_Position.w*clamp(length(projected)*.028,.65,2.)/viewport.x;
+    }
+   }`,
+  fragmentShader:`
+   uniform float power;
+   varying vec2 offset;
+   varying float raised;
+   void main(){
+    float r=length(offset);
+    float edge=1.-smoothstep(.65,1.,r);
+    float halo=exp(-3.7*r)*edge;
+    vec3 color=vec3(1.,.48,.095)*halo*(raised>.5?.76:.69);
+    if(raised>1.5)color=vec3(.21,.16,.095)*(.3+.7*offset.y);
+    else if(raised>.5)color+=vec3(1.,.91,.61)*(1.-smoothstep(.085,.225,r));
+    gl_FragColor=vec4(color,power);
+   }`,
+  transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending
+ });
+ const lamps=new T.InstancedMesh(shape,material,limit);
+ lamps.count=0;lamps.frustumCulled=false;lamps.renderOrder=3;
+ scene.add(lamps);
+ return lamps;
+}
 function reset(parts){for(const part of Object.values(parts))part.count=0}
 function flush(parts){
  for(const mesh of Object.values(parts)){
@@ -139,22 +190,29 @@ function add(mesh,matrix,color){
  if(color)mesh.setColorAt(mesh.count,color);
  mesh.setMatrixAt(mesh.count++,matrix);
 }
-const greens=['#8fa451','#77924f','#a7b16b','#88985e','#6d8b56','#91a45c'];
+const greens=['#80b635','#539344','#a2c64e','#639e53','#3c894e','#89b343'];
 export function mount(map){
  if(!map.getCanvas()?.isConnected)return;
  const forest=litScene(),traffic=litScene(),root=map.getContainer();
  const buildings=architecture(forest);
  const camera=new T.Camera(),screen=new T.OrthographicCamera();
  const maxTrees=matchMedia('(max-width:700px)').matches?800:1650;
- const grove={...greenery(forest,maxTrees),...roofs(forest,360)},fleet=busParts(traffic);
+ const maxLamps=Math.floor(maxTrees*.5);
+ const grove={...greenery(forest,maxTrees),...roofs(forest,360),lamps:lighting(forest,maxLamps)},fleet=busParts(traffic);
  const pose=new T.Object3D(),color=new T.Color(),matrix=new T.Matrix4();
  const merc=maplibregl.MercatorCoordinate;
  let renderer,origin,units,disabled=false,dirty=true,timeout;
+ function evening(){
+  if(Daylight.current.night>0 && grove.lamps.count===0){dirty=true;queue()}
+ }
  const enabled=()=>document.body.classList.contains('city-mode');
  function populate(){
   if(disabled||!enabled()||map.getZoom()<15||!map.isSourceLoaded('openmaptiles')||map.isMoving())return;
   dirty=false;
-  const trees=plant(map,maxTrees);
+  let lamps=[];
+  const trees=plant(map,maxTrees,(roads,box)=>{
+   if(Daylight.current.night>0)lamps=lampSites(roads,box,maxLamps);
+  });
   origin=merc.fromLngLat(map.getCenter());units=origin.meterInMercatorCoordinateUnits();
   reset(grove);
   for(const {point,size,variety,angle} of trees){
@@ -178,7 +236,14 @@ export function mount(map){
    pose.rotation.set(0,0,orientation);pose.scale.setScalar(scale);pose.updateMatrix();
    add(solar?grove.panel:grove.attic,pose.matrix);
   }
+  for(const {point,major} of lamps){
+   const pos=merc.fromLngLat(point);
+   matrix.makeScale(major?1:.78,major?1:.78,major?1:.82);
+   matrix.setPosition((pos.x-origin.x)/units,(origin.y-pos.y)/units,0);
+   add(grove.lamps,matrix);
+  }
   flush(grove);
+  root.dataset.lamps=lamps.length;
   root.dataset.roofs=grove.attic.count+grove.panel.count;
   root.dataset.trees=trees.length;
   map.triggerRepaint();
@@ -201,6 +266,7 @@ export function mount(map){
   if(event.sourceId==='openmaptiles'&&(event.tile||event.sourceDataType==='content'))moved();
  }
  function unload(){
+  document.removeEventListener('citylight',evening);
   clearTimeout(timeout);map.off('moveend',moved);map.off('idle',queue);
   map.off('render',queue);map.off('sourcedata',refreshed);
   for(const part of [...Object.values(fleet),...Object.values(grove)]){
@@ -224,6 +290,7 @@ export function mount(map){
    try{
     renderer=new T.WebGLRenderer({canvas:map.getCanvas(),context:gl,antialias:true,alpha:true});
     renderer.autoClear=false;
+    document.addEventListener('citylight',evening);
     map.on('moveend',moved);map.on('idle',queue);map.on('sourcedata',refreshed);queue();
    }catch(err){fallback(err)}
   },
@@ -231,6 +298,16 @@ export function mount(map){
   render(gl,args){
    if(disabled||!enabled()||!origin||map.getZoom()<15)return;
    try{
+    const {gold,night}=Daylight.current;
+    const uniforms=buildings.mesh.material.uniforms;
+    uniforms.night.value=night;
+    uniforms.sunset.value=gold;
+    forest.userData.sky.intensity=1.85-night*1.55;
+    forest.userData.sun.intensity=2.02-night*1.75;
+    fleet.body.material.color.setRGB(1+.22*night,1+.13*night,1);
+    grove.lamps.visible=night>0;
+    grove.lamps.material.uniforms.power.value=Math.min(1,night*1.25)*Math.min(1,map.getZoom()-15);
+    grove.lamps.material.uniforms.viewport.value.set(root.clientWidth,root.clientHeight);
     buildings.mesh.visible=map.getZoom()>=15.5;
     grove.attic.visible=grove.panel.visible=map.getZoom()>=16;
     const m=args.defaultProjectionData.mainMatrix;

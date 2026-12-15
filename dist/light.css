@@ -1,0 +1,45 @@
+/* Warm daylight and a moonlit indigo palette. Transit colours stay tied
+   to the same service family in either theme. */
+:root[data-night] {
+ color-scheme:dark;
+ --paper:#172239;--field:#101b2f;--subtle:#25344f;--ink:#f5f4ee;--muted:#becbe0;
+ --accent:#95d6fa;--pressed:#b7e6ff;--tint:#293f60;--focus:#ffc275;
+ --edge:#354562;--line:#596984;
+ --shadow:0 2px 4px #070c1750,0 6px 20px #03081c59,0 0 0 1px #9bb6dc50;
+}
+.city-mode #map:after{background:linear-gradient(to bottom,rgba(255,158,89,calc(.28 * var(--gold))),transparent 28%,transparent 85%,rgba(104,66,97,calc(.08 * var(--night))))}
+.city-mode .weather-edge {filter:brightness(calc(1 - .67 * var(--night))) sepia(calc(.35 * var(--gold)))}
+[data-night] .city-mode .weather-edge {opacity:calc(.63 * var(--cloudiness,0))}
+[data-night] :is(#plan,.primary,#follow-bus[aria-pressed=true],.times button[aria-pressed=true],.selection-actions #recenter) {background:#ffbe76;color:#19243a}
+[data-night] :is(#plan,.primary,#follow-bus[aria-pressed=true],.selection-actions #recenter):hover {background:#ffd197;color:#101b2f}
+[data-night] :is(input,select) {color:var(--ink)}
+[data-night] #radar-name.route-badge,[data-night] .route-number {color:var(--badge-ink)}
+[data-night] :is(#near-me,.zoom-group button,.map-key summary,#find,.sheet-size,#swap) {color:var(--ink)}
+[data-night] :is(.key-count,#radar-explore,#stops .trip-leg,.times button:hover,#city-tools button:hover,.journey:has(.route-choice:is(:hover,:focus-visible))) {background:var(--tint);color:var(--accent)}
+[data-night] :is(#gps-age.late,#radar-report-state,#shape-status,#notice,#link-status) {color:#ffd294}
+[data-night] .ride-pin {border-color:#fff4d8}
+[data-night] .ride-anchor:after {background:#fff4d8}
+[data-night] .ride-steps li:before {background:var(--ink)}
+[data-night] .feed-dot {box-shadow:none;outline:2px solid #ecf4ff}
+[data-night] [data-state=current] .feed-dot {background:#6cd4a4}
+[data-night] [data-state=delayed] .feed-dot {background:#ffc576}
+[data-night] [data-state=offline] .feed-dot {background:#ff8674}
+[data-night] #welcome {color:var(--ink);background:radial-gradient(ellipse at 50% 40%,#364360,#172239 55%,#101b2f)}
+[data-night] #welcome img {filter:brightness(.85) saturate(1.18);mask-image:radial-gradient(ellipse 65% 65% at center,black 49%,transparent 90%)}
+[data-night] #welcome :is(button,small) {color:var(--accent)}
+[data-night] #welcome button:focus-visible,[data-night] #welcome button:hover {background:var(--subtle)}
+[data-night] #welcome i {background:var(--line)}
+[data-night] #welcome i:before {background:#ffbe76}
+[data-night] #map .maplibregl-popup-content {background:var(--paper);color:var(--ink)}
+[data-night] #map .maplibregl-popup-anchor-bottom .maplibregl-popup-tip {border-top-color:var(--paper)}
+/* Only the fallback base layer is graded. Its transit overlays use separate canvases. */
+[data-night] #map .ol-layers {background:#3969a7}
+[data-night] #map .ol-layers>.ol-layer {filter:invert(1) hue-rotate(180deg) brightness(1.7) saturate(.8);opacity:.82}
+[data-night] #map .maplibregl-ctrl-attrib.maplibregl-compact,
+[data-night] #map .ol-attribution.ol-uncollapsible {background:var(--paper);color:var(--muted)}
+[data-night] #map :is(.maplibregl-ctrl-attrib,.ol-attribution) a {color:var(--ink)}
+[data-night] #map .maplibregl-ctrl-attrib-button {filter:invert(1)}
+[data-night] #map .maplibregl-ctrl-attrib-inner {color:var(--muted)}
+[data-night] :is(#details,#radar-card) select {
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 20 20'%3E%3Cpath d='M5 8l5 5 5-5' stroke='%23becbe0' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+}

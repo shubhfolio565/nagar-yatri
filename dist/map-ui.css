@@ -2,7 +2,7 @@
 :root {
  --paper:#fffbf3; --field:#fffefa; --ink:#283b43; --muted:#536367;
  --edge:#ddd9cc; --line:#bcbfb8; --subtle:#f1eee5;
- --accent:#315f80; --pressed:#204763; --focus:#225e88; --tint:#e3edf1;
+ --accent:#225f83; --pressed:#164768; --focus:#225e88; --tint:#e0eff4;
  --shadow:0 1px 2px #40312222,0 5px 18px #43342322,0 0 0 1px #4c3c241a;
  --left:max(16px,env(safe-area-inset-left)); --right:max(16px,env(safe-area-inset-right));
  --top:max(16px,env(safe-area-inset-top)); --floor:calc(48px + env(safe-area-inset-bottom));
@@ -61,8 +61,6 @@ main article,.radar-mode main article {position:absolute;inset:0;width:auto;heig
 #radar-count {font-size:1rem;font-weight:700;letter-spacing:-.02em}
 #radar-time {font-size:.875rem;color:var(--muted);font-variant-numeric:tabular-nums}
 #radar-time:empty {display:none}
-#radar-bar #radar-refresh {width:44px;height:44px;flex:none;border-radius:12px;padding:0;background:var(--subtle);color:var(--accent)}
-#radar-bar #radar-refresh:hover {background:var(--tint)}
 #radar-refresh svg {display:block;margin:auto}
 @media(prefers-reduced-motion:no-preference){
  #radar-refresh[aria-busy=true] svg {animation:turn 1s linear infinite}
