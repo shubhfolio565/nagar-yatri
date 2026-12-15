@@ -146,7 +146,10 @@ function initializeRadar(camera,showPath) {
   const key=JSON.stringify([fix,vehicle.id,vehicle.route,vehicle.routeId,vehicle.shapeId,vehicle.direction,vehicle.assignment,vehicle.reportedStop]);
   const previous=lastVehicle;
   const moved=following && previous?.id===vehicle.id && vehicle.fixAt>previous.fixAt;
-  if(lastVehicle?.id!==vehicle.id)follow(false);
+  if(lastVehicle?.id!==vehicle.id){
+   follow(false);
+   get('radar-detail').open=false;
+  }
   track.disabled=false;
   lastVehicle=vehicle;reportStatus('');
   if(moved && isRecent(vehicle))follow(true,compatible(previous,vehicle));
@@ -173,13 +176,15 @@ function initializeRadar(camera,showPath) {
    if(opening)animateCard(true);
   }
   describe(vehicle);
-  if(activated)get('radar-all').focus({preventScroll:true});
+  if(activated)track.focus({preventScroll:true});
  }
  function describe(vehicle){
   const secs=age(vehicle.fixAt);
   const headings=['N','NE','E','SE','S','SW','W','NW'];
   const heading=Number.isFinite(vehicle.bearing)?'Heading '+headings[Math.round(vehicle.bearing/45)%8]:'Heading unknown';
-  get('radar-detail').textContent='Bus '+reportName(vehicle)+' · '+busServiceLabel(vehicle.service)+' · '+heading+' · Last fix '+ageText(secs)+(secs>90 ? ' · Stale' : '');
+  get('gps-age').textContent='Last fix '+ageText(secs)+(secs>90 ? ' · Stale' : '');
+  get('gps-age').classList.toggle('late',!isRecent(vehicle));
+  get('vehicle-facts').textContent='Bus '+reportName(vehicle)+' · '+busServiceLabel(vehicle.service)+' · '+heading;
  }
  function dismiss(restoreFocus=false,immediate=false){
   if(!selected && !immediate)return;

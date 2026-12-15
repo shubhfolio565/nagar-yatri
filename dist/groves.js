@@ -38,7 +38,10 @@ function maskFeatures(map,box){
   const c=f.properties.class;
   return /motorway|primary|trunk/.test(c)?23:/secondary|tertiary/.test(c)?17:/path|foot|cycle/.test(c)?5:11;
  }
- for(const f of roads)if(roadWidth(f)>=17)draw(f,'#0000ff',roadWidth(f)+13);
+ for(const f of roads){
+  const width=roadWidth(f);
+  if(width>=17||f.properties.class==='minor')draw(f,'#0000ff',width+(width>=17?16:9));
+ }
  for(const f of features('park'))draw(f,'#00ff00');
  for(const f of features('landcover',['in',['get','class'],['literal',['wood','grass']]])){
   draw(f,f.properties.class==='wood'?'#ff0000':'#00ff00');
@@ -75,7 +78,7 @@ export function plant(map,limit){
    const point=location(u,v),pixel=map.project(point);
    const w=map.getContainer().clientWidth,h=map.getContainer().clientHeight;
    if(pixel.x<-.16*w || pixel.x>w*1.16 || pixel.y<-.2*h || pixel.y>h*1.22)continue;
-   trees.push({point,size:(kind===1?.76:1)*(.7+noise(i,j,115)*.64),
+   trees.push({point,size:(kind===1?.83:1.04)*(.7+noise(i,j,115)*.64),
     variety:noise(i,j,1400),angle:noise(i,j,820)*6.28,distance:(u-x)**2+(v-y)**2});
   }
  }

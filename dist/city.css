@@ -38,7 +38,7 @@
 #search {font-size:1rem;line-height:1.25}
 #search::placeholder {font-size:clamp(16px,1rem,18px)}
 #search::placeholder,.trip-fields input::placeholder,#bus-lookup::placeholder {color:var(--muted);opacity:1}
-#plan,.primary,#city-tools button,#dimension {
+#plan,.primary,#city-tools button {
  display:flex;align-items:center;justify-content:center;gap:8px;flex:none;
  min-width:44px;min-height:44px;padding:8px 12px;
  border:0;border-radius:11px;font-size:.9375rem;font-weight:650;line-height:1.25;
@@ -52,22 +52,14 @@
 #results button[data-kind=stop]::before {left:12px}
 #link-status:not(:empty) {font-size:.9375rem}
 
-#city-tools,#dimension {position:absolute;background:var(--paper);box-shadow:var(--shadow);border-radius:14px}
-#city-tools {display:flex;align-items:center;height:48px;padding:2px;bottom:var(--floor);left:50%;transform:translateX(-50%);gap:4px}
-#city-tools button {background:transparent;color:var(--ink)}
-#city-tools button[aria-pressed=true],#dimension:hover {color:var(--accent);background:var(--tint)}
-#city-tools button:hover {color:var(--pressed);background:var(--subtle)}
+/* Keep camera controls together inside the lower-left Map tools panel. */
+#city-tools {display:flex;gap:8px;padding:0 12px 12px;flex-wrap:wrap}
+#city-tools button {flex:1 1 76px;background:var(--subtle);color:var(--ink);padding:8px 4px;
+ flex-direction:column;font-size:clamp(14px,.875rem,18px);gap:4px}
+#city-tools button[aria-pressed=true] {background:var(--tint);color:var(--pressed);box-shadow:inset 0 0 0 1px #afc7d0}
+#city-tools button:hover {background:#d9e4e7}
 #turn-city svg {rotate:var(--north,0deg)}
-#dimension {right:var(--right);bottom:calc(var(--floor) + 160px);font-weight:750;font-size:clamp(15px,.9375rem,20px);width:48px;height:48px}
-.intro #city-tools {
- position:static;transform:none;width:100%;padding:0;box-shadow:none;background:none;
- gap:8px;margin-top:8px;height:44px;
-}
-.intro #city-tools button {padding-inline:4px;flex:1;background:var(--subtle);font-size:clamp(14px,.875rem,18px)}
-.intro #city-tools button[aria-pressed=true] {background:var(--tint);color:var(--pressed);box-shadow:inset 0 0 0 1px #afc7d0}
-.intro #city-tools button:hover {background:#d9e4e7}
-.intro:has(#results:not(:empty),#link-status:not(:empty)) #city-tools {display:none}
-.map-key summary,#dimension,.zoom-group button,#near-me {color:var(--ink)}
+.map-key summary,.zoom-group button,#near-me {color:var(--ink)}
 .map-key summary {font-size:1rem}
 .map-key:not([open]):hover {color:var(--accent)}
 .map-key[open] {z-index:4}
@@ -214,18 +206,13 @@
 #bus-rows small {display:block;font:500 .875rem/1.5 system-ui;letter-spacing:0;color:var(--muted);margin-top:4px}
 #bus-rows button.more {justify-content:center}
 
-/* Match the toolbar docking breakpoint in atmosphere.js. Keep a clear centre
-   when the heading and tools separate on tablets and shorter displays. */
+/* Keep space beside the search panel on shorter displays. */
 @media(min-width:701px) {
  :root {--search-width:min(392px,49vw)}
 }
-@media(min-width:851px) and (min-height:700px) {
- :root {--search-height:180px}
-}
 @media(max-width:850px) {
  #plan {padding:0}
- #plan span,#city-tools button span {display:none}
- #city-tools button {padding:0}
+ #plan span {display:none}
  .home-mark strong {font-size:22px}
  .city-time {font-size:14px}
  #clock {font-size:13px}
@@ -236,12 +223,11 @@
  .city-heading {position:absolute;left:4px;top:6px;z-index:1;padding:0}
  .city-time,.home-mark strong {display:none}
  .home-mark {justify-content:center;width:44px}
- .home-mark svg {width:36px;height:36px}
+ .home-mark .city-bus {width:36px;height:36px}
  .intro .search-pill {min-height:48px;padding:2px 2px 2px 48px;background:transparent;border:0;border-radius:12px}
  #find {order:0}
  #plan {padding:0}
- #plan span,#city-tools button span {display:none}
- #city-tools button {padding:0}
+ #plan span {display:none}
  .radar-mode #radar-bar {padding:4px 4px 4px 16px;min-height:52px;gap:12px;border-radius:16px}
  #radar-count {font-size:clamp(14px,.875rem,18px)}
  #radar-time {font-size:clamp(13px,.8125rem,17px)}
@@ -262,14 +248,12 @@
  }
  main article {--floor:calc(var(--credit,48px) + var(--map-inset,env(safe-area-inset-bottom)))}
  body:not(.radar-mode) main article,.radar-mode main:has(#radar-card:not([hidden])) article {bottom:var(--sheet);--map-inset:0px}
- .map-controls .map-key:not([open])>summary {justify-content:center;gap:0;padding:12px;width:48px}
- .map-key:not([open])>summary span {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
- .map-controls:has(.map-key[open]) :is(#near-me,.zoom-group,#city-tools,#dimension) {display:none}
+ .map-controls .map-key:not([open])>summary {justify-content:center;gap:8px;padding:12px;min-width:48px}
+ @media(max-width:340px),(max-height:620px){.map-key:not([open])>summary span {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+ .map-controls:has(.map-key[open]) :is(#near-me,.zoom-group) {display:none}
  .map-controls .map-key[open] {width:var(--search-width);max-height:calc(100% - var(--top) - var(--search-height) - var(--floor) - 8px)}
  .panel-body {padding-bottom:max(16px,env(safe-area-inset-bottom))}
  .selection-title {padding-block:4px}
- #city-tools {left:calc(var(--left) + 56px);transform:none}
- .radar-mode main:has(#radar-card:not([hidden])) #dimension,body:not(.radar-mode) #dimension {bottom:var(--floor);right:calc(var(--right) + 56px)}
  @media(min-height:480px){
   .sheet-size {display:grid}
   body:not(.radar-mode) main:has(#details .sheet-size[aria-expanded=true]),.radar-mode main:has(#radar-card:not([hidden]) .sheet-size[aria-expanded=true]) {
@@ -288,21 +272,14 @@
  .zoom-group {flex-direction:row}
  .zoom-group button+button {border:0;border-left:1px solid var(--edge)}
  .map-controls #near-me {bottom:var(--floor);right:calc(var(--right) + 104px)}
- .map-controls #dimension {right:calc(var(--right) + 160px);bottom:var(--floor)}
- #city-tools button span {display:none}
- #city-tools button {padding:0}
 }
 @media(max-width:700px) and (max-height:620px) {
  :root {--control-stack:112px}
  #results:not(:empty) {max-height:min(44dvh,14rem)}
  .radar-mode main:has(#radar-card:not([hidden])) #radar-bar {display:none}
- .radar-mode main:has(#radar-card:not([hidden])) #dimension,body:not(.radar-mode) #dimension {right:calc(var(--right) + 160px)}
 }
 @media(max-width:520px) and (max-height:620px) {
  .map-controls #near-me {bottom:calc(var(--floor) + 56px);right:var(--right)}
- .map-controls #dimension,.radar-mode main:has(#radar-card:not([hidden])) #dimension,body:not(.radar-mode) #dimension {
-  bottom:calc(var(--floor) + 56px);right:calc(var(--right) + 56px)
- }
 }
 @media(max-width:700px) and (max-height:470px) {
  .selection-title {padding-block:0}
@@ -316,7 +293,6 @@
  #radar-bar .list-button {display:none}
  #radar-count {font-size:clamp(13px,.8125rem,18px)}
  .view-total {display:inline-block}
- #city-tools {gap:2px}
 }
 /* Preserve room for the query as the user increases text size. */
 @container (width < 22rem) {

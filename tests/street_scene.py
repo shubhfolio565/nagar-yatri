@@ -26,6 +26,8 @@ def check(browser, url, lightweight=False):
     page.goto(url, wait_until="domcontentloaded")
     get = page.locator
     expect(get(".model canvas")).to_be_visible(timeout=90000)
+    expect(get("#dimension")).to_have_count(0)
+    assert page.evaluate("map.getPitch()===City.tilt")
     if lightweight:
         expect(get(".model.mesh")).to_have_count(0)
         assert get(".model canvas").evaluate("el=>getComputedStyle(el).opacity")== "1"
@@ -44,17 +46,19 @@ def check(browser, url, lightweight=False):
         get("#clouds").check()
         expect(get(".weather-edge")).to_be_visible()
         get(".map-key > summary").click()
-        get("#dimension").click()
+        page.evaluate("void map.jumpTo({pitch:0})")
         page.wait_for_function("map.getPitch()===0 && !document.querySelector('.mesh')")
         expect(get(".weather-edge")).to_be_hidden()
-        get("#dimension").click()
+        get(".map-key > summary").click()
+        get("#reset-city").click()
         page.wait_for_function("map.getPitch()>45 && document.querySelector('.mesh')")
         get("#zoom-in").click()
         page.wait_for_function("map.getZoom()>17 && !map.isMoving()")
         assert page.evaluate("document.querySelector('.model .tiny-bus').getBoundingClientRect().width>0")
+        get(".map-key > summary").click()
         get("#reset-city").click()
         page.wait_for_function("Math.abs(map.getZoom()-City.zoom)<.01 && !map.isMoving()")
-        print("3D, zoom, cloud control, GPS transition, 2D switch and reset passed",flush=True)
+        print("3D, zoom, cloud control, GPS transition, flat gesture and city reset passed",flush=True)
     assert not errors, errors
     page.close()
 

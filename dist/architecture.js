@@ -46,6 +46,10 @@ const fragmentShader=`
    vec3 pane=mix(vec3(.31,.39,.425),vec3(.54,.63,.65),tone);
    pane+=vec3(.13,.125,.11)*inside(q.y,sill+.06,.54,aa.y);
    pane*=1.-.23*inside(q.y,.715,.83,aa.y);
+   // A few panes catch warm light. Keep the effect tied to the window,
+   // independent of the camera, so that it never sparkles during rotation.
+   float reflected=smoothstep(.915,.97,tone)*smoothstep(.3,.75,variation);
+   pane=mix(pane,vec3(.98,.81,.56),reflected*.82);
    pane+=vec3(.22,.19,.14)*inside(q.x,.475,.515,aa.x);
    float detail=legibility*step(.5,bays);
    col=mix(col,pane,detail*arch*.94);
@@ -225,9 +229,9 @@ export function architecture(scene){
      const hash=Math.imul(Math.round(lng*1e6),374761393)+Math.imul(Math.round(lat*1e6),668265263);
      const seed=(Math.imul(hash^(hash>>>13),1274126177)>>>0)/4294967296;
      block(data,rings,base,top,seed,zoom>=16.65);
-     if(zoom>=16&&props.length<360&&seed*37%1>.52){
+     if(zoom>=16&&props.length<360&&seed*37%1>(top>18?.39:.75)){
       const fixture=equipment(rings,top,seed);
-      if(fixture)props.push(fixture);
+      if(fixture)props.push({...fixture,scale:.72+.28*(seed*11%1)});
      }
      count++;
     }

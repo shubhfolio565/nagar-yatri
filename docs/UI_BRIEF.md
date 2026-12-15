@@ -1,6 +1,6 @@
 # Nagar Yatri · A simpler Bengaluru bus map
 
-**Editor handoff · 15 December 2026** · [Live Site](https://nagar-yatri.beigemotor3.chatgpt.site/) · [v37 screenshots](illustrated/README.md) · [Project history](../PROJECT_CONTEXT.md)
+**Editor handoff · 15 December 2026** · [Live Site](https://nagar-yatri.beigemotor3.chatgpt.site/) · [Map and bus controls](illustrated/README.md#map-and-bus-controls) · [Art direction](illustrated/DESIGN.md) · [Project history](../PROJECT_CONTEXT.md)
 
 A rider should be able to answer four questions quickly. **Which bus do I take? Where do I board? How long will it take? What will I pay?** Show the journey on the map and let the rider open the details they need.
 
@@ -16,16 +16,16 @@ version and other editors’ changes before editing.
 Try the app as a first-time bus rider on a phone and desktop. Audit every
 screen and interaction. Fix the most confusing steps, remove redundant
 controls and put secondary details behind a tap. Keep the illustrated city,
-skippable intro and full-screen live map. Default to 3D. Remove the visible
-2D/3D switch and keep an automatic fallback for unsupported devices.
+skippable intro and full-screen live map. Keep 3D as the default, the mode switch
+hidden and automatic fallback available for unsupported devices.
 
 Extend Plan trip from A to B. Show a few useful choices with route numbers,
 changes, scheduled journey time, kilometres and fare in ₹. Selecting one
 trip should show all its legs, boarding, changes and exit on the map.
 Use trustworthy sources. Label estimates and missing data honestly.
 
-Unify the favicon, header bus, vehicle models, old blue dots, groups,
-route lines and selection states. Keep the same identity across releases.
+Reuse the shared header and favicon bus, route colours, marker shapes
+and selection states. Follow docs/illustrated/DESIGN.md for art direction.
 Use plain language and one clear primary action per step.
 
 Implement and test the improvements using the checks in docs/UI_BRIEF.md.
@@ -35,16 +35,16 @@ release to the same Site, preserve its audience, push to GitHub and update
 the handoff with the verified commit and version.
 ```
 
-## What is live today
+## Progress since v37
 
-[Site v37](https://github.com/shubhfolio565/nagar-yatri/commit/7d5367b5d00889c50c6e0e4d0b463df9c3630b24) is the verified baseline. The right-hand column is pending.
+[Site v37](https://github.com/shubhfolio565/nagar-yatri/commit/7d5367b5d00889c50c6e0e4d0b463df9c3630b24) is the comparison baseline. Check [the latest release record](../PROJECT_CONTEXT.md) before publishing. The controls and visual identity have received a first pass. **Whole-trip planning is the main open task.**
 
-| Area | Shipped in or before v37 | Next change |
+| Area | Current implementation | Remaining work |
 | --- | --- | --- |
-| Map | Skippable illustrated bus intro, 47° city view, textured streets, trees, detailed buildings, optional clouds, 2D switch and Canvas fallback | Keep the artwork. Remove the mode switch and simplify the controls. |
-| Finding a bus | Route and stop search, live reports, grouped vehicles, Follow bus, directions, stop lists, sharing and timetables | Put the selected bus and its direction first. Move fleet statistics, filters and secondary actions out of the way. |
+| Map | Skippable illustrated bus intro, 47° city view, textured streets, trees, detailed buildings, optional clouds, Map tools, flat gesture and Canvas fallback | Check reset and gestures on a physical phone. |
+| Finding a bus | Route and stop search, live reports, grouped vehicles, Follow bus, directions, stop lists, sharing and timetables | Check the shorter bus card, Bus details and filters with first-time users. Review the prominence of the fleet count. |
 | Plan trip | From and To stop suggestions, swap, direct options or one change, scheduled times by leg and boarding and exit highlights in the stop list | Add one whole-trip summary with fare, elapsed time and distance. Preview all ridden segments together. |
-| Identity | Warm panels, illustrated header bus and service badges. The favicon still uses the older blue artwork. | Adopt one permanent bus mark and a shared palette for every marker and control. |
+| Identity | The tab and header share one illustrated bus. Badges, vehicles and route lines use shared colours. | Verify the favicon on installed devices and legibility in daylight. |
 
 The [v37 comparison](illustrated/README.md#same-street-same-camera) covers Cubbon Park, UB City, residential streets, a selected 500-D and the phone planner. The release passed WebGL and Canvas journey checks, tile recovery, location denial, missing headings, stale reports and overlapping buses. Phone and keyboard checks used Chromium emulation. Real-device performance, outdoor legibility and GPS accuracy still need field checks.
 
@@ -62,7 +62,7 @@ For each control, ask what decision it helps the rider make **right now**. Keep 
 
 Keep the map full screen. Avoid a permanent sidebar, top strip or statistics panel. Remove duplicate labels and take demo controls and outage simulation out of the normal rider flow. Retain a separate way to test those states. Keep errors actionable and never make old reports look current.
 
-Use 3D on capable devices. Remove the visible switch, obsolete help text and any empty space it leaves. Reset should restore the illustrated view. Keep the map usable automatically if WebGL fails, and keep lightweight selectable buses if Three.js fails. Respect reduced motion.
+Use 3D on capable devices. Keep the visible mode switch out of the interface. Reset should restore the illustrated view. Keep the map usable automatically if WebGL fails, and keep lightweight selectable buses if Three.js fails. Respect reduced motion.
 
 ## 2. Make A-to-B planning useful
 
@@ -91,7 +91,7 @@ Keep the rest of a valid trip usable when one value is unavailable. Where no ser
 - **Favicon.** Simplify the illustrated header bus into one recognisable mark. Use the same silhouette and colours in the header, browser tab and icon fallbacks. Replace the old SVG and ICO together. Check 16, 32 and 48 px on light and dark tabs and after reload. Keep one source asset and reuse it across releases.
 - **Map symbols.** Review the legacy bright blue dots, bus bodies, numbered groups, stops, location dot, route lines, badges, selected rings and map key together. Give each a distinct shape, label or outline. A grouped count, a single bus and the rider’s location must be distinguishable without colour. Keep route-family and status meanings consistent across map, search, planner, details and fallback.
 - **Colour and spacing.** Start with warm paper `#FFFBF3`, dark ink `#283B43` and deep blue `#315F80`. Keep the ochre ground, sage parks, grey-blue roads and sparse gulmohar accents. Use 8 px spacing, 16 px body and input text, 44 px targets, visible focus and at least 4.5:1 contrast for regular text. Check contrast against the rendered map.
-- **Artwork.** Keep the bus easier to spot than the street details. Preserve anchored textures, clear streets, restrained shadows and decorative clouds. [Tiny BLR](https://tiny-blr.notacp.workers.dev/) informed the visual style. [The original illustration brief](https://github.com/shubhfolio565/nagar-yatri/blob/b6df4ea8961383e878a697eeaebb60bac935fb9a/docs/UI_BRIEF.md) documents the palette and geometry. This handoff supersedes its instruction to retain a manual map switch.
+- **Artwork.** Keep the bus easier to spot than the street details. Preserve anchored textures, clear streets, restrained shadows and decorative clouds. [Tiny BLR](https://tiny-blr.notacp.workers.dev/) informed the visual style. [The illustrated map brief](illustrated/DESIGN.md) documents the palette and geometry.
 
 ## Where to start
 
@@ -110,5 +110,5 @@ Reuse the existing map stack, feeds and attribution. Keep the app free of paid A
 - [ ] Try desktop, 390 × 844, 320 px width, short landscape, 200% text and the phone keyboard. Verify focus order, safe areas, touch targets, visible attribution and a selected bus clear of the sheet.
 - [ ] Search 500-D, follow a report, inspect its timetable and close it. Switch 215-B direction. Test stale, missing and overlapping reports, location denial, interrupted tiles, reduced motion and recovery.
 - [ ] Plan Hebbala to Central Silk Board, swap endpoints and verify the selected route. Try Kengeri Railway Station to Attibele via Corporation if the current schedule permits. Check every leg, transfer wait, fare basis and distance against sources. Cover missing fares, missing shapes, repeated stops, midnight and no service.
-- [ ] Update the old switch assertions in `tests/city_trip.py` and `tests/street_scene.py`. Prove the switch is absent, 3D opens by default, reset works and automatic fallback remains usable. Run the [existing checks](illustrated/README.md#reproduce-the-checks) and add tests for fare, time and distance. Keep fixtures out of production.
+- [ ] Re-run the updated camera checks in `tests/city_trip.py` and `tests/street_scene.py`. Prove the switch is absent, 3D opens by default, reset works and automatic fallback remains usable. Run the [existing checks](illustrated/README.md#reproduce-the-checks) and add tests for fare, time and distance. Keep fixtures out of production.
 - [ ] Reconcile concurrent changes, verify the deployed build on the existing public URL and update [PROJECT_CONTEXT.md](../PROJECT_CONTEXT.md) with evidence, limits, remaining work, application commit and Site version.

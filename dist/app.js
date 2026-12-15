@@ -11,6 +11,10 @@ let focusedStopId=null;
 let cameraIntent=0;
 let historyDepth=history.state?.nagarDepth || 0;
 const params = new URLSearchParams(location.search);
+// Keep simulated data out of the rider interface. The explicit fixture view
+// is available to the outage and recovery tests without changing shared links.
+const testFleet=params.get('testFleet')==='1';
+if(testFleet)document.querySelectorAll('#demo-only,.demo-guide').forEach(el=>el.hidden=false);
 let radarMode = !['explore','route','id','shape','toward','stop'].some(key=>params.has(key));
 document.body.classList.toggle('radar-mode',radarMode);
 const mapElement=$('map');
@@ -18,10 +22,10 @@ let radar;
 let pathRequest=0;
 let focusedPattern=null;
 let busPatternChoice=null;
-function paintRadarPath(points=[],ids=[],color='#2563eb',index=-1){
+function paintRadarPath(points=[],ids=[],color=RouteBadges.palette.standard.color,index=-1){
  if(!ready || !radarMode)return;
  const stopStyles=ids.map((id,i)=>({
-  color:i===index?'#e11d48':i===0?'#15803d':i===ids.length-1?'#dc2626':i<index?'#94a3b8':color,
+  color:i===index?'#ad4838':i===0?'#247054':i===ids.length-1?'#a34928':i<index?'#879697':color,
   terminal:i===0 || i===ids.length-1 || i===index
  }));
  if(canvasMap){canvasMap.draw(points,ids,stops,false,[],{color,stopStyles});return}
@@ -135,7 +139,7 @@ for(const event of ['pointerdown','wheel','keydown']){
  mapElement.addEventListener(event,()=>{cameraIntent++},{passive:true});
 }
 // Map controls sit outside the map element. A late shape must respect those gestures too.
-for(const id of ['zoom-in','zoom-out','near-me','reset-city','turn-city','dimension']){
+for(const id of ['zoom-in','zoom-out','near-me','reset-city','turn-city']){
  $(id).addEventListener('click',()=>{cameraIntent++});
 }
 // Keep browser history and the explicit Back control on the same selection stack.
@@ -315,7 +319,7 @@ function setStopOnly(active) {
  $('leg-note').hidden=true;
  if(active)$('schedule').replaceChildren();
  $('live').disabled=active;
- $('demo').disabled=active;
+ $('demo').disabled=active || !testFleet;
  if(active && ($('demo').checked || $('live').checked)){
   $('live').checked=false;
   $('demo').checked=false;
@@ -384,16 +388,17 @@ function draw(moveCamera=true){
  if(!ready)return;
  if(moveCamera)resizeSelectionMap();
  const ids=current>=0?routes[current][2]:[];
- if(canvasMap){canvasMap.draw(line,ids,stops,moveCamera && !focusedStopId,ids.length ? directionArrows : [],null,selectionPadding());if(moveCamera && focusedStopId)showStop(focusedStopId);demo();return}
+ const color=RouteBadges.forRoute(routes[current]?.[0]).color;
+ if(canvasMap){canvasMap.draw(line,ids,stops,moveCamera && !focusedStopId,ids.length ? directionArrows : [],null,selectionPadding(),color);if(moveCamera && focusedStopId)showStop(focusedStopId);demo();return}
  map.getSource('direction-arrows').setData({type:'FeatureCollection',features:(ids.length ? directionArrows : []).map(a=>({
   type:'Feature', geometry:{type:'Point',coordinates:a.point}, properties:{bearing:a.bearing,minZoom:a.minZoom}
  }))});
- map.getSource('path').setData({type:'FeatureCollection',features:line.length>1?[{type:'Feature',geometry:{type:'LineString',coordinates:line},properties:{}}]:[]});
+ map.getSource('path').setData({type:'FeatureCollection',features:line.length>1?[{type:'Feature',geometry:{type:'LineString',coordinates:line},properties:{color}}]:[]});
  if (map.getLayer('nearby-stops')) {
   const iconOpacity = ids.length ? ['case',['in',['get','id'],['literal',ids]],0,1] : 1;
   map.setPaintProperty('nearby-stops','icon-opacity',iconOpacity);
  }
- map.getSource('stations').setData({type:'FeatureCollection',features:ids.map(id=>({type:'Feature',geometry:{type:'Point',coordinates:stops[id].slice(1)},properties:{id}}))});
+ map.getSource('stations').setData({type:'FeatureCollection',features:ids.map(id=>({type:'Feature',geometry:{type:'Point',coordinates:stops[id].slice(1)},properties:{id,color}}))});
  if(moveCamera && focusedStopId)showStop(focusedStopId);
  else if(moveCamera && ids.length){
   const extent=line.length ? line : ids.map(id=>stops[id].slice(1));
@@ -691,14 +696,14 @@ async function initializeWebGL() {
  map.addLayer({id:'route-casing',type:'line',source:'path',minzoom:8,layout:lineLayout,paint:{
   'line-color':'#ffffff','line-width':['interpolate',['linear'],['zoom'],8,3.5,11,4.5,14,6]}});
  map.addLayer({id:'route-line',type:'line',source:'path',minzoom:8,layout:lineLayout,paint:{
-  'line-color':'#3470ed','line-width':['interpolate',['linear'],['zoom'],8,1.5,11,2.5,14,4]}});
+  'line-color':['get','color'],'line-width':['interpolate',['linear'],['zoom'],8,1.5,11,2.5,14,4]}});
  if(map.hasImage('direction-chevron')) map.addLayer({
   id:'route-direction',type:'symbol',source:'direction-arrows',minzoom:13,
   filter:['>=',['zoom'],['get','minZoom']],
   layout:{'icon-image':'direction-chevron','icon-rotation-alignment':'map','icon-rotate':['get','bearing'],'icon-allow-overlap':true,'icon-ignore-placement':true}
  });
  map.addLayer({id:'stop-points',type:'circle',source:'stations',minzoom:11.5,paint:{
-  'circle-color':'#ffffff','circle-stroke-color':'#184cbe','circle-stroke-width':['interpolate',['linear'],['zoom'],11.5,1,14,2],'circle-radius':['interpolate',['linear'],['zoom'],11.5,1.75,14,4]}});
+  'circle-color':'#ffffff','circle-stroke-color':['get','color'],'circle-stroke-width':['interpolate',['linear'],['zoom'],11.5,1,14,2],'circle-radius':['interpolate',['linear'],['zoom'],11.5,1.75,14,4]}});
  map.addSource('bus-focus',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
  const focusLine={type:'line',source:'bus-focus',filter:['==',['geometry-type'],'LineString'],layout:lineLayout};
  map.addLayer({...focusLine,id:'bus-focus-casing',paint:{'line-color':'#ffffff','line-width':7}});

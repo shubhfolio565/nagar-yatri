@@ -1,6 +1,20 @@
 # Illustrated Bengaluru
 
-[Open Nagar Yatri](https://nagar-yatri.beigemotor3.chatgpt.site/) · [Design brief](../UI_BRIEF.md) · [Tiny BLR reference](https://tiny-blr.notacp.workers.dev/)
+[Open Nagar Yatri](https://nagar-yatri.beigemotor3.chatgpt.site/) · [Art direction](DESIGN.md) · [Next feature brief](../UI_BRIEF.md) · [Tiny BLR reference](https://tiny-blr.notacp.workers.dev/)
+
+## Map and bus controls
+
+These views use a **test bus** to make the spacing reproducible. Its route, location and freshness are illustrative. This test vehicle is absent from the published app. The desktop captures use a 1280 × 830 viewport. The phone uses 390 × 844 Chromium emulation.
+
+[![Illustrated Cubbon Park, textured ground and compact controls](controls/park.jpg)](controls/park.jpg)
+
+[Inspect the roofs, shadow lines and windows at UB City](controls/towers.jpg) · [Earlier map comparisons](#same-street-same-camera)
+
+| Home | Map tools | Selected bus | Search |
+| --- | --- | --- | --- |
+| [![Floating search and status](controls/phone.jpg)](controls/phone.jpg) | [![Expandable map settings](controls/tools.jpg)](controls/tools.jpg) | [![First actions on a selected bus](controls/bus.jpg)](controls/bus.jpg) | [![500-D suggestions](controls/search.jpg)](controls/search.jpg) |
+
+The separate mode button and persistent row of map settings are gone. Open **Map tools** for labels, rotation, reset, filters and clouds. Reset restores the tilted view on WebGL. The bus card leads with route, destination when known, GPS age and **Follow bus**. Open **Bus details** for secondary information. The blue location halo marks the rider. A warm ring marks a selection. The header and tab icon share [one bus illustration](controls/icons.png), checked at 16, 32 and 48 px on light and dark backgrounds.
 
 ## Published map
 
@@ -39,12 +53,12 @@ The 500-D bus is a controlled test report at the camera centre, independent of t
 
 ## What the reference changed
 
-- **Overview** — The airport scene has a calm centre, low-contrast ground and moving cloud edges. The bus map keeps the centre clear for bus groups and route labels. Ground patterns sit below roads. Fine façades disappear when zooming out. Clouds can be disabled in **Map key**.
+- **Overview** — The airport scene has a calm centre, low-contrast ground and moving cloud edges. The bus map keeps the centre clear for bus groups and route labels. Ground patterns sit below roads. Fine façades disappear when zooming out. Clouds can be disabled in **Map tools**.
 - **Neighbourhood** — The reference separates its paved areas, grass and dry fields with small shifts in colour. Here, warm washes break up clear ground. Grey-blue streets carry thin ivory marks. The park has open areas between clusters of trees. The purple 500-D badge keeps its service colour.
 - **Street** — The reference uses thin edges on roofs and small cast shadows. A shared height scale keeps the street visible between towers. Individual footprints determine roof colours and windows. One UB City feature reported a base at 120 metres and a top at 5 metres. Both drawing passes now handle inverted values consistently.
 - **Controls** — The single subject of the opening screen, corner controls and quiet panel colours draw on the reference. Search, trip planning, vehicle freshness, following, direction choices and timetables belong to the bus workflow. No aircraft, airport assets or simulated traffic were added.
 
-Buildings use real mapped footprints where available. Heights are compressed. Glazing, roof equipment, paint, planting, markings, shadows and clouds are illustrations. They give no information about weather, property, accessibility or current street conditions. A clipped footprint may retain the simpler base extrusion so it has no false seam at a tile edge. Missing Three.js leaves selectable lightweight buses. The 2D option and the separate Canvas fallback retain their flat streets.
+Buildings use real mapped footprints where available. Heights are compressed. Glazing, roof equipment, paint, planting, markings, shadows and clouds are illustrations. They give no information about weather, property, accessibility or current street conditions. A clipped footprint may retain the simpler base extrusion so it has no false seam at a tile edge. Missing Three.js leaves selectable lightweight buses. A flat camera gesture and the automatic Canvas fallback retain flat streets.
 
 ## Reproduce the checks
 

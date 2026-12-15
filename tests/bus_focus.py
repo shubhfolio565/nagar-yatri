@@ -45,14 +45,14 @@ with sync_playwright() as pw:
     expect(page.locator('#radar-count')).to_contain_text('362-C · 2 reported')
     expect(page.locator('[data-radar-key="bus:unknown"]')).to_have_count(0)
     expect(target).to_have_attribute('aria-pressed', 'true')
-    expect(page.locator('#radar-all')).to_be_focused()
+    expect(page.locator('#follow-bus')).to_be_focused()
     expect(page.locator('#radar-variants')).to_be_hidden()
     if not args.canvas:
         page.wait_for_function("map.querySourceFeatures('bus-focus').some(f=>f.geometry.type==='Point')")
         page.wait_for_function("map.queryRenderedFeatures({layers:['bus-focus-stops']}).length > 0")
         features = page.evaluate("""() => map.querySourceFeatures('bus-focus').map(f=>[f.geometry.type,f.properties.color])""")
-        assert ['LineString','#2563EB'] in features
-        assert all(['Point',c] in features for c in ['#15803d','#dc2626','#e11d48','#94a3b8'])
+        assert ['LineString','#315F80'] in features
+        assert all(['Point',c] in features for c in ['#247054','#a34928','#ad4838','#879697'])
     camera = "() => canvasMap ? [canvasMap.zoom(),...canvasMap.project([77.59,12.97])] : [map.getZoom(),...map.getCenter().toArray()]"
     frame = page.evaluate(camera)
     page.locator('#radar-refresh').click()

@@ -49,11 +49,4 @@
    changed.observe(dialog,{attributes:true,attributeFilter:['open']});
   }
  }
- const tools=document.getElementById('city-tools');
- const dock=matchMedia('(min-width: 851px) and (min-height: 700px)');
- function layout(){
-  if(dock.matches)document.querySelector('.intro').append(tools);
-  else document.getElementById('dimension').before(tools);
- }
- layout();dock.addEventListener('change',layout);
 })();

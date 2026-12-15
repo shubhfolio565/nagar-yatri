@@ -37,17 +37,21 @@ with sync_playwright() as pw:
     page.wait_for_function("typeof ready !== 'undefined' && ready && routes.length",timeout=90000)
     get=page.locator
     assert get('.intro').bounding_box()['width']>=365
+    expect(get('#dimension')).to_have_count(0)
+    expect(get('#demo')).to_be_hidden()
+    expect(get('#bus-labels')).to_be_hidden()
+    get('.map-key > summary').click()
     if not args.canvas:
         page.wait_for_function("map.getPitch()>45 && document.querySelector('.model canvas')")
         get('#turn-city').click()
         page.wait_for_function('map.getBearing()>0')
-        get('#dimension').click()
-        page.wait_for_function('map.getPitch()===0')
-        get('#dimension').click()
-        page.wait_for_function('map.getPitch()>45')
+    else:
+        expect(get('#turn-city')).to_be_hidden()
+        assert page.evaluate('Boolean(canvasMap)')
     get('#bus-labels').click()
     expect(get('#bus-labels')).to_have_attribute('aria-pressed','false')
     get('#bus-labels').click()
+    get('.map-key > summary').click()
     get('#fleet-open').click()
     get('#everywhere').click()
     get('#bus-lookup').fill('ny42')
@@ -80,6 +84,15 @@ with sync_playwright() as pw:
     option.click()
     expect(get('#leg-note')).to_contain_text('Hebbala')
     expect(get('#live')).to_be_checked()
+    expect(get('#demo')).to_be_hidden()
+    expect(get('#fleet-outage')).to_be_hidden()
+    if not args.canvas:
+        page.wait_for_function("""async () => {
+            const [path, stops] = await Promise.all(['path','stations'].map(id => map.getSource(id).getData()));
+            const color = RouteBadges.forRoute('500-D').color;
+            return path.features.length > 0 && stops.features.length === 36 &&
+                [...path.features, ...stops.features].every(feature => feature.properties.color === color);
+        }""",timeout=30000)
     get('#schedule summary').click()
     expect(get('#schedule .trip-times li')).to_have_count(36,timeout=15000)
     get('#schedule .times button').first.click()

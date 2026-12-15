@@ -56,20 +56,24 @@ def run(url, output, canvas):
         activate(cluster)
         expect(page.locator('[aria-label^="Choose from"]')).to_be_visible()
         activate(page.locator('[aria-label^="Choose from"]'))
-        expect(page.locator("#radar-all")).to_be_focused()
+        expect(page.locator("#follow-bus")).to_be_focused()
         expect(page.locator("#radar-name")).to_have_text("Route 500-D")
         picker=page.locator("#radar-members")
         expect(picker.locator("option")).to_have_count(2)
         picker.select_option("2")
         expect(page.locator("#radar-name")).to_have_text("Route V-500D")
-        expect(page.locator("#radar-detail")).to_contain_text("Stale")
+        expect(page.locator("#gps-age")).to_be_visible()
+        expect(page.locator("#gps-age")).to_contain_text("Stale")
+        expect(page.locator("#vehicle-facts")).to_be_hidden()
+        activate(page.locator("#radar-detail summary"))
+        expect(page.locator("#vehicle-facts")).to_be_visible()
         expect(page.locator("#radar-detail")).to_contain_text("Bus 2")
         expect(page.locator("#radar-detail")).to_contain_text("Heading unknown")
         expect(page.locator(".radar-marker[aria-pressed=true] b")).to_have_text("V-500D")
         page.screenshot(path=str(output/"busy.jpg"),type="jpeg",quality=82)
         style=page.locator(".radar-marker[aria-pressed=true] b").evaluate(
             "el=>[getComputedStyle(el).backgroundColor,getComputedStyle(el).color]")
-        assert style==["rgb(5, 150, 105)","rgb(5, 10, 18)"],style
+        assert style==["rgb(36, 112, 84)","rgb(255, 255, 255)"],style
 
         state["code"]=503
         refresh()

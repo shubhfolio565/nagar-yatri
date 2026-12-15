@@ -92,8 +92,6 @@ const City = (()=>{
   for(const l of scene.getStyle().layers)if(l.id===layer||/^(paint-|lane-|block-shadow)/.test(l.id)){
    scene.setLayoutProperty(l.id,'visibility',next?'visible':'none');
   }
-  const toggle=$('dimension');
-  toggle.textContent=next?'2D':'3D';toggle.setAttribute('aria-label',next?'Switch to flat map':'Switch to 3D map');
   scene.easeTo({pitch:next?tilt:0,bearing:next?angle:0,duration:reduced.matches?0:480});
  }
  function attach(map){
@@ -103,8 +101,7 @@ const City = (()=>{
   import('./streets.js').then(module=>module.mount(scene)).catch(error=>{
    console.warn('Detailed streets unavailable. Keeping simple markers.',error);
   });
-  $('dimension').hidden=false;$('turn-city').hidden=false;
-  $('dimension').onclick=()=>mode(!tilted);
+  $('turn-city').hidden=false;
   $('turn-city').onclick=()=>scene.rotateTo(scene.getBearing()+45,{duration:reduced.matches?0:340});
   function updateNorth(){
    document.body.style.setProperty('--north',-scene.getBearing()+'deg');
@@ -127,7 +124,10 @@ const City = (()=>{
   compact.addEventListener('change',hint);hint();
   $('reset-city').onclick=()=>{
    document.querySelector('.home-mark').click();
-   if(scene)scene.easeTo({center:home,zoom,bearing:tilted?angle:0,pitch:tilted?tilt:0,duration:reduced.matches?0:520});
+   if(scene){
+    if(!tilted)mode(true);
+    scene.easeTo({center:home,zoom,bearing:angle,pitch:tilt,duration:reduced.matches?0:520});
+   }
    else camera.go(home,15,reduced.matches?0:320);
   };
   $('bus-labels').onclick=()=>{
@@ -153,20 +153,20 @@ const City = (()=>{
   const top=(x,y,w,h,z,fill,edge)=>face([[x,y,z],[x+w,y,z],[x+w,y+h,z],[x,y+h,z]],fill,edge);
   const side=(x,z,w,h,fill)=>face([[x,7*ySign,z],[x+w,7*ySign,z],[x+w,7*ySign,z+h],[x,7*ySign,z+h]],fill);
   const end=(y,z,w,h,fill)=>face([[20*xSign,y,z],[20*xSign,y+w,z],[20*xSign,y+w,z+h],[20*xSign,y,z+h]],fill);
-  const family=RouteBadges.forRoute(v.route).color;
-  const body=group?'#1760de':el.classList.contains('old')?'#6584a9':family;
+  const family=el.style.getPropertyValue('--badge-fill') || RouteBadges.forRoute(v.route).color;
+  const body=el.classList.contains('old')?'#73868c':family;
   g.save();g.translate(1,3);g.shadowColor='#202d49bb';g.shadowBlur=6;top(-20,-7,40,14,0,'#29364899');g.restore();
   side(-20,2,40,13,body);end(-7,2,14,13,body);
-  side(-20,2,40,2,'#123159');end(-7,2,14,2,'#123159');
-  side(-20,6,40,1.5,'#e6f4ff');
-  for(let x=-18;x<17;x+=6)side(x,8,5.25,5.9,'#10293e');
+  side(-20,2,40,2,'#283b43');end(-7,2,14,2,'#283b43');
+  side(-20,6,40,1.5,'#ffedc9');
+  for(let x=-18;x<17;x+=6)side(x,8,5.25,5.9,'#334e59');
   for(let x of [-13,13]){
    const wheel=r=>Array.from({length:16},(_,i)=>[x+Math.cos(i*Math.PI/8)*r,7.1*ySign,2.6+Math.sin(i*Math.PI/8)*r]);
    face(wheel(2.8),'#10243b');face(wheel(1.15),'#a9c2d3');
   }
-  end(-6,7,12,7,'#10293e');end(-4,12,8,1.25,xSign>0?'#ffd369':'#6286a2');
+  end(-6,7,12,7,'#334e59');end(-4,12,8,1.25,xSign>0?'#ffd369':'#6286a2');
   for(let y of [-5.5,3.5])end(y,4,2,2,xSign>0?'#fff4bf':'#f65c44');
-  top(-20,-7,40,14,15,body,'#163861');top(-18,-6,35,12,15.1,'#fcfdff');
+  top(-20,-7,40,14,15,body,'#283b43');top(-18,-6,35,12,15.1,'#fcf0cf');
   top(-11,-4.2,12,8.4,15.2,'#cbdae4','#8a9dab');
   for(let x=-9;x<1;x+=2)top(x,-3,1,6,15.3,'#9ab2c6');
   if(!group && Number.isFinite(v.bearing))face([[6,-4,15.2],[15,0,15.2],[6,4,15.2]],body);

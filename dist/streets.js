@@ -49,7 +49,7 @@ function parts(){
 }
 function busParts(scene){
  const p=parts(),paint=parts(),shadow=parts(),heading=parts();
- const ink='#142e44',rim='#c0d6e1',white='#f9fbff',tyre='#162238';
+ const ink='#263e49',rim='#f6bc72',white='#fff2d3',tyre='#23343c';
  // Local +X is the front. The marker's centre sits between the wheel pairs.
  paint.box([0,0,7.8],[41,13,11.4],'white');
  p.box([0,0,1.85],[36,11.5,1.5],ink);
@@ -62,7 +62,7 @@ function busParts(scene){
   // Window mullions, door frames, mirrors and wheels.
   for(let i=0;i<7;i++){
    const x=-17+i*5.45;
-   p.box([x,side*6.61,10.35],[4.95,.22,4.54],i%3===0?'#32516a':'#25425e');
+   p.box([x,side*6.61,10.35],[4.95,.22,4.54],i%3===0?'#466774':'#354f5b');
    p.box([x,side*6.77,12.29],[4.85,.12,.37],'#7ba8bc');
   }
   for(const x of [-2,16.7])if(side===1){
@@ -90,8 +90,8 @@ function busParts(scene){
 }
 function roofs(scene,limit){
  const attic=parts(),panel=parts();
- attic.box([0,0,1],[5.6,3.5,2.05],'#c3bfb4');
- attic.box([0,0,2.1],[5.9,3.85,.3],'#fffdf3');
+ attic.box([0,0,1],[5.6,3.5,2.05],'#b59d83');
+ attic.box([0,0,2.1],[5.9,3.85,.3],'#eee4cb');
  attic.box([0,-1.83,.87],[1.16,.12,1.92],'#758290');
  for(const x of [-1.28,1.28]){
   attic.wheel([x,0,2.34],[.87,.16,.87],'#93a3ae',[PI/2,0,0]);
@@ -173,9 +173,9 @@ export function mount(map){
     if(variety>.932)add(grove.flowers,m);
    }
   }
-  for(const {x,y,orientation,height,solar} of buildings.rebuild(map,origin,units,maxTrees)){
+  for(const {x,y,orientation,height,solar,scale} of buildings.rebuild(map,origin,units,maxTrees)){
    pose.position.set(x,y,height);
-   pose.rotation.set(0,0,orientation);pose.scale.setScalar(1);pose.updateMatrix();
+   pose.rotation.set(0,0,orientation);pose.scale.setScalar(scale);pose.updateMatrix();
    add(solar?grove.panel:grove.attic,pose.matrix);
   }
   flush(grove);

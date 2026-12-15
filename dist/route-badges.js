@@ -1,11 +1,11 @@
 // Route badges describe the displayed route number. Service names come from the timetable.
 const RouteBadges = (() => {
  const palette = {
-  standard: { label: 'Other routes and unassigned buses', color: '#2563EB', ink: '#FFFFFF' },
-  vajra: { label: 'V routes', color: '#059669', ink: '#050A12' },
-  airport: { label: 'KIA airport routes', color: '#0284C7', ink: '#050A12' },
-  feederOr500: { label: 'MF and 500-series routes', color: '#7C3AED', ink: '#FFFFFF' },
-  kbsOrG: { label: 'KBS and G routes', color: '#EA580C', ink: '#050A12' }
+  standard: { label: 'Other routes and unassigned buses', color: '#315F80', ink: '#FFFFFF' },
+  vajra: { label: 'V routes', color: '#247054', ink: '#FFFFFF' },
+  airport: { label: 'KIA airport routes', color: '#096883', ink: '#FFFFFF' },
+  feederOr500: { label: 'MF and 500-series routes', color: '#705291', ink: '#FFFFFF' },
+  kbsOrG: { label: 'KBS and G routes', color: '#A34928', ink: '#FFFFFF' }
  };
  function forRoute(number) {
   const route = String(number ?? '').trim().toUpperCase();

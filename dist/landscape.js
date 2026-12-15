@@ -62,11 +62,69 @@ const Landscape=(()=>{
   }
   return ctx.getImageData(0,0,size,size);
  }
+ function patchwork(map){
+  let seed=1968;
+  const rand=()=>((seed=seed*16807%2147483647)/2147483647);
+  const size=1024;
+  const c=document.createElement('canvas');c.width=c.height=size;
+  const g=c.getContext('2d',{willReadFrequently:true});
+  const wash=['#dec4a2','#ebc6a3','#dfb792','#d4b698','#e3cba5','#e5c8a8','#c5ad91','#c8b48e','#bbac8a','#e7d3ae','#e6bc9a','#d8c19d'];
+  const n=7;
+  const grid=Array.from({length:n*n},()=>[.62*rand(),.5*rand()]);
+  function node(i,j){
+   const [u,v]=grid[(i+n)%n+((j+n)%n)*n];
+   return [(i+u)*size/n,(j+v)*size/n];
+  }
+  function pencil(points,color){
+   g.beginPath();g.moveTo(...points[0]);
+   for(const p of points.slice(1))g.lineTo(...p);
+   g.closePath();g.fillStyle=color;g.fill();g.lineWidth=1.5;g.strokeStyle='#7055384d';g.stroke();
+  }
+  g.fillStyle='#dec4a2';g.fillRect(0,0,size,size);
+  for(let i=0;i<n;i++)for(let j=0;j<n;j++){
+   const [a,b,d,e]=[node(i,j),node(i+1,j),node(i+1,j+1),node(i,j+1)];
+   const split=rand(),tone=()=>wash[Math.floor(wash.length*rand())];
+   const color=tone(),alt=tone(),f=.32+.38*rand();
+   const between=(p,q)=>[p[0]+f*(q[0]-p[0]),p[1]+f*(q[1]-p[1])];
+   for(const dx of [-size,0])for(const dy of [-size,0]){
+    g.setTransform(1,0,0,1,dx,dy);
+    if(split<.33){
+     const p=between(a,b),q=between(e,d);
+     pencil([a,p,q,e],color);pencil([p,b,d,q],alt);
+    }else pencil([a,b,d,e],color);
+   }
+  }
+  g.resetTransform();
+  for(let i=0;i<280;i++){
+   const r=15+rand()*90,x=r+(size-2*r)*rand(),y=r+(size-2*r)*rand();
+   const wash=g.createRadialGradient(x,y,0,x,y,r);
+   wash.addColorStop(0,i%3?'#fff5ce28':'#89764a32');wash.addColorStop(1,'#e2c59000');
+   g.fillStyle=wash;g.fillRect(x-r,y-r,r*2,r*2);
+  }
+  function flecks(k,color){
+   for(let i=0;i<k;i++){
+    const x=rand()*size,y=rand()*size;
+    g.fillStyle=color;
+    const s=.6+rand()*1.25;
+    g.beginPath();
+    for(const dx of [-1,0,1]){
+     g.moveTo(x,y);g.lineTo(x+(dx*1.55-.45)*s,y-(1.6+rand())*s);g.lineTo(x+(dx+.55)*s,y-1.1*s);
+    }
+    g.fill();
+    g.fillStyle='#fff4bd5a';g.fillRect(x-2,y+1,3,1);
+   }
+  }
+  flecks(1640,'#665b3854');
+  map.addImage('ochre',g.getImageData(0,0,size,size));
+  map.addLayer({id:'paint-earth',type:'background',minzoom:11,paint:{
+    'background-pattern':'ochre','background-opacity':['interpolate',['linear'],['zoom'],11,0,14,.34,16,.6,18,.73]}},'park');
+ }
  function add(map){
+  patchwork(map);
   const layers=map.getStyle().layers;
   map.addImage('paper-wash',grain(),{pixelRatio:1});
   map.addLayer({id:'paint-paper',type:'background',minzoom:11,
-   paint:{'background-pattern':'paper-wash','background-opacity':['interpolate',['linear'],['zoom'],11,0,15,.57,18,.66]}},'block-shadow');
+   paint:{'background-pattern':'paper-wash','background-opacity':['interpolate',['linear'],['zoom'],11,0,15,.44,18,.49]}},'block-shadow');
   map.addImage('copse',leaves(),{pixelRatio:1});
   for(const id of ['park','landcover_wood','landcover_grass']){
    const area=layers.find(l=>l.id===id);

@@ -31,10 +31,10 @@ export async function createCanvasMap(target, onStop, motionDuration, onBackgrou
  const route = new VectorSource(), network = new VectorSource();
  let routeStopIds = new Set();
  const casing = new Style({zIndex:0, stroke:new Stroke({color:'#fff', width:6, lineCap:'round', lineJoin:'round'})});
- const routeLine = new Style({zIndex:1, stroke: new Stroke({color: '#3470ed', width: 4})});
+ const routeLine = new Style({zIndex:1, stroke: new Stroke({color: RouteBadges.palette.standard.color, width: 4})});
  const stopDot = (radius, color) => new Circle({radius, fill: new Fill({color: '#fff'}), stroke: new Stroke({color, width: 2})});
  const chevron = new Style({zIndex:2, image:new Icon({src:'vendor/route-chevron.png',scale:0.5})});
- const selectedStop = new Style({zIndex:3, image: stopDot(5, '#184cbe')});
+ const selectedStop = new Style({zIndex:3, image: stopDot(5, RouteBadges.palette.standard.color)});
  const focusDots=new globalThis.Map();
  function focusDot({color,terminal},zoom){
   const radius=terminal?6:Math.min(5,Math.max(2,Math.round(zoom-9)*.5+2));
@@ -62,7 +62,7 @@ export async function createCanvasMap(target, onStop, motionDuration, onBackgrou
  map.addLayer(new VectorLayer({source: route, style(feature, resolution) {
   const zoom = view.getZoomForResolution(resolution) - zoomOffset;
   if(feature.get('focusStop'))return focusDot(feature.get('focusStop'),zoom);
-  if (zoom < 8 && !feature.get('color')) return;
+  if (zoom < 8 && !feature.get('focused')) return;
   if (feature.get('minZoom') !== undefined) {
    if (zoom < feature.get('minZoom')) return;
    chevron.getImage().setRotation(feature.get('bearing') * Math.PI / 180);
@@ -79,8 +79,8 @@ export async function createCanvasMap(target, onStop, motionDuration, onBackgrou
    }
    return selectedStop;
   }
-  routeLine.getStroke().setColor(feature.get('color') || '#3470ed');
-  const width = feature.get('color') ? 4 : zoom < 11 ? 1.5 + (zoom - 8) / 3 : Math.min(4, 2.5 + (zoom - 11) / 2);
+  routeLine.getStroke().setColor(feature.get('color') || RouteBadges.palette.standard.color);
+  const width = feature.get('focused') ? 4 : zoom < 11 ? 1.5 + (zoom - 8) / 3 : Math.min(4, 2.5 + (zoom - 11) / 2);
   routeLine.getStroke().setWidth(width);
   casing.getStroke().setWidth(width + 2);
   return [casing, routeLine];
@@ -139,7 +139,8 @@ export async function createCanvasMap(target, onStop, motionDuration, onBackgrou
    view.cancelAnimations();
    view.fit(new LineString(points.map(p=>fromLonLat(p))),{padding:[top,right,bottom,left],maxZoom:15+zoomOffset,duration:motionDuration(450)});
   },
-  draw(line, ids, stops, fitRoute, arrows, focus, fitInsets) {
+  draw(line, ids, stops, fitRoute, arrows, focus, fitInsets, routeColor=RouteBadges.palette.standard.color) {
+   selectedStop.getImage().getStroke().setColor(routeColor);
    routeStopIds = new Set(ids);
    nearbyLayer.changed();
    route.clear();
@@ -154,7 +155,8 @@ export async function createCanvasMap(target, onStop, motionDuration, onBackgrou
    const path=new LineString(coordinates.map(point=>fromLonLat(point)));
    if(line.length>=2){
     const pathFeature=new Feature(path);
-    if(focus)pathFeature.set('color',focus.color);
+    pathFeature.set('color',focus?.color || routeColor);
+    pathFeature.set('focused',Boolean(focus));
     route.addFeature(pathFeature);
    }
    if (fitRoute) {
