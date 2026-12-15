@@ -2,6 +2,12 @@
 
 Updated 15 December 2026 (IST). This is an edited project history for contributors starting a fresh Codex chat. Check the current repository and deployed version before acting on this snapshot.
 
+## Map and rider details UX · 15 December 2026
+
+Codex reviewed the live map, key, search results, stop, route and vehicle panels on v32. The update separates the close control and title from the scrolling list, adds an expand and collapse button to phone sheets with enough vertical space, aligns bus actions, wraps long destinations separately from route badges and connects stop rows visually. Search and the map key temporarily hide the selection where space is shared. Opening the key preserves the selection. The colors of route families and the distinction between provider timestamps and polling time remain in place. There are no feed changes.
+
+Retest with `tests/map_controls.py` on WebGL and Canvas, including the 320 × 425 large-text case. `tests/search_recovery.py` checks route labels and keyboard selection. `tests/rider_journeys.py` measures the recentered pin against the usable map below search or beside the desktop card. The previous full-canvas check was 28 px off on phones because the search area occupies the first 56 px. Check native keyboard and GPS behavior when hardware is available.
+
 ## Live map tile warning · 15 December 2026
 
 Codex published [v32](https://nagar-yatri.beigemotor3.chatgpt.site/) at 12:21 IST on 15 December from [application commit a520ff5](https://github.com/shubhfolio565/nagar-yatri/commit/a520ff53fc9ac617e79d33f4e4811204e8e16159). The public homepage and seven script and style assets matched the release. WebGL opened with 9,543 basemap features on desktop and 4,246 at 393 × 851. The touch-sized Canvas fallback also displayed the live fleet. All three opened with a clear notice area. The mobile checks used Chromium emulation. All 17 Node tests, five Python tests and the timetable baseline passed.

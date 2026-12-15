@@ -149,8 +149,15 @@ def run(args):
                 expect(pin).to_be_visible()
                 box = page.locator("#map").bounding_box()
                 tip = pin.bounding_box()
-                drift = [round(tip["x"]+tip["width"]/2-box["x"]-box["width"]/2,1),
-                         round(tip["y"]+tip["height"]-box["y"]-box["height"]/2,1)]
+                # The floating controls occupy part of the canvas. Center in the exposed area.
+                sheet = page.locator("#details").bounding_box()
+                search = page.locator(".search-pill").bounding_box()
+                if sheet["width"] < box["width"] * .65:
+                    left, top = sheet["x"] + sheet["width"], box["y"]
+                else:
+                    left, top = box["x"], search["y"] + search["height"]
+                drift = [round(tip["x"]+tip["width"]/2-(left+box["x"]+box["width"])/2,1),
+                         round(tip["y"]+tip["height"]-(top+box["y"]+box["height"])/2,1)]
                 report["centeredPinOffsetPx"] = drift
                 assert all(abs(n)<=3 for n in drift), drift
                 expect(page.locator("#stops [aria-current=location]").first).to_contain_text("Bellanduru")

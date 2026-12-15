@@ -73,6 +73,34 @@ def run(site, canvas):
             hit(close)
             if attribution.is_visible():
                 hit(attribution)
+            if w == 393:
+                # The pinned title has its own row, even after scrolling or opening the map key.
+                expand = page.locator("#details .sheet-size")
+                hit(expand)
+                sheet = page.locator("#details")
+                compact = sheet.bounding_box()["height"]
+                expand.tap()
+                expect(expand).to_have_attribute("aria-expanded", "true")
+                assert sheet.bounding_box()["height"] > compact
+                key = page.locator(".map-key > summary")
+                hit(key)
+                key.tap()
+                expect(sheet).to_be_hidden()
+                page.locator(".map-key").evaluate("el => el.scrollTop=el.scrollHeight")
+                hit(key)
+                key.tap()
+                expect(sheet).to_be_visible()
+                expand.tap()
+                expect(expand).to_have_attribute("aria-expanded", "false")
+                assert sheet.bounding_box()["height"] == compact
+                assert close.bounding_box()["y"]+44 <= page.locator("#details .panel-body").bounding_box()["y"]
+                hit(close)
+                search.fill("500-D")
+                expect(sheet).to_be_hidden()
+                assert page.locator("#map").bounding_box()["height"] == h
+                search.press("Escape")
+                expect(sheet).to_be_visible()
+                hit(close)
             close.tap()
             expect(page.locator("#details")).to_be_hidden()
             expect(page.locator("#radar-count")).to_contain_text("0 reported")

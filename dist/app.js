@@ -113,6 +113,7 @@ function startRadar(){
 }
 function setRadarMode(active){
  if(active===radarMode)return;
+ setExpanded($('details').querySelector('.sheet-size'),false);
  if(radarMode)paintRadarPath();
  radarMode=active;
  document.body.classList.toggle('radar-mode',active);
@@ -193,7 +194,10 @@ function routeChoice(parent,number,destination,action){
  badge.className='route-number';
  badge.textContent=number;
  RouteBadges.apply(badge,RouteBadges.forRoute(number));
- choice.append(badge,' · '+destination);
+ const label=document.createElement('span');
+ label.textContent=destination;
+ choice.append(badge,label);
+ choice.className='route-choice';
  return choice;
 }
 function motionDuration(pixels) {
@@ -265,7 +269,7 @@ function showStop(id) {
 }
 function browseStop(id) {
  $('shape-status').replaceChildren();
- $('details').scrollTop=0;
+ $('details').querySelector('.panel-body').scrollTop=0;
  setRadarMode(false);
  $('search').value='';
  $('results').replaceChildren();
@@ -349,9 +353,11 @@ function selectionPadding() {
  const gap=Math.min(36,Math.floor(Math.min(mapBox.width,mapBox.height)/9));
  const card=$(radarMode?'radar-card':'details').getBoundingClientRect();
  const searchBox=document.querySelector('.search-pill').getBoundingClientRect();
+ const statusBox=$('radar-bar').getBoundingClientRect();
+ const protectedTop=Math.max(searchBox.bottom,statusBox.bottom);
  const cardCoversLeft=card.width>0 && card.width<mapBox.width*.65 && card.top<mapBox.bottom;
  const left=cardCoversLeft ? Math.ceil(card.right-mapBox.left)+gap : gap;
- const top=cardCoversLeft ? gap : Math.min(Math.ceil(searchBox.bottom-mapBox.top)+gap,mapBox.height*.36);
+ const top=cardCoversLeft ? gap : Math.min(Math.ceil(protectedTop-mapBox.top)+gap,mapBox.height*.36);
  return {top:Math.floor(top),right:gap,bottom:gap,left};
 }
 function resizeSelectionMap() {
@@ -479,7 +485,7 @@ function toggleFleet() {
 }
 async function selectRoute(index,stopId=null){
  if(current!==index)selectedRouteBus=null;
- $('details').scrollTop=0;
+ $('details').querySelector('.panel-body').scrollTop=0;
  $('shape-status').replaceChildren();
  setRadarMode(false);
  const initialIntent=cameraIntent;
@@ -732,7 +738,16 @@ $('search').addEventListener('keydown',e=>{
  if(e.key==='Enter'){e.preventDefault();chooseSearchResult()}
  if(e.key==='ArrowDown'){e.preventDefault();$('results').querySelector('button')?.focus()}
 });
+// Each phone sheet owns its size and scroll position. A new selection starts compact.
+function setExpanded(control,expanded){
+ control.setAttribute('aria-expanded',String(expanded));
+ control.setAttribute('aria-label',expanded?'Collapse details':'Expand details');
+}
+for(const control of document.querySelectorAll('.sheet-size')){
+ control.onclick=()=>setExpanded(control,control.getAttribute('aria-expanded')!=='true');
+}
 const mapKey=document.querySelector('.map-key');
+mapKey.addEventListener('toggle',()=>{if(mapKey.open)mapKey.scrollTop=0});
 const searchRegion=document.querySelector('.intro');
 function dismissSuggestions(event){
  if(!searchRegion.contains(event.target) && $('search').value && $('results').childNodes.length){

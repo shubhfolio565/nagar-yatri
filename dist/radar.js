@@ -75,7 +75,11 @@ function initializeRadar(camera,showPath) {
   if(key!==selectionKey){
    const opening=!selected;
    selectionKey=key;selected=vehicle.id;focusedRoute=vehicle.route || null;
+   if(opening){
+    setExpanded(card.querySelector('.sheet-size'),false);
+   }
    card.hidden=false;
+   if(activated || opening)card.querySelector('.panel-body').scrollTop=0;
    get('radar-name').textContent=vehicle.route ? 'Route '+vehicleName(vehicle) : 'Route unconfirmed';
    get('radar-destination').textContent=vehicle.direction ? 'Toward '+RiderNames.sourceText(vehicle.direction,'unconfirmed destination') :
     vehicle.route ? 'Direction unconfirmed' : vehicle.assignment==='conflict'
