@@ -51,7 +51,7 @@ button,[type=checkbox],summary{cursor:pointer}
 .model .tiny-bus{position:absolute;left:-10px;top:-6px;width:64px;height:56px;pointer-events:none}
 .model i{display:none}
 .radar-marker.model b,.marker.model b {bottom:43px;left:50%;transform:translateX(-50%);border:1.5px solid white;padding:1px 6px;font-size:12px;max-width:134px;text-overflow:ellipsis;overflow:hidden;box-shadow:0 2px 6px #19365e40}
-.model.old b {background:#4f637d;border-style:dashed}
+.model.old b {border-style:dashed}
 .model:is(:hover,:focus-visible) .tiny-bus{filter:drop-shadow(0 0 3px white)}
 .radar-marker.model[aria-pressed=true],.marker.model[aria-pressed=true]{background:#fff9;box-shadow:0 0 0 3px #fff,0 0 0 6px #ec3266}
 .no-badges :is(.radar-marker,.marker):not([aria-pressed=true]):not(:hover):not(:focus-visible) b{display:none}
