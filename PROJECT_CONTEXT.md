@@ -2,6 +2,10 @@
 
 Updated 15 December 2026 (IST). This is an edited project history for contributors starting a fresh Codex chat. Check the current repository and deployed version before acting on this snapshot.
 
+## Illustrated Bengaluru · 15 December 2026
+
+Start with the [shared UI brief and copyable editor prompt](docs/UI_BRIEF.md). Codex is refining the map palette, tower facades, planting and controls. The starting point is v36. The proposed illustration modules are `dist/architecture.js` and `dist/landscape.js`. Coordinate changes to these and `dist/city.js` before merging. Compare the same camera views and test fallback rendering, mobile spacing and live selection before publication.
+
 ## Street detail and motion · 15 December 2026
 
 Codex published [Nagar Yatri v36](https://nagar-yatri.beigemotor3.chatgpt.site/) on 15 December from [2e3a76f](https://github.com/shubhfolio565/nagar-yatri/commit/2e3a76f91049caaea2bad3638779d77810e2ed7f). The public homepage and 19 sampled assets matched the release byte for byte. At 13:21 IST Chromium saw 3,945 reports, then 3,934 after an automatic refresh. The public checks covered city and close zooms, reset, the planner and the flat map. At 390 × 844 the citywide directory opened a 500-D bus, showed its route and timetable link, and followed the selected report to street level. That report was marked stale. The counts are snapshots of provider reports and do not measure fleet coverage or arrival accuracy.
