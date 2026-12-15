@@ -4,7 +4,7 @@
 
 A rider should be able to answer four questions quickly. **Which bus do I take? Where do I board? How long will it take? What will I pay?** Show the journey on the map and let the rider open the details they need.
 
-## Lighting · 15 December 2026
+## Published v41 · 15 December 2026
 
 Keep the [Bengaluru daylight cycle](light/README.md), vivid daytime greenery and water, golden evening, lit windows and street lamps. Let the light follow the season automatically. Check the loading screen, search, route details and planner at both noon and night. Keep family colours, fares and live reports independent of the time-of-day styling.
 
