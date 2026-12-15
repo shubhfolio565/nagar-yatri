@@ -1,0 +1,80 @@
+"""Run a controlled city tour in Chromium using a staged or published site."""
+import argparse
+import json
+import os
+from pathlib import Path
+import shutil
+import time
+
+from playwright.sync_api import expect, sync_playwright
+
+parser=argparse.ArgumentParser()
+parser.add_argument('url')
+parser.add_argument('--canvas',action='store_true')
+args=parser.parse_args()
+routes=json.loads((Path(__file__).parents[1]/'dist/data/routes.json').read_text())
+route=next(r for r in routes if r[0]=='500-D' and r[1]=='Central Silk Board')
+vehicle=dict(id='NY42', route=route[0],routeId=route[3],shapeId=route[4],direction=route[1],
+             assignment='trip',latitude=12.9744,longitude=77.5886,bearing=42,
+             service='ordinary',freshness='fresh',reportedStop=route[2][7])
+with sync_playwright() as pw:
+    proxy=os.getenv('HTTPS_PROXY')
+    flags=['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader','--use-gl=angle']
+    if args.canvas:
+        flags+=['--disable-webgl','--disable-gpu']
+    browser=pw.chromium.launch(executable_path=shutil.which('chromium'),args=flags,
+                              proxy={'server':proxy,'bypass':'localhost,127.0.0.1'} if proxy else None)
+    page=browser.new_page(ignore_https_errors=True,viewport={'width':390,'height':844},has_touch=True,reduced_motion='reduce')
+    page.set_default_timeout(45000)
+    errors=[]
+    page.on('pageerror',lambda error:errors.append(str(error)))
+    def report(r):
+        now=int(time.time())
+        r.fulfill(json=dict(mode='live',status='available',feedAt=now,vehicles=[dict(vehicle,fixAt=now-5)]))
+    page.route('**/api/bengaluru/live-vehicles*',report)
+    page.goto(args.url,wait_until='domcontentloaded')
+    page.wait_for_function("typeof ready !== 'undefined' && ready && routes.length",timeout=90000)
+    get=page.locator
+    assert get('.intro').bounding_box()['width']>=365
+    if not args.canvas:
+        page.wait_for_function("map.getPitch()>45 && document.querySelector('.model canvas')")
+        get('#turn-city').click()
+        page.wait_for_function('map.getBearing()>0')
+        get('#dimension').click()
+        page.wait_for_function('map.getPitch()===0')
+        get('#dimension').click()
+        page.wait_for_function('map.getPitch()>45')
+    get('#bus-labels').click()
+    expect(get('#bus-labels')).to_have_attribute('aria-pressed','false')
+    get('#bus-labels').click()
+    get('#fleet-open').click()
+    get('#everywhere').click()
+    get('#bus-lookup').fill('ny42')
+    get('#bus-rows button').first.click()
+    expect(get('#radar-pattern')).to_contain_text('36 timetable stops',timeout=30000)
+    get('#follow-bus').click()
+    expect(get('#follow-bus')).to_have_attribute('aria-pressed','true')
+    get('#bus-schedule summary').click()
+    expect(get('#bus-schedule .trip-times li')).to_have_count(36,timeout=20000)
+    get('#radar-close').click()
+    get('#plan').click()
+    get('#origin').fill('Hebbala')
+    get('#destination').fill('Central Silk Board')
+    get('#find-trips').click()
+    option=get('.journey .route-choice').filter(has_text='500-D').first
+    expect(option).to_be_visible(timeout=30000)
+    expect(get('.journey-time').first).to_contain_text('Scheduled',timeout=30000)
+    get('#swap').click()
+    expect(get('#origin')).to_have_value('Central Silk Board')
+    get('#swap').click()
+    option.click()
+    expect(get('#leg-note')).to_contain_text('Hebbala')
+    expect(get('#live')).to_be_checked()
+    get('#schedule summary').click()
+    expect(get('#schedule .trip-times li')).to_have_count(36,timeout=15000)
+    get('#schedule .times button').first.click()
+    get('#schedule select').first.select_option('6')
+    expect(get('#schedule .trip-times .chosen')).to_have_count(1)
+    assert not errors,errors
+    print("PASS", "Canvas" if args.canvas else "WebGL", 'fleet, follow, planner, swap, schedule, stop selection')
+    browser.close()

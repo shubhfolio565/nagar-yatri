@@ -44,6 +44,8 @@ def run(url, output, canvas):
 
         page.goto(url,wait_until="domcontentloaded")
         page.wait_for_function('typeof routes!=="undefined" && routes.length && ready',timeout=90000)
+        # Start over the fixture at overview scale, independent of the new city camera.
+        page.evaluate("() => canvasMap ? canvasMap.go([77.5946,12.9716],13,0) : map.jumpTo({center:[77.5946,12.9716],zoom:13})")
         cluster=page.locator(".radar-marker.cluster").first
         expect(cluster).to_be_visible(timeout=60000)
         def activate(button):
