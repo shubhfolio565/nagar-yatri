@@ -2,6 +2,14 @@
 
 Updated 15 December 2026 (IST). This is an edited project history for contributors starting a fresh Codex chat. Check the current repository and deployed version before acting on this snapshot.
 
+## Bus size at street zoom · 15 December 2026
+
+Codex integrated the [365-J zoom comparison](docs/illustrated/README.md#street-zoom) on the journey planner from `da113ae`. The earlier model reached its limit at zoom 18.84, while the streets continued widening through zoom 22. Keep the original opening scale. Above zoom 18, let a single bus grow gradually to a maximum side-on length of about 113 CSS pixels on desktop or 90 at 390 px width. A short map with an open sheet can further limit the size. Leave the route text at its normal size. Group counters stay compact. These are illustrations anchored to a reported position. The size communicates neither bus dimensions nor lane accuracy.
+
+`dist/city.js` owns the scale, roof projection, touch area and grouping distance shared with `dist/streets.js`, `dist/radar.js`, `dist/app.js` and the lightweight bus canvas. A short map puts the selected badge below the ring to avoid the controls. The flat map, data feeds, schedules, planner and fares are unchanged. Continue to use the [design notes](docs/illustrated/DESIGN.md#bus-size-at-street-level) and [test](tests/bus_zoom.py) when adjusting markers.
+
+The Sites preview relay timed out. Staged Chromium checks used candidate files and a browser-only test report near Himagiri. The test verified seven zoom values, front and rear targets, different bearings and pitches, grouped selection and clearance above the phone sheet at 390 × 844, 375 × 667, 320 × 568 and 568 × 320. Both Three.js and a blocked-module fallback passed. The 500-D WebGL journey, 30 Node tests, five Python tests and the 9,350-pattern timetable baseline passed. Mobile checks used emulation. Next, check pinch zoom and tap accuracy on low-memory Android and iOS. At extreme zoom MapLibre logged a glyph capacity warning on both the previous and updated versions. Dense base-map labels may be omitted.
+
 ## Complete bus journeys · 15 December 2026
 
 **Release candidate.** Codex integrated the journey planner on top of public v38 (`7bf35af`) and GitHub `d1f39d0`. This review started at `cc57288` on v37. Another editor shipped v38 during testing. The current branch keeps that release's updated city, header and favicon, map gestures, GPS-age disclosure, test-only fleet and shared route palette. The [rider walkthrough](docs/simple/README.md) and [fare evidence](docs/fares.md) supersede earlier notes that whole-trip planning and fare data were pending. Next, verify the release archive on the same public Site and record the two repository heads here.

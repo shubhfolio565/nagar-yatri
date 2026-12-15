@@ -247,7 +247,7 @@ function initializeRadar(camera,showPath) {
   // At city scale reserve room for both a route badge and the button below.
   // Keep the finer grouping when inspecting a single route or the flat map.
   const overview=city && zoom<14 && !focusedRoute;
-  const radius=overview?80:zoom<14?(focusedRoute?39:48):city?54:36;
+  const radius=overview?80:zoom<14?(focusedRoute?39:48):city?City.spacing(54):36;
   const grid=new Map(),groups=[];
   let visible=0, eligible=0, selectedGroup;
   for(const vehicle of snapshot.vehicles){

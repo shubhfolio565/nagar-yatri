@@ -2,6 +2,18 @@
 
 [Open Nagar Yatri](https://nagar-yatri.beigemotor3.chatgpt.site/) · [Art direction](DESIGN.md) · [Next feature brief](../UI_BRIEF.md) · [Tiny BLR reference](https://tiny-blr.notacp.workers.dev/)
 
+## Street zoom
+
+The same 365-J test report near Himagiri appears at zoom 21, 47° pitch and −23° map bearing in both views. These are identical 440 × 330 browser crops from a 1040 × 694 viewport. The report is a controlled fixture. The dashed badge demonstrates an older fix.
+
+| Previous size | Adaptive size |
+| --- | --- |
+| [![365-J and fixed badge before](zoom/before.png)](zoom/before.png) | [![365-J after with the roof arrow clear](zoom/after.png)](zoom/after.png) |
+
+At zoom 21 the long side of the 3D bus grew from roughly 57 to 101 CSS pixels before camera foreshortening. The route text holds steady. The bus remains anchored to the same GPS coordinate. The selection ring follows the body, while nearby reports can still be chosen from a group.
+
+[390 × 844 phone at maximum zoom](zoom/phone.png) · [Selected bus](zoom/selected.png) · [Design notes](DESIGN.md#bus-size-at-street-level)
+
 ## Public v38
 
 The [v38 application](https://github.com/shubhfolio565/nagar-yatri/commit/7bf35af2a57a30919a1e2af6df4d887096c2b2ed) is shown here with the public feed at 18:00 IST on 15 December 2026. The same snapshot showed 50 reports inside the desktop viewport and 20 in the narrower phone viewport. The camera and display size affect the count in view. **Map tools** showed that 346 of 5,167 citywide reports had a GPS fix within 90 seconds at the last check. Use the recent-only filter when this matters. A green status shows the feed is current. Individual bus reports can be much older.
@@ -82,6 +94,7 @@ python tests/city_trip.py "$url"
 python tests/city_trip.py "$url" --canvas
 python tests/radar_motion.py "$url"
 python tests/street_scene.py "$url"
+python tests/bus_zoom.py "$url"
 python tests/tile_warning.py "$url"
 python tests/map_controls.py "$url"
 python tests/map_controls.py "$url" --canvas

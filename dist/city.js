@@ -109,6 +109,9 @@ const City = (()=>{
   updateNorth();
   scene.on('rotate',updateNorth);
   scene.on('zoom',updateSky);
+  scene.on('resize',sizeViewport);
+  scene.on('move',sizeBuses);
+  sizeViewport();
   updateSky();
   scene.on('pitchend',()=>{
    if(tilted && scene.getPitch()<4)mode(false);
@@ -137,12 +140,51 @@ const City = (()=>{
   };
   $('city-tools').hidden=false;
  }
+ // Keep the original neighbourhood scale. At street level let an individual bus
+ // grow more slowly than a road. Limit its length on the short side of the screen.
+ let scale=1, pitchSin=0, pitchCos=1, lastAngle, limit, clearance;
+ function sizeViewport(){
+  const root=scene.getContainer(),h=root.clientHeight;
+  limit=Math.min(2.7,Math.max(2.05,Math.min(root.clientWidth,h)/180));
+  // Very short maps have a search bar above the centre and a sheet below.
+  clearance=Math.max(1.25,(h/2-68)/30);
+  root.classList.toggle('compact-badges',h<350);
+  sizeBuses();
+ }
+ function sizeBuses(){
+  const root=scene.getContainer(),z=scene.getZoom(),p=scene.getPitch()*Math.PI/180;
+  const t=Math.max(0,Math.min(1,(z-18)/4));
+  const base=Math.max(.78,1+(Math.min(z,22)-zoom)*.143);
+  const growth=limit-(1+(22-zoom)*.143);
+  const k=Math.min(clearance,base+growth*t*t*(3-2*t));
+  // Panning alone only changes the anchor. Avoid reflowing every marker.
+  if(scale===k && pitchSin===Math.sin(p) && lastAngle===scene.getBearing())return;
+  scale=k;pitchSin=Math.sin(p);pitchCos=Math.cos(p);lastAngle=scene.getBearing();
+  for(const el of root.querySelectorAll('.model'))sizeBus(el);
+ }
+ // The GPS point stays between the axles. Centre the hit area on the body,
+ // and raise the badge by the projected length, width and height of the roof.
+ function sizeBus(el){
+  const bus=el.cityBus;
+  const k=bus.group?Math.min(1,scale):scale;
+  const a=Number.isFinite(bus.bearing)?(bus.bearing-scene.getBearing())*Math.PI/180:Math.PI/2;
+  const roof=(21*Math.abs(Math.cos(a))+7.5*Math.abs(Math.sin(a)))*pitchCos+16*pitchSin;
+  bus.scale=k;
+  el.style.setProperty('--bus-scale',k);
+  el.style.setProperty('--bus-lift',7.5*k*pitchSin+'px');
+  el.style.setProperty('--bus-radius',Math.max(22,k*23)+'px');
+  el.style.setProperty('--bus-roof',roof*k+'px');
+ }
+ function spacing(minimum){
+  return tilted?Math.max(minimum,46*scale):minimum;
+ }
  // Orthographic bus model in local coordinates. Rotate in the ground plane, then
  // project visible faces onto a tiny transparent canvas at each marker's GPS anchor.
  function model(el,v,group=false){
   if(!scene || !tilted || scene.getZoom()<14.3)return;
-  const c=document.createElement('canvas');c.className='tiny-bus';c.width=128;c.height=112;
-  c.setAttribute('aria-hidden','true');const g=c.getContext('2d');g.scale(2,2);
+  const density=scale<=1.3?2:Math.min(5,Math.ceil(scale*Math.max(1.5,devicePixelRatio)));
+  const c=document.createElement('canvas');c.className='tiny-bus';c.width=64*density;c.height=56*density;
+  c.setAttribute('aria-hidden','true');const g=c.getContext('2d');g.scale(density,density);
   const rad=Math.PI/180,p=scene.getPitch()*rad,a=!group&&Number.isFinite(v.bearing)?(v.bearing-scene.getBearing())*rad:Math.PI/2;
   const si=Math.sin(a),co=Math.cos(a),ySign=si>=0?1:-1,xSign=co>=0?-1:1;
   const project=([x,y,z])=>[32+x*si+y*co,34+(-x*co+y*si)*Math.cos(p)-z*Math.sin(p)];
@@ -172,6 +214,7 @@ const City = (()=>{
   if(!group && Number.isFinite(v.bearing))face([[6,-4,15.2],[15,0,15.2],[6,4,15.2]],body);
   el.classList.add('model');el.append(c);
   el.cityBus={point:[v.longitude,v.latitude],bearing:v.bearing,color:body,group};
+  sizeBus(el);
   scene.triggerRepaint();
   if(group){
    const counter=document.createElement('span');counter.className='group-count';
@@ -192,7 +235,7 @@ const City = (()=>{
    if(!el.isConnected || scene.isMoving())progress.fraction=0;
    const t=progress.fraction;
    model.dx=dx*t;model.dy=dy*t;
-   if(delta)model.bearing=end-delta*t;
+   if(delta){model.bearing=end-delta*t;sizeBus(el)}
    el.style.translate=t?model.dx+'px '+model.dy+'px ':'';
    redraw();
    if(!t)gsap.killTweensOf(progress);
@@ -200,5 +243,5 @@ const City = (()=>{
   frame();
   gsap.to(progress,{fraction:0,duration:.84,ease:'power1.inOut',onUpdate:frame});
  }
- return {height,setup,attach,controls,model,redraw,glide,home,angle,tilt,zoom};
+ return {height,setup,attach,controls,model,spacing,redraw,glide,home,angle,tilt,zoom};
 })();

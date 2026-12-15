@@ -259,13 +259,13 @@ export function mount(map){
      const data=el.cityBus;
      if(!data||fleet.body.count>=markerLimit)continue;
      const pos=map.project(data.point);
-     if(pos.x< -60||pos.y< -60||pos.x>w+60||pos.y>h+60)continue;
+     const margin=32*data.scale;
+     if(pos.x< -margin||pos.y< -margin||pos.x>w+margin||pos.y>h+margin)continue;
      pose.position.set(pos.x+(data.dx||0),h-pos.y-(data.dy||0),0);
      // With no reported heading the model stays broadside to the screen.
      const heading=!data.group&&Number.isFinite(data.bearing);
      pose.rotation.set(pitch,0,heading?PI/2-(data.bearing-angle)*PI/180:0,'XYZ');
-     const scale=Math.max(.78,Math.min(1.37,1+(map.getZoom()-16.25)*.143));
-     pose.scale.setScalar(scale);pose.updateMatrix();
+     pose.scale.setScalar(data.scale);pose.updateMatrix();
      add(fleet.body,pose.matrix);add(fleet.shade,pose.matrix);
      color.set(data.color);add(fleet.trim,pose.matrix,color);
      if(heading)add(fleet.arrow,pose.matrix,color);

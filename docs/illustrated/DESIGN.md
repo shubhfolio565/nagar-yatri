@@ -30,7 +30,8 @@ controls. Default to the 47° illustrated view. Keep secondary controls under Ma
 tools. Allow a flat camera gesture and automatic lightweight fallback. Keep the
 opening screen free of a mode switch.
 
-Keep the existing bus data and attribution. Keep route colours consistent across
+Keep the existing bus data and attribution. Grow individual buses gradually above zoom 18. Cap their size on small screens
+and leave a gap between the roof and the route badge. Keep route colours consistent across
 badges, bus models, lines, stops and the map key. Let riders see the selected route,
 destination, fix age and Follow bus before less-used details. Never invent movement,
 GPS fixes, routes, arrivals or weather. Preserve search, selection, Follow bus, stop
@@ -66,6 +67,14 @@ These are approximate starting colours derived from the reference and comparison
 - **Street level.** Follow real mapped footprints and courtyards. Add sill lines, sunlit coping, shaded strips, modest roof equipment, varied panes and occasional terracotta roofs. Compress excessive tower heights for legibility. Avoid floating windows, flickering surfaces, facades through roofs, duplicate tile edges and shadows crossing the UI.
 
 All extra vegetation, roof details, terrain washes, windows, cloud cover and compressed heights are decorative. Avoid suggesting actual property boundaries, live weather or measured building detail. Use deterministic placement so details stay anchored during pan, zoom and rotation. Apply texture below interactive labels. Respect reduced motion and the cloud visibility control.
+
+### Bus size at street level
+
+Keep the opening bus scale. From zoom 18 through 22, enlarge individual models as the streets widen. Cap the side-on body at about 113 CSS pixels on desktop and 90 on a 390 px phone, with extra room for controls in short landscape views. These are screen symbols. They do not represent measured vehicle length, lane position or GPS precision.
+
+Keep the contact point between the axles fixed to the report. Size the 3D mesh, fallback canvas, touch area and selection ring together. Preserve at least a 44 px target. Project the roof using camera pitch and heading, then leave a clear gap to the route badge. Keep its text size steady. If a short sheet leaves limited headroom, allow the selected label below the bus. Keep group markers compact and provide access to the individual reports through the picker.
+
+Use the [matched 365-J views](README.md#street-zoom) to judge changes. Cover a diagonal road, a turning camera, taps near each end, short screens, two reports close together and the missing Three.js case in `tests/bus_zoom.py`.
 
 ## Interface and interaction
 

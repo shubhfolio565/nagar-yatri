@@ -18,12 +18,24 @@
 
 /* Model, label and count group share one accessible hit target per report. */
 .radar-marker.model,.marker.model{background:none;border:0;width:44px;height:44px;box-shadow:none}
-.model .tiny-bus{position:absolute;left:-10px;top:-6px;width:64px;height:56px;pointer-events:none}
+.model .tiny-bus{
+ position:absolute;left:-10px;top:-12px;width:64px;height:56px;pointer-events:none;
+ transform-origin:32px 34px;transform:scale(var(--bus-scale))
+}
+:is(.radar-marker,.marker).model::before{
+ top:calc(50% - var(--bus-lift));width:calc(2 * var(--bus-radius));height:calc(2 * var(--bus-radius));
+ border-radius:50%
+}
 .model i{display:none}
-.radar-marker.model b,.marker.model b {bottom:46px;left:50%;transform:translateX(-50%);border:1.5px solid white;padding:2px 6px;font-size:.78rem;font-weight:730;line-height:1.22;letter-spacing:.005em;max-width:134px;text-overflow:ellipsis;overflow:hidden;box-shadow:0 2px 6px #19365e40}
+.radar-marker.model b,.marker.model b {bottom:max(46px,calc(27px + var(--bus-roof)));left:50%;transform:translateX(-50%);border:1.5px solid white;padding:2px 6px;font-size:.78rem;font-weight:730;line-height:1.22;letter-spacing:.005em;max-width:134px;text-overflow:ellipsis;overflow:hidden;box-shadow:0 2px 6px #19365e40}
 .model.old b {border-style:dashed}
 .model:is(:hover,:focus-visible) .tiny-bus{filter:drop-shadow(0 0 3px white)}
-.radar-marker.model[aria-pressed=true],.marker.model[aria-pressed=true]{background:#fff9;box-shadow:0 0 0 3px #fff,0 0 0 6px #b4492d}
+:is(.radar-marker,.marker).model[aria-pressed=true]{background:transparent;box-shadow:none}
+:is(.radar-marker,.marker).model[aria-pressed=true]::before{box-shadow:0 0 0 3px #fff,0 0 0 6px #b4492d}
+:is(.radar-marker,.marker).model[aria-pressed=true] b{bottom:calc(32px + var(--bus-radius) + var(--bus-lift))}
+.compact-badges .radar-marker.model[aria-pressed=true] b{
+ top:calc(32px + var(--bus-radius) - var(--bus-lift));bottom:auto
+}
 .no-badges :is(.radar-marker,.marker):not([aria-pressed=true]):not(:hover):not(:focus-visible) b{display:none}
 .city-mode .radar-marker.cluster{width:38px;height:38px;font-size:14px;box-shadow:0 2px 6px #14335447,0 0 0 4px #fff7;border-width:2px}
 body :is(.radar-marker,.marker) i{rotate:var(--north,0deg)}
@@ -36,7 +48,6 @@ body :is(.radar-marker,.marker) i{rotate:var(--north,0deg)}
 .marker.route-report-marker.old:not(.model){border-style:dashed}
 .radar-marker.peer:not(.model){width:21px;height:21px;font-size:12px}
 .model.mesh .tiny-bus {opacity:0}
-.city-mode .model.mesh[aria-pressed=true]{background:transparent;box-shadow:0 0 0 3px #fff,0 0 0 6px #b4492d}
 .model.old b{background:var(--badge-fill);color:var(--badge-ink)}
 .radar-marker.peer.cluster:not(.model),.city-mode .radar-marker.peer.cluster:not(.model){
  width:26px;height:26px;border:2px solid #fff;box-shadow:0 1px 5px #11274355;

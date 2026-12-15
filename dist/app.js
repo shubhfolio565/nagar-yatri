@@ -521,13 +521,14 @@ let selectedRouteBus=null;
 function routeGroups(vehicles){
  const groups=[];
  const zoom=canvasMap?canvasMap.zoom():map.getZoom();
+ const radius=zoom<14?44:City.spacing(56);
  for(const v of vehicles){
   const at=[v.longitude,v.latitude];
   const point=canvasMap?canvasMap.project(at):map.project(at);
   if(!point)continue;
   const [x,y]=canvasMap?point:[point.x,point.y];
   if(x<0||y<0||x>=mapElement.clientWidth||y>=mapElement.clientHeight)continue;
-  const group=groups.find(g=>Math.hypot(g.x-x,g.y-y)<(zoom<14?44:56));
+  const group=groups.find(g=>Math.hypot(g.x-x,g.y-y)<radius);
   if(group)group.list.push(v);
   else groups.push({x,y,list:[v]});
  }

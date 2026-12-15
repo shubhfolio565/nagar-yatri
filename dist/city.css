@@ -299,6 +299,5 @@
 }
 @media(max-height:360px) and (max-width:700px) {
  :root {--sheet:34dvh}
- .radar-marker.model[aria-pressed=true] b {bottom:38px}
 }
 #radar-variants[hidden],[hidden].serving-heading {display:none}
