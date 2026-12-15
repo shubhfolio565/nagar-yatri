@@ -1,0 +1,40 @@
+/* First paint. Nothing here delays the map or covers a failed script indefinitely. */
+#welcome {
+ position:fixed;inset:0;z-index:10000;isolation:isolate;display:grid;place-content:center;
+ justify-items:center;padding:16px;text-align:center;color:#283b43;
+ background:radial-gradient(ellipse at 50% 42%,#fcf9f2 35%,#f8efdb 76%,#ecdfc5);
+ transition:opacity .32s ease;animation:uncover 0s 20s forwards;
+}
+#welcome[hidden]{display:none}
+#welcome.leaving {opacity:0;pointer-events:none}
+@keyframes uncover {to{visibility:hidden;pointer-events:none}}
+#welcome img {
+ width:min(78vw,56vh,440px);height:auto;display:block;
+ mask-image:linear-gradient(90deg,transparent,#000 4% 96%,transparent),linear-gradient(transparent,#000 10% 90%,transparent);
+ mask-composite:intersect;
+}
+#welcome strong {font:700 clamp(32px,6vh,52px)/1.1 Georgia,serif;letter-spacing:-.04em;margin:8px 0}
+#welcome span {font:500 clamp(16px,2.2vh,19px)/1.4 system-ui,sans-serif}
+#welcome small {font:600 14px/1.5 system-ui,sans-serif;color:#315f80}
+#welcome i {position:relative;width:128px;height:3px;background:#d9d9c9;margin:24px 0 12px;border-radius:6px;overflow:hidden}
+#welcome i::before {content:'';position:absolute;inset:0 58% 0 0;background:#315f80;border-radius:6px}
+#welcome button {
+ position:absolute;bottom:max(12px,env(safe-area-inset-bottom));right:max(16px,env(safe-area-inset-right));
+ background:transparent;color:#315f80;border:0;padding:0 12px;min-height:44px;
+ font:600 14px system-ui,sans-serif;cursor:pointer;border-radius:12px;
+}
+#welcome button:is(:hover,:focus-visible) {background:#fffbf3;outline:2px solid #315f80}
+@media(prefers-reduced-motion:no-preference){
+ #welcome i::before {animation:waiting 1.4s ease-in-out infinite alternate}
+ @keyframes waiting {to{transform:translateX(138%)}}
+}
+@media(prefers-reduced-motion:reduce){
+ #welcome {transition:none}
+ #welcome i::before {right:0;background:repeating-linear-gradient(to right,#315f80 0 6px,transparent 6px 12px)}
+}
+@media(max-height:500px){
+ #welcome img {width:min(62vw,48vh)}
+ #welcome strong {margin:0 0 4px;font-size:28px}
+ #welcome i {margin:12px 0 8px}
+}
+@media(max-height:300px){#welcome img{display:none}}

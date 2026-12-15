@@ -30,7 +30,8 @@ with sync_playwright() as pw:
     page.on('pageerror',lambda error:errors.append(str(error)))
     def report(r):
         now=int(time.time())
-        r.fulfill(json=dict(mode='live',status='available',feedAt=now,vehicles=[dict(vehicle,fixAt=now-5)]))
+        age=180 if vehicle['freshness']=='stale' else 5
+        r.fulfill(json=dict(mode='live',status='available',feedAt=now,vehicles=[dict(vehicle,fixAt=now-age)]))
     page.route('**/api/bengaluru/live-vehicles*',report)
     page.goto(args.url,wait_until='domcontentloaded')
     page.wait_for_function("typeof ready !== 'undefined' && ready && routes.length",timeout=90000)
@@ -64,6 +65,15 @@ with sync_playwright() as pw:
     option=get('.journey .route-choice').filter(has_text='500-D').first
     expect(option).to_be_visible(timeout=30000)
     expect(get('.journey-time').first).to_contain_text('Scheduled',timeout=30000)
+    # A report can age out while its original trip result remains open.
+    report_link=get('.journey details button').filter(has_text='NY42').first
+    get('.journey details').filter(has_text='NY42').first.locator('summary').click()
+    vehicle['freshness']='stale'
+    get('#radar-refresh').evaluate('button=>button.click()')
+    page.wait_for_function("radar.reports()?.[0]?.freshness==='stale'")
+    report_link.click()
+    expect(get('#planner')).to_be_visible()
+    expect(report_link).to_have_count(0)
     get('#swap').click()
     expect(get('#origin')).to_have_value('Central Silk Board')
     get('#swap').click()
@@ -73,8 +83,15 @@ with sync_playwright() as pw:
     get('#schedule summary').click()
     expect(get('#schedule .trip-times li')).to_have_count(36,timeout=15000)
     get('#schedule .times button').first.click()
-    get('#schedule select').first.select_option('6')
+    stop=get('#schedule select').first
+    stop.focus()
+    stop.select_option('6')
+    expect(stop).to_be_focused()
     expect(get('#schedule .trip-times .chosen')).to_have_count(1)
+    date=get('#schedule select').last
+    date.focus()
+    date.select_option(index=1)
+    expect(date).to_be_focused()
     assert not errors,errors
     print("PASS", "Canvas" if args.canvas else "WebGL", 'fleet, follow, planner, swap, schedule, stop selection')
     browser.close()

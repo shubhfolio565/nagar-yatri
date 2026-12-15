@@ -15,12 +15,18 @@
    return mix(mix(sample(u,v),sample(u+1,v),x-u),mix(sample(u,v+1),sample(u+1,v+1),x-u),y-v);
   }
   for(let y=0,o=0;y<c.height;y++)for(let x=0;x<c.width;x++,o+=4){
-   let n=0;for(let s=1,a=.49;s<64;s*=2,a*=.55)n+=a*smooth(x*s/84+15,y*s/52+28);
-   const edge=Math.max(0,1-y/184);
-   const p=Math.max(0,Math.min(1,2.35*(n-.26)+edge*.75-.72));
-   const v=Math.min(255,167+142*n);
-   buffer.data[o]=v;buffer.data[o+1]=v+7;buffer.data[o+2]=v+16;
-   buffer.data[o+3]=Math.round(235*p*edge);
+   // Scalloped wisps taper to nothing before the centre of the map.
+   const edge=1-y/(c.height-1);
+   const roll=smooth(x/117,y/71+2);
+   let n=.24*roll;
+   for(let s=1,a=.44;s<64;s*=2,a*=.49)n+=a*smooth(x*s/72+15,y*s/44+28);
+   const density=Math.min(1,Math.max(0,(n+edge*.51-.69)*3.7));
+   const light=Math.min(1,Math.max(0,(n-.30)*2.5+.26*edge));
+   buffer.data[o]=182+76*light;
+   buffer.data[o+1]=194+60*light;
+   buffer.data[o+2]=205+40*light;
+   buffer.data[o+3]=Math.round(226*density*edge*edge);
+
   }
   ctx.putImageData(buffer,0,0);
   const layer=document.createElement('div');layer.className='weather-edge';

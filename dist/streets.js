@@ -1,7 +1,8 @@
 // Original miniature models, batched by material. Share MapLibre's WebGL
 // context. HTML markers remain the accessible selection and fallback layer.
 import * as T from './vendor/three.module.min.js';
-import {plant,terraces} from './groves.js';
+import {plant} from './groves.js';
+import {architecture} from './architecture.js';
 
 const PI=Math.PI, markerLimit=360;
 function litScene(){
@@ -104,18 +105,28 @@ function roofs(scene,limit){
 }
 function greenery(scene,limit){
  const leaves=parts(),trunk=parts(),flower=parts(),shade=parts(),palm=parts();
- trunk.box([0,0,3.5],[.89,.89,7],'#775237');
- for(const [x,y,z,r,c] of [[0,0,7.6,4.35,'#b8cbad'],[-2.6,1.1,7.5,2.86,'#eaf2df'],[1,2.7,7.2,2.54,'#dde5c3'],[2,-1.8,6.7,3.08,'#b5c9b8'],[-.4,.2,9.8,3.1,'#fafcdd']]){
-  leaves.crown([x,y,z],[r,r*.87,r*.93],c,[.08*y,.16*x,z]);
+ trunk.box([0,0,3.5],[.85,.85,7],'#82583b');
+ // Lobes have independent shapes and progressively warmer highlights.
+ for(const [x,y,z,r,c] of [
+  [0,0,7.6,4.75,'#c4c8ac'],[-2.9,1,7.2,3.16,'#e1e7d2'],[1,2.8,7.2,2.84,'#e7eac2'],
+  [2.35,-1.9,6.7,3.36,'#b5c9b8'],[-.4,.2,9.8,3.7,'#fffac8'],[-2.35,-2,8.6,2.37,'#edf0be']
+ ]){
+  leaves.crown([x,y,z],[r,r*.94,r*.92],c,[.08*y,.16*x,z]);
  }
  for(let i=0;i<9;i++){
   const a=i*PI*2/9;
-  palm.crown([Math.cos(a)*2.4,Math.sin(a)*2.4,7.75],[3.03,.74,.46],i%2?'#68a73f':'#458541',[0,.35,a]);
+  palm.crown([Math.cos(a)*2.4,Math.sin(a)*2.4,7.75],[3.03,.88,.53],i%2?'#8da353':'#608445',[0,.35,a]);
  }
- for(const [x,y,z] of [[2,-.6,11],[-1,2,11.9],[-3,0,9],[0,-2,11.6]])flower.crown([x,y,z],[1.74,1.35,1.35],'#ff7040');
- shade.wheel([1.8,-2.3,.06],[5.72,.06,4.9],'#243f25',[PI/2,0,0]);
+ for(const [x,y,z,r,c] of [[2,-.6,11,2,'#e5683c'],[-1,2,12,1.8,'#fc9053'],
+    [-3,0,9,2.33,'#df562f'],[0,-2,11.6,1.6,'#ef6730'],[.85,2,10.57,1.23,'#ec7b3d']]){
+  flower.crown([x,y,z],[r,r*.85,r*.77],c);
+ }
+ // Blended footprints share a world-space sun direction even when the
+ // individual trees are rotated. Keep shadow vertices close to grade.
+ shade.solid(new T.CircleGeometry(1,12),[2.7,-2.7,.07],[7.3,6.52,1],'#343a20');
+ shade.solid(new T.CircleGeometry(1,12),[2.3,-2.3,.08],[5.6,4.98,1],'#403d25');
  return {leaves:leaves.batch(scene,limit),trunk:trunk.batch(scene,limit),
-  shade:shade.batch(scene,limit,.21),flowers:flower.batch(scene,limit),palm:palm.batch(scene,limit)};
+  shade:shade.batch(scene,limit,.092),flowers:flower.batch(scene,limit),palm:palm.batch(scene,limit)};
 }
 function reset(parts){for(const part of Object.values(parts))part.count=0}
 function flush(parts){
@@ -128,10 +139,11 @@ function add(mesh,matrix,color){
  if(color)mesh.setColorAt(mesh.count,color);
  mesh.setMatrixAt(mesh.count++,matrix);
 }
-const greens=['#679e48','#488f59','#8bb749','#77ab51','#3b9768','#699f52'];
+const greens=['#8fa451','#77924f','#a7b16b','#88985e','#6d8b56','#91a45c'];
 export function mount(map){
  if(!map.getCanvas()?.isConnected)return;
  const forest=litScene(),traffic=litScene(),root=map.getContainer();
+ const buildings=architecture(forest);
  const camera=new T.Camera(),screen=new T.OrthographicCamera();
  const maxTrees=matchMedia('(max-width:700px)').matches?800:1650;
  const grove={...greenery(forest,maxTrees),...roofs(forest,360)},fleet=busParts(traffic);
@@ -148,22 +160,23 @@ export function mount(map){
   for(const {point,size,variety,angle} of trees){
    const pos=merc.fromLngLat(point);
    pose.position.set((pos.x-origin.x)/units,(origin.y-pos.y)/units,0);
-   pose.rotation.set(0,0,angle);pose.scale.setScalar(size);pose.updateMatrix();
+   pose.rotation.set(0,0,0);pose.scale.setScalar(size);pose.updateMatrix();
+   add(grove.shade,pose.matrix);
+   pose.rotation.z=angle;
+   pose.scale.set(size*1.11,size*(.88+.22*variety),size*(1+.15*Math.sin(angle*5)));
+   pose.updateMatrix();
    const m=pose.matrix;
-   add(grove.shade,m);add(grove.trunk,m);
-   if(variety<.077)add(grove.palm,m);
+   add(grove.trunk,m);
+   if(variety<.059)add(grove.palm,m);
    else{
     add(grove.leaves,m,color.set(greens[Math.floor(variety*greens.length)]));
-    if(variety>.948)add(grove.flowers,m);
+    if(variety>.932)add(grove.flowers,m);
    }
   }
-  if(map.getZoom()>=16){
-   for(const {point,orientation,height,solar} of terraces(map,360)){
-    const pos=merc.fromLngLat(point);
-    pose.position.set((pos.x-origin.x)/units,(origin.y-pos.y)/units,height);
-    pose.rotation.set(0,0,orientation);pose.scale.setScalar(1);pose.updateMatrix();
-    add(solar?grove.panel:grove.attic,pose.matrix);
-   }
+  for(const {x,y,orientation,height,solar} of buildings.rebuild(map,origin,units,maxTrees)){
+   pose.position.set(x,y,height);
+   pose.rotation.set(0,0,orientation);pose.scale.setScalar(1);pose.updateMatrix();
+   add(solar?grove.panel:grove.attic,pose.matrix);
   }
   flush(grove);
   root.dataset.roofs=grove.attic.count+grove.panel.count;
@@ -173,14 +186,27 @@ export function mount(map){
  function queue(){
   if(!dirty||disabled||map.isMoving())return;
   clearTimeout(timeout);
-  timeout=setTimeout(()=>{try{populate()}catch(err){dirty=false;console.warn('Vegetation unavailable',err)}},90);
+  timeout=setTimeout(()=>{try{populate()}catch(err){dirty=false;console.warn('Street details unavailable',err)}},90);
  }
- function moved(){dirty=true;queue()}
+ function moved(){
+  dirty=true;
+  clearTimeout(timeout);
+  // Wait for the new viewport, including any tiles served directly from
+  // MapLibre's cache. A moveend can still expose the previous source set.
+  map.once('render',queue);
+ }
+ // A jump can finish before MapLibre has even started loading the new
+ // viewport. Refresh after content arrives as well as on camera changes.
+ function refreshed(event){
+  if(event.sourceId==='openmaptiles'&&(event.tile||event.sourceDataType==='content'))moved();
+ }
  function unload(){
   clearTimeout(timeout);map.off('moveend',moved);map.off('idle',queue);
+  map.off('render',queue);map.off('sourcedata',refreshed);
   for(const part of [...Object.values(fleet),...Object.values(grove)]){
    part.geometry.dispose();part.material.dispose();part.dispose();
   }
+  buildings.dispose();
   renderer?.dispose();
  }
  function fallback(err){
@@ -198,13 +224,15 @@ export function mount(map){
    try{
     renderer=new T.WebGLRenderer({canvas:map.getCanvas(),context:gl,antialias:true,alpha:true});
     renderer.autoClear=false;
-    map.on('moveend',moved);map.on('idle',queue);queue();
+    map.on('moveend',moved);map.on('idle',queue);map.on('sourcedata',refreshed);queue();
    }catch(err){fallback(err)}
   },
   onRemove:unload,
   render(gl,args){
-   if(disabled||!enabled()||!origin||map.getZoom()<15||!(grove.trunk.count+grove.attic.count+grove.panel.count))return;
+   if(disabled||!enabled()||!origin||map.getZoom()<15)return;
    try{
+    buildings.mesh.visible=map.getZoom()>=15.5;
+    grove.attic.visible=grove.panel.visible=map.getZoom()>=16;
     const m=args.defaultProjectionData.mainMatrix;
     matrix.makeScale(units,-units,units).setPosition(origin.x,origin.y,0);
     camera.projectionMatrix.fromArray(m).multiply(matrix);
@@ -233,12 +261,14 @@ export function mount(map){
      const pos=map.project(data.point);
      if(pos.x< -60||pos.y< -60||pos.x>w+60||pos.y>h+60)continue;
      pose.position.set(pos.x+(data.dx||0),h-pos.y-(data.dy||0),0);
-     pose.rotation.set(pitch,0,PI/2-((data.bearing??65)-angle)*PI/180,'XYZ');
+     // With no reported heading the model stays broadside to the screen.
+     const heading=!data.group&&Number.isFinite(data.bearing);
+     pose.rotation.set(pitch,0,heading?PI/2-(data.bearing-angle)*PI/180:0,'XYZ');
      const scale=Math.max(.78,Math.min(1.37,1+(map.getZoom()-16.25)*.143));
      pose.scale.setScalar(scale);pose.updateMatrix();
      add(fleet.body,pose.matrix);add(fleet.shade,pose.matrix);
      color.set(data.color);add(fleet.trim,pose.matrix,color);
-     if(!data.group&&Number.isFinite(data.bearing))add(fleet.arrow,pose.matrix,color);
+     if(heading)add(fleet.arrow,pose.matrix,color);
      if(!el.classList.contains('mesh'))el.classList.add('mesh');
     }
     flush(fleet);

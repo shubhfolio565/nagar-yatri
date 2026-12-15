@@ -101,7 +101,14 @@ async function showBusPath(vehicle,fit=false){
   if(ticket===pathRequest)status.textContent='Route line unavailable. The stop list is available.';
  }
 }
+function revealMap(){
+ const intro=$('welcome');
+ if(!intro)return;
+ intro.dispatchEvent(new Event('mapready'));
+ if(!intro.inert)intro.remove();
+}
 function startRadar(){
+ revealMap();
  const camera = canvasMap || {
   project:point=>{const {x,y}=map.project(point);return [x,y]},
   zoom:()=>map.getZoom(),
@@ -128,7 +135,7 @@ for(const event of ['pointerdown','wheel','keydown']){
  mapElement.addEventListener(event,()=>{cameraIntent++},{passive:true});
 }
 // Map controls sit outside the map element. A late shape must respect those gestures too.
-for(const id of ['zoom-in','zoom-out','near-me']){
+for(const id of ['zoom-in','zoom-out','near-me','reset-city','turn-city','dimension']){
  $(id).addEventListener('click',()=>{cameraIntent++});
 }
 // Keep browser history and the explicit Back control on the same selection stack.
@@ -450,8 +457,8 @@ function demo() {
   el.className = 'marker'; el.dataset.state = vehicle.freshness;
   el.dataset.route = vehicle.route || 'unknown'; el.title = detail; el.setAttribute('aria-label', detail);
   const arrow = document.createElement('i');
-  arrow.textContent = vehicle.bearing === null ? '●' : '▲';
-  arrow.style.transform = 'rotate(' + (vehicle.bearing || 0) + 'deg)';
+  arrow.textContent = Number.isFinite(vehicle.bearing) ? '▲' : '●';
+  if(Number.isFinite(vehicle.bearing))arrow.style.transform = 'rotate(' + vehicle.bearing + 'deg)';
   const label = document.createElement('b'), time = document.createElement('span');
   label.textContent = route + (live ? '' : ' · Demo'); time.textContent = ageState + lastSeen; label.append(time); el.append(arrow,label);
   if(live){
@@ -619,6 +626,7 @@ function watchBasemapRequests(renderer) {
  const failedTiles=new Map();
  const failedSources=new Set();
  function updateNotice(){
+  if(failedSources.size || failedTiles.size)revealMap();
   const message=failedSources.size ? sourceWarning : failedTiles.size ? tileWarning : '';
   const current=$('notice').textContent;
   if(message || current===tileWarning || current===sourceWarning)say(message);
@@ -657,8 +665,10 @@ async function initializeWebGL() {
  map=new maplibregl.Map({container:'map',style,transformRequest:url=>({url:new URL(url,document.baseURI).href}),center:City.home,zoom:City.zoom,pitch:City.tilt,bearing:City.angle,maxPitch:64,canvasContextAttributes:{antialias:devicePixelRatio<=1.25}});
  map.on('moveend',()=>{if(!radarMode)demo()});
  map.on('zoomend',()=>{if(map.getZoom()<14)popup?.remove()});
+ if($('welcome-stage'))$('welcome-stage').textContent='Drawing the streets…';
  watchBasemapRequests(map);
  map.on('load',async ()=>{
+ if($('welcome-stage'))$('welcome-stage').textContent='Adding bus stops…';
  City.attach(map);
  // Respect manual expansion. Start compact when switching to a phone viewport.
  const narrow=matchMedia('(max-width:640px)');
@@ -714,6 +724,7 @@ async function initializeWebGL() {
  });ready=true;addNetworkStops();draw();startRadar()})
 }
 initializeWebGL().catch(() => {
+ if($('welcome-stage'))$('welcome-stage').textContent='Opening the flat map…';
  map?.remove();
  map=null;
  $('map').replaceChildren();
@@ -722,6 +733,7 @@ initializeWebGL().catch(() => {
  import('./canvas-map.mjs').then(module=>module.createCanvasMap($('map'),pickMapStop,motionDuration,()=>radar?.dismiss())).then(renderer=>{
   canvasMap=renderer;ready=true;addNetworkStops();draw();startRadar()
  }).catch(()=>{
+  revealMap();
   $('radar-bar').dataset.state='offline';
   $('radar-count').textContent='Map unavailable';
   $('fleet-breakdown').textContent='Map positions could not be displayed.';

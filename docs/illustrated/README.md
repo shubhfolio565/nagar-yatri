@@ -1,0 +1,60 @@
+# Illustrated Bengaluru
+
+[Open Nagar Yatri](https://nagar-yatri.beigemotor3.chatgpt.site/) · [Design brief](../UI_BRIEF.md) · [Tiny BLR reference](https://tiny-blr.notacp.workers.dev/)
+
+## From loading to riding
+
+The opening illustration pairs a Bengaluru bus with Vidhana Soudha and a flowering gulmohar. The text changes as the renderer and stops become available. The map opens when its controls are ready, independently of the vehicle feed. Tap the illustration, choose **Skip intro** or press Escape to dismiss it. Keyboard focus moving to the app also dismisses the screen. A time limit and an independent CSS fallback prevent the screen from covering a stalled map indefinitely.
+
+[![Illustrated loading screen](welcome.jpg)](welcome.jpg)
+
+## Same street, same camera
+
+The left column shows v36. The right column shows the illustrated build. Open either image to inspect the full resolution. Each pair uses the same centre, zoom, 47° pitch and −23° bearing. The v36 camera was adjusted from its usual 51° for comparison. Desktop captures are 1280 × 830 CSS pixels. The phone captures are 390 × 844. Chromium used software WebGL and reduced motion.
+
+The 500-D bus is a controlled test report at the camera centre, independent of the actual route geometry. It was injected by the browser for the comparison. These images do not establish the location or time of any real trip. The clock, check age and scheduled departures can change between captures. The application still requests the original fleet and timetable sources.
+
+| v36 | Illustrated |
+| --- | --- |
+| [![Cubbon Park before](park-before.jpg)](park-before.jpg) | [![Cubbon Park after](park-after.jpg)](park-after.jpg) |
+| [![UB City before](ub-before.jpg)](ub-before.jpg) | [![UB City after](ub-after.jpg)](ub-after.jpg) |
+| [![Residential streets before](homes-before.jpg)](homes-before.jpg) | [![Residential streets after](homes-after.jpg)](homes-after.jpg) |
+| [![Selected bus before](follow-before.jpg)](follow-before.jpg) | [![Selected bus after](follow-after.jpg)](follow-after.jpg) |
+| [![Plan trip before](plan-before.jpg)](plan-before.jpg) | [![Plan trip after](plan-after.jpg)](plan-after.jpg) |
+
+| Scene | Longitude | Latitude | Zoom |
+| --- | ---: | ---: | ---: |
+| Cubbon Park and planner | 77.5886 | 12.9744 | 16.25 |
+| UB City | 77.59668 | 12.97158 | 17.6 |
+| Indiranagar neighbourhood | 77.63548 | 12.98024 | 18.05 |
+| Following 500-D | 77.5886 | 12.9739 | 16.5 |
+
+## What the reference changed
+
+- **Overview** — The airport scene has a calm centre, low-contrast ground and moving cloud edges. The bus map keeps the centre clear for bus groups and route labels. Ground patterns sit below roads. Fine façades disappear when zooming out. Clouds can be disabled in **Map key**.
+- **Neighbourhood** — The reference separates its paved areas, grass and dry fields with small shifts in colour. Here, warm washes break up clear ground. Grey-blue streets carry thin ivory marks. The park has open areas between clusters of trees. The purple 500-D badge keeps its service colour.
+- **Street** — The reference uses thin edges on roofs and small cast shadows. A shared height scale keeps the street visible between towers. Individual footprints determine roof colours and windows. One UB City feature reported a base at 120 metres and a top at 5 metres. Both drawing passes now handle inverted values consistently.
+- **Controls** — The single subject of the opening screen, corner controls and quiet panel colours draw on the reference. Search, trip planning, vehicle freshness, following, direction choices and timetables belong to the bus workflow. No aircraft, airport assets or simulated traffic were added.
+
+Buildings use real mapped footprints where available. Heights are compressed. Glazing, roof equipment, paint, planting, markings, shadows and clouds are illustrations. They give no information about weather, property, accessibility or current street conditions. A clipped footprint may retain the simpler base extrusion so it has no false seam at a tile edge. Missing Three.js leaves selectable lightweight buses. The 2D option and the separate Canvas fallback retain their flat streets.
+
+## Reproduce the checks
+
+Run from the repository root with Chromium and Python Playwright installed. Pass the deployed URL or a compatible staged build as the first argument. These tests intercept requests in their own browser sessions.
+
+```sh
+node --test tests/*.test.mjs
+python -m unittest discover -s tests
+python scripts/check_timetable.py
+url=https://nagar-yatri.beigemotor3.chatgpt.site/
+python tests/startup.py "$url"
+python tests/city_trip.py "$url"
+python tests/city_trip.py "$url" --canvas
+python tests/radar_motion.py "$url"
+python tests/street_scene.py "$url"
+python tests/tile_warning.py "$url"
+python tests/map_controls.py "$url"
+python tests/map_controls.py "$url" --canvas
+```
+
+Phone checks use Chromium emulation. A resized viewport approximates the space left by a keyboard. This does not measure physical GPS, touch latency, memory consumption or battery use. Check Safari and a low-power Android phone on a real ride before drawing performance conclusions.

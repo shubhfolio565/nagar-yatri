@@ -60,6 +60,9 @@ const Timetable=(()=>{
   for(let i=0;i<8;i++)date.add(new Option(i?dayText(day+i):'Today · '+dayText(day),day+i));
   read(index).then(rows=>{
    if(!details.isConnected)return;
+   // Keep the native selects mounted so changing a stop or date retains focus.
+   const start=node('p',null,'schedule-at'),count=node('p');
+   details.append(start,point,date,count,times,node('p','Approximate timetable from Reclaim / Vonter. Some stop times are interpolated. Live arrivals are unavailable.','time-note'),selected);
    function render(){
     const indexAt=Number(point.value),dayAt=Number(date.value),ts=now();
     const runs=services(rows,dayAt,indexAt);
@@ -70,8 +73,8 @@ const Timetable=(()=>{
     }
     updateSummary();
     details.updateSummary=updateSummary;
-    const start=node('p',(indexAt===ids.length-1?'Arrivals at ':'From ')+places[indexAt]+(bus?' · Route timetable only':''),'schedule-at');
-    const count=node('p',runs.length?runs.length+' scheduled · '+clock(runs[0].at)+' – '+clock(runs.at(-1).at)+' IST':'No scheduled service on this date.');
+    start.textContent=(indexAt===ids.length-1?'Arrivals at ':'From ')+places[indexAt]+(bus?' · Route timetable only':'');
+    count.textContent=runs.length?runs.length+' scheduled · '+clock(runs[0].at)+' – '+clock(runs.at(-1).at)+' IST':'No scheduled service on this date.';
     times.replaceChildren();selected.replaceChildren();
     let focus;
     function choose(run,target){
@@ -92,7 +95,6 @@ const Timetable=(()=>{
      b.setAttribute('aria-pressed','false');
      if(run===next)choose(run,b);
     }
-    details.replaceChildren(summary,start,point,date,count,times,node('p','Approximate timetable from Reclaim / Vonter. Some stop times are interpolated. Live arrivals are unavailable.','time-note'),selected);
     if(details.open && focus)times.scrollTop=focus.offsetTop;
    }
    point.onchange=date.onchange=render;
@@ -174,7 +176,9 @@ const Timetable=(()=>{
   }
   async function run(){
    const ticket=++request;
-   await timetableReady;indexStops();matches.replaceChildren();
+   await timetableReady;
+   if(ticket!==request || !modal.open)return;
+   indexStops();matches.replaceChildren();
    if(!names){list.textContent='Timetable unavailable. Retry from the map search.';return}
    for(const field of [from,to]){
     if(!names.has(field.value)){
@@ -196,7 +200,7 @@ const Timetable=(()=>{
    const choices=single.length?single.map(leg=>[leg]):transfers(a,b);
    if(!choices.length){list.textContent='No direct or single-transfer connection found at these stops.';return}
    list.replaceChildren(node('h3',single.length?single.length+' direct '+(single.length===1?'service':'services'):'Change buses once'),node('p',(single.length>1 && counts?'Frequent services first. ':'')+'Scheduled times in IST. Check your boarding side.','time-note'));
-   const day=Math.floor(now()/DAY),reports=radar?.reports();
+   const day=Math.floor(now()/DAY);
    let offset=0;
    function more(){
     const chunk=choices.slice(offset,offset+8);
@@ -235,12 +239,13 @@ const Timetable=(()=>{
        info.textContent=dateTime(run.at,day)+' → '+dateTime(end,day)+' · Scheduled';
        return end+300;
       }).catch(()=>{info.textContent='Schedule unavailable';return null});
-      const buses=reports?.filter(v=>v.routeId===rid && v.shapeId===shape && v.direction===sourceRoutes[idx][1] && v.freshness==='fresh' && v.fixAt<=Date.now()/1000 && v.fixAt>=Date.now()/1000-90);
+      const recent=v=>v.routeId===rid && v.shapeId===shape && v.direction===sourceRoutes[idx][1] && v.freshness==='fresh' && v.fixAt<=Date.now()/1000 && v.fixAt>=Date.now()/1000-90;
+      const buses=radar?.reports()?.filter(recent);
       if(buses?.length){
        const live=node('details'),labels=node('summary',buses.length+' recent '+(buses.length===1?'report':'reports')+' on this pattern');
        live.append(labels,node('p','Buses may already have passed your stop.','time-note'));
        for(const bus of buses)button(live,'Bus '+bus.id,()=>{
-        const report=radar?.reports()?.find(v=>v.id===bus.id && v.routeId===rid && v.shapeId===shape);
+        const report=radar?.reports()?.find(v=>v.id===bus.id && recent(v));
         if(!report){run();return}
         modal.close();radar.select(report);
        });
