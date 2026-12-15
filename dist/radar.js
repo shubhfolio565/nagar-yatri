@@ -205,7 +205,7 @@ function initializeRadar(camera,showPath) {
   if(restoreFocus && (!document.activeElement?.dataset.radarKey))get('search').focus({preventScroll:true});
   focusAfterZoom=null;
  }
- get('radar-close').onclick=get('radar-all').onclick=()=>dismiss(true);
+ get('radar-close').onclick=()=>dismiss(true);
  document.addEventListener('keydown',event=>{
   if(event.key==='Escape' && !document.querySelector('dialog[open]') && selected && !event.defaultPrevented && !get('search').value && !document.querySelector('.map-key[open]')){event.preventDefault();dismiss(true)}
  });
@@ -219,6 +219,7 @@ function initializeRadar(camera,showPath) {
   const feedAge=age(snapshot.feedAt);
   const healthy=feedAge!==null && feedAge>=0 && feedAge<=90;
   const elapsed=Math.max(0,Math.floor((Date.now()-lastCheck)/1000));
+  get('feed-state').textContent=healthy?'Buses':'Feed delayed';
   bar.dataset.state=healthy?'current':'delayed';
   time.textContent=healthy ? (elapsed<2?'Checked just now':'Checked '+elapsed+'s ago') :
    feedAge===null || feedAge<0?'Feed time unknown':'Feed '+ageText(feedAge);
@@ -379,7 +380,7 @@ function initializeRadar(camera,showPath) {
   } catch {
    if(id!==generation)return;
    snapshot=null;render();retainReport('Positions unavailable.');
-   bar.dataset.state='offline';retryAt=Date.now()+30000;count.textContent='Positions unavailable';
+   bar.dataset.state='offline';get('feed-state').textContent='Feed offline';retryAt=Date.now()+30000;count.textContent='Positions unavailable';
    time.title='';get('fleet-breakdown').textContent='Fleet counts are unavailable.';tick();
   } finally {if(id===generation){fetching=false;refresh.disabled=false;refresh.removeAttribute('aria-busy');if(!document.hidden)timer=setTimeout(update,30000)}}
  }
@@ -404,9 +405,9 @@ function initializeRadar(camera,showPath) {
    // Permission can resolve after the rider pans, follows a bus or selects a route.
    if(intent===cameraIntent && selection===version)camera.go(point,15,reduceMotion.matches?0:300);
    const accuracy=Number.isFinite(coords.accuracy)?' · within about '+Math.ceil(coords.accuracy)+' m':'';
-   locationNotice('Blue dot: your location'+accuracy,5500);
+   locationNotice('Your location'+accuracy,5500);
   },error=>{
-   finished();locationNotice(error.code===1?'Location access is off. Allow location in your browser to show the blue dot.':
+   finished();locationNotice(error.code===1?'Location access is off. Allow location access to find yourself on the map.':
     error.code===3?'Location timed out. Tap My location to retry.':'Your device could not determine its location. Try again.',8000);
   },{timeout:10000,maximumAge:15000,enableHighAccuracy:true});
  };
@@ -430,7 +431,7 @@ function initializeRadar(camera,showPath) {
    choiceIds=new Set(group.map(x=>x.id));showChoice(group);
    details(vehicle,null,true);render();
   },
-  start(){active=true;bar.dataset.state='loading';retryAt=null;
+  start(){active=true;bar.dataset.state='loading';get('feed-state').textContent='Buses';retryAt=null;
    count.textContent='Loading positions…';time.textContent='';refresh.disabled=true;
    clockTimer=setInterval(tick,1000);update()},
   stop(){active=false;generation++;fetching=false;clearInterval(clockTimer);clearTimeout(timer);snapshot=null;render();dismiss(false,true)}

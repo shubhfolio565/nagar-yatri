@@ -139,6 +139,14 @@ export async function createCanvasMap(target, onStop, motionDuration, onBackgrou
    view.cancelAnimations();
    view.fit(new LineString(points.map(p=>fromLonLat(p))),{padding:[top,right,bottom,left],maxZoom:15+zoomOffset,duration:motionDuration(450)});
   },
+  journey(segments){
+   route.clear();
+   for(const {points,color} of segments){
+    const feature=new Feature(new LineString(points.map(p=>fromLonLat(p))));
+    feature.set('color',color);feature.set('focused',true);
+    route.addFeature(feature);
+   }
+  },
   draw(line, ids, stops, fitRoute, arrows, focus, fitInsets, routeColor=RouteBadges.palette.standard.color) {
    selectedStop.getImage().getStroke().setColor(routeColor);
    routeStopIds = new Set(ids);

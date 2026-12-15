@@ -44,8 +44,8 @@ function fitBusPath(points,vehicle){
 }
 async function shapePoints(shape){
  const bucket=Array.from(new TextEncoder().encode(shape)).reduce((sum,b)=>sum+b,0)%128;
- if(!buckets.has(bucket))buckets.set(bucket,await json('data/shapes-'+bucket+'.json'));
- return buckets.get(bucket)[shape];
+ if(!buckets.has(bucket))buckets.set(bucket,json('data/shapes-'+bucket+'.json').catch(err=>{buckets.delete(bucket);throw err}));
+ return (await buckets.get(bucket))[shape];
 }
 async function showBusPath(vehicle,fit=false){
  const intent=cameraIntent;
@@ -124,6 +124,8 @@ function startRadar(){
  };
  radar=initializeRadar(camera,showBusPath);
  City.controls(camera);
+ camera.onMove(()=>{if(activeRide)requestAnimationFrame(placeRideLabels)});
+ if(activeRide)drawRide();
  if(canvasMap)camera.onMove(()=>{if(!radarMode)demo()});
  if(radarMode){if(canvasMap)camera.go(City.home,14.8,0);radar.start()}
 }
@@ -169,10 +171,114 @@ window.addEventListener('popstate',()=>{
  $('selection-back').hidden=historyDepth===0;
  $('search').value='';
  $('results').replaceChildren();
- if(!location.search){returnToLive();return}
- if(routes.length) openInitialSelection();
+ if(lastTrip && history.state?.trip===lastTrip.id){lastTrip.open();return}
+ if(!location.search)returnToLive();
+ else if(routes.length)openInitialSelection();
+ if(lastTrip && history.state?.options===lastTrip.id){
+  history.replaceState({nagarDepth:historyDepth},'');lastTrip.back();return;
+ }
+ if(history.state?.query){
+  $('search').value=history.state.query;
+  $('search').focus({preventScroll:true});search();
+ }
 });
+let activeRide=null,ridePins=[],lastTrip=null;
+function clearRide(){
+ if(!activeRide)return;
+ activeRide=null;
+ ridePins.forEach(pin=>pin.remove());ridePins=[];
+ document.body.classList.remove('in-trip');
+ $('itinerary').replaceChildren();
+ if(map && ready)map.getSource('bus-focus').setData({type:'FeatureCollection',features:[]});
+}
+function showItinerary(legs,render,back){
+ const id=Date.now();
+ lastTrip={id,back,open(){
+  returnToLive();
+  setRadarMode(false);
+  setStopOnly(false);
+  setExpanded($('details').querySelector('.sheet-size'),false);
+  activeRide=legs;document.body.classList.add('in-trip');
+  render();
+  $('summary').focus({preventScroll:true});
+  if(ready)drawRide();
+ }};
+ history.replaceState({...history.state,options:id},'');
+ history.pushState({trip:id,nagarDepth:++historyDepth},'',location.pathname);
+ lastTrip.open();
+}
+// Keep a dot on the precise platform even if a label must move to the
+// opposite side of the dot to clear another label or a map control.
+function placeRideLabels(){
+ if(!activeRide)return;
+ const mapBox=mapElement.getBoundingClientRect();
+ const pins=[...document.querySelectorAll('.ride-anchor')];
+ const blocked=[...document.querySelectorAll('.intro,#details,.zoom-group,#near-me,.map-key'),...pins]
+  .map(el=>({el,box:el.getBoundingClientRect()}));
+ const choices=pins.map(pin=>{
+  const label=pin.firstElementChild,{left,top,width,height}=pin.getBoundingClientRect();
+  const x=left+width/2,y=top+height/2,w=label.offsetWidth,h=label.offsetHeight;
+  const options=[];
+  for(const [dx,dy] of [[-w/2,-h-3],[-w/2,3],[4,-h/2],[-w-4,-h/2],[3,-h-3],[-w-3,-h-3],[3,3],[-w-3,3]]){
+   const l=x+dx,t=y+dy,r=l+w,b=t+h;
+   if(l<2||r>mapBox.right-2||t<2||b>mapBox.bottom-2)continue;
+   const overlaps=box=>l<box.right+2&&r>box.left-2&&t<box.bottom+2&&b>box.top-2;
+   if(!blocked.some(({el,box})=>el!==pin&&overlaps(box))){
+    options.push({dx,dy,label,overlaps,left:l,top:t,right:r,bottom:b});
+   }
+  }
+  return options;
+ });
+ // At most three waypoints. Prefer a complete fit over a greedy placement.
+ function place(used){
+  if(used.length===choices.length)return used;
+  for(const choice of choices[used.length]){
+   if(!used.some(choice.overlaps)){
+    const fit=place([...used,choice]);
+    if(fit)return fit;
+   }
+  }
+ }
+ for(const {label,dx,dy} of place([])||choices.flatMap(options=>options.slice(0,1))){
+  label.style.left=dx+'px';label.style.top=dy+'px';
+ }
+}
+function drawRide(){
+ const legs=activeRide;
+ const segments=legs.filter(l=>l.path).map(l=>({points:l.path.points,color:l.color}));
+ const points=segments.flatMap(segment=>segment.points);
+ if(canvasMap)canvasMap.journey(segments);
+ else map.getSource('bus-focus').setData({type:'FeatureCollection',features:segments.map(({points,color})=>({
+  type:'Feature',properties:{color},geometry:{type:'LineString',coordinates:points}
+ }))});
+ function pin(id,label,color){
+  const element=document.createElement('span'),point=stops[id].slice(1);
+  element.className='ride-anchor';
+  const caption=document.createElement('span');caption.className='ride-pin';caption.textContent=label;element.append(caption);
+  element.setAttribute('aria-label',label+' · '+stops[id][0]);
+  element.style.setProperty('--leg',color);
+  points.push(point);
+  ridePins.push(canvasMap?canvasMap.addPin(element,point):
+   new maplibregl.Marker({element,anchor:'bottom'}).setLngLat(point).addTo(map));
+ }
+ legs.forEach((l,i)=>pin(l.board,i?'Change':'Board',l.color));
+ pin(legs.at(-1).exit,'Get off',legs.at(-1).color);
+ resizeSelectionMap();
+ const pad=selectionPadding(),h=mapElement.clientHeight,w=mapElement.clientWidth;
+ const stacked=$('details').getBoundingClientRect().width>w*.65;
+ pad.left=Math.max(pad.left,48);
+ // Reserve the full control column plus half of the widest endpoint.
+ pad.right=108;
+ if(w<=700 && h<290){pad.right=52;pad.bottom=102}
+ pad.top=Math.max(pad.top,stacked?Math.min(112,h*.45):54);
+ pad.bottom=Math.max(pad.bottom,50,Math.min(96,h*.21));
+ requestAnimationFrame(()=>requestAnimationFrame(placeRideLabels));
+ if(canvasMap){canvasMap.fitBus(points,pad);return}
+ const bounds=new maplibregl.LngLatBounds();points.forEach(p=>bounds.extend(p));
+ map.fitBounds(bounds,{padding:pad,bearing:0,maxZoom:16,retainPadding:false,duration:motionDuration(450)});
+}
 function returnToLive(){
+ clearRide();
  if(radarMode)radar?.dismiss(false,true);
  document.querySelector('.map-key').open=false;
  $('link-status').textContent='';
@@ -186,7 +292,7 @@ for(const link of document.querySelectorAll('.dismiss-selection,.home-mark')){
  link.addEventListener('click',event=>{
   if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
   event.preventDefault();
-  if(location.search){historyDepth=0;history.pushState({nagarDepth:0},'',link.href)}
+  if(location.search || activeRide){historyDepth=0;history.pushState({nagarDepth:0},'',link.href)}
   $('selection-back').hidden=true;
   returnToLive();
   document.querySelector('.home-mark').focus({preventScroll:true});
@@ -285,6 +391,7 @@ function showStop(id) {
  map.easeTo({center,zoom:Math.max(15,map.getZoom()),padding,retainPadding:false,duration:motionDuration(distance)});
 }
 function browseStop(id) {
+ clearRide();
  $('shape-status').replaceChildren();
  $('details').querySelector('.panel-body').scrollTop=0;
  setRadarMode(false);
@@ -530,6 +637,7 @@ function toggleFleet() {
  demo(); if (enabled) refreshFleet();
 }
 async function selectRoute(index,stopId=null){
+ clearRide();
  if(current!==index)selectedRouteBus=null;
  $('details').querySelector('.panel-body').scrollTop=0;
  $('schedule').replaceChildren();
@@ -598,13 +706,14 @@ function search(){
   if(name===key)exact.push(i);
   else if(partial.length<8 && name.includes(key))partial.push(i);
  });
- const found=exact.concat(partial).slice(0,8);
- function choose(i){box.replaceChildren();$('search').value='';navigate(()=>selectRoute(i))}
+ const found=exact.concat(partial).filter((idx,i,all)=>all.findIndex(j=>routes[j][0]===routes[idx][0] && routes[j][1]===routes[idx][1])===i).slice(0,8);
+ function saveQuery(){history.replaceState({...history.state,query:$('search').value},'')}
+ function choose(i){saveQuery();box.replaceChildren();$('search').value='';navigate(()=>selectRoute(i))}
  found.forEach(i=>routeChoice(box,routes[i][0],routes[i][1],()=>choose(i)));
  const matches=Object.keys(stops).filter(id=>stops[id][0].toLowerCase().includes(term)).slice(0,8);
  for(const id of matches){
   const name=stops[id][0];
-  const result=button(box,'Stop · '+name,()=>navigate(()=>browseStop(id)));
+  const result=button(box,'Stop · '+name,()=>{saveQuery();navigate(()=>browseStop(id))});
   result.dataset.kind='stop';
   if(matches.some(other=>other!==id && stops[other][0]===name)){
    const options=(routesByStop.get(id) || []).map(i=>routes[i]);
@@ -616,6 +725,11 @@ function search(){
     result.append(hint);
    }
   }
+ }
+ if(box.children.length>4){
+  const extra=Array.from(box.children).slice(4);
+  for(const child of extra)child.remove();
+  const more=button(box,'More matches',()=>{more.remove();box.append(...extra);extra[0].focus()});
  }
  if(!found.length&&!matches.length)box.textContent='No matches. Try a shorter stop name or a route number.'
 }

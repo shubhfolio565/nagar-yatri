@@ -37,7 +37,9 @@ def check(browser, url, lightweight=False):
         page.wait_for_function("document.querySelector('.model.mesh') && Number(document.querySelector('#map').dataset.trees)>0")
         assert page.evaluate("!!map.getLayer('street-trees') && !!map.getLayer('street-buses')")
         assert page.evaluate("typeof gsap==='object'")
+        get("#fleet-open").click()
         get("#radar-refresh").click()
+        get("#close-directory").click()
         page.wait_for_function("document.querySelector('.mesh')?.cityBus?.dx===0")
         assert generation>=2
         get(".map-key > summary").click()

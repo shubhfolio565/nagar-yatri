@@ -4,6 +4,10 @@
 
 A rider should be able to answer four questions quickly. **Which bus do I take? Where do I board? How long will it take? What will I pay?** Show the journey on the map and let the rider open the details they need.
 
+## Current review · 15 December 2026
+
+Read the [walkthrough and test cases](simple/README.md), [source and coverage notes](fares.md) and [verified release record](../PROJECT_CONTEXT.md) before editing. This pass builds on the shared v38 city and bus artwork. The planner now shows the full trip and handles missing data. The criteria below remain regression checks.
+
 ## Copy this prompt
 
 ```text
@@ -19,10 +23,11 @@ controls and put secondary details behind a tap. Keep the illustrated city,
 skippable intro and full-screen live map. Keep 3D as the default, the mode switch
 hidden and automatic fallback available for unsupported devices.
 
-Extend Plan trip from A to B. Show a few useful choices with route numbers,
+Test Plan trip from A to B. Preserve useful choices with route numbers,
 changes, scheduled journey time, kilometres and fare in ₹. Selecting one
 trip should show all its legs, boarding, changes and exit on the map.
-Use trustworthy sources. Label estimates and missing data honestly.
+Read docs/fares.md. Verify the feed date, fare zones, direction and stop order.
+Keep prices marked as estimates and all missing data explicit.
 
 Reuse the shared header and favicon bus, route colours, marker shapes
 and selection states. Follow docs/illustrated/DESIGN.md for art direction.
@@ -37,13 +42,13 @@ the handoff with the verified commit and version.
 
 ## Progress since v37
 
-[Site v37](https://github.com/shubhfolio565/nagar-yatri/commit/7d5367b5d00889c50c6e0e4d0b463df9c3630b24) is the comparison baseline. Check [the latest release record](../PROJECT_CONTEXT.md) before publishing. The controls and visual identity have received a first pass. **Whole-trip planning is the main open task.**
+[Site v37](illustrated/README.md) was the initial baseline. The [v38 release](illustrated/README.md#public-v38) supplied the new artwork and controls during the journey review. Check [the handoff](../PROJECT_CONTEXT.md) for the latest deployment.
 
 | Area | Current implementation | Remaining work |
 | --- | --- | --- |
 | Map | Skippable illustrated bus intro, 47° city view, textured streets, trees, detailed buildings, optional clouds, Map tools, flat gesture and Canvas fallback | Check reset and gestures on a physical phone. |
-| Finding a bus | Route and stop search, live reports, grouped vehicles, Follow bus, directions, stop lists, sharing and timetables | Check the shorter bus card, Bus details and filters with first-time users. Review the prominence of the fleet count. |
-| Plan trip | From and To stop suggestions, swap, direct options or one change, scheduled times by leg and boarding and exit highlights in the stop list | Add one whole-trip summary with fare, elapsed time and distance. Preview all ridden segments together. |
+| Finding a bus | Search with query restoration, a compact Buses button, GPS age, Follow bus, directions, stop lists, sharing and timetables. | Test comprehension of the feed check time and each vehicle’s last fix with first-time passengers. |
+| Plan trip | Nearby stops on request, swap, service day, direct and one-change comparisons, ride distance, scheduled elapsed time, adult fare estimates and a whole-trip map. | Verify boarding sides and ticket stages with BMTC. Test walking links only when reliable crossing data is available. |
 | Identity | The tab and header share one illustrated bus. Badges, vehicles and route lines use shared colours. | Verify the favicon on installed devices and legibility in daylight. |
 
 The [v37 comparison](illustrated/README.md#same-street-same-camera) covers Cubbon Park, UB City, residential streets, a selected 500-D and the phone planner. The release passed WebGL and Canvas journey checks, tile recovery, location denial, missing headings, stale reports and overlapping buses. Phone and keyboard checks used Chromium emulation. Real-device performance, outdoor legibility and GPS accuracy still need field checks.

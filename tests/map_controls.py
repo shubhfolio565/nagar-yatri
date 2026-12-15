@@ -46,7 +46,7 @@ def run(site, canvas):
             assert page.evaluate("""() => [[1,1],[innerWidth-2,1],[1,innerHeight-2],
                 [innerWidth-2,innerHeight-2]].every(([x,y])=>document.elementFromPoint(x,y)?.closest('#map'))""")
             assert page.evaluate("document.documentElement.scrollWidth") == w
-            for selector in ["#search", "#radar-refresh", "#near-me", "#zoom-in", "#zoom-out", ".map-key > summary"]:
+            for selector in ["#search", "#fleet-open", "#near-me", "#zoom-in", "#zoom-out", ".map-key > summary"]:
                 hit(page.locator(selector))
             if attribution.is_visible():
                 hit(attribution)

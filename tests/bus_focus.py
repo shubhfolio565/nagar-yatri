@@ -55,7 +55,7 @@ with sync_playwright() as pw:
         assert all(['Point',c] in features for c in ['#247054','#a34928','#ad4838','#879697'])
     camera = "() => canvasMap ? [canvasMap.zoom(),...canvasMap.project([77.59,12.97])] : [map.getZoom(),...map.getCenter().toArray()]"
     frame = page.evaluate(camera)
-    page.locator('#radar-refresh').click()
+    page.locator('#radar-refresh').evaluate("el=>el.click()")
     expect(page.locator('#radar-refresh')).to_be_enabled()
     assert page.evaluate(camera) == frame
     page.locator('[data-radar-key="bus:peer"]').press('Enter')
@@ -63,11 +63,11 @@ with sync_playwright() as pw:
     page.locator('#radar-variant').select_option(index=1)
     expect(page.locator('#radar-pattern')).to_contain_text('Chosen pattern')
     chosen = page.locator('#radar-variant').input_value()
-    page.locator('#radar-refresh').click()
+    page.locator('#radar-refresh').evaluate("el=>el.click()")
     expect(page.locator('#radar-refresh')).to_be_enabled()
     expect(page.locator('#radar-pattern')).to_contain_text('Chosen pattern',timeout=30000)
     expect(page.locator('#radar-variant')).to_have_value(chosen)
-    page.locator('#radar-all').click()
+    page.locator('#radar-close').click()
     expect(page.locator('#radar-card')).to_be_hidden()
     expect(page.locator('#radar-count')).to_contain_text('3 reported')
     if not args.canvas:

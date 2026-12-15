@@ -1,0 +1,91 @@
+/* One place for secondary controls, with room for the map underneath. */
+.radar-mode #radar-bar {
+ padding:2px 4px 2px 16px;min-height:48px;border-radius:16px;gap:8px;
+}
+#radar-bar #fleet-open {display:flex;align-items:center;gap:12px;min-height:44px;padding:4px 8px;background:none;color:var(--ink)}
+#radar-bar #fleet-open:hover {background:var(--tint)}
+#radar-bar .list-button {flex:none}
+.feed-check,.trip-line,.trip-options,.ride-steps li>div,.cost-line {
+ display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px;
+}
+.feed-check {margin-bottom:12px}
+.feed-check>div {display:grid;gap:4px}
+#radar-refresh,#trip-day {padding:8px;min-width:44px;min-height:44px;background:var(--subtle);border:0;border-radius:12px;color:var(--ink)}
+#radar-refresh:hover {background:var(--tint)}
+#itinerary summary {display:flex;align-items:center;justify-content:space-between;min-height:48px;cursor:pointer;list-style:none;color:var(--accent);font-weight:650}
+#itinerary summary:after {content:'+';font-size:1.25rem}
+#itinerary details[open] summary:after {content:'−'}
+#radar-card .radar-actions {display:flex;flex-wrap:wrap}
+#radar-explore {background:var(--subtle);color:var(--accent);border:0}
+.trip-options {margin-top:8px}
+#trip-day {max-width:100%;width:auto;font:inherit}
+#near-origin,#itinerary button {
+ min-height:44px;padding:6px 0;border:0;background:none;color:var(--accent);text-align:left;white-space:normal;font:inherit;font-weight:650;
+}
+#near-origin:hover,#itinerary button:hover {text-decoration:underline}
+#trip-matches button span {display:block;margin-top:4px}
+#planner #find-trips {margin-top:8px}
+.journey {padding:0 12px}
+.journey .route-choice {
+ flex-direction:column;align-items:stretch;gap:6px;line-height:1.4;padding:12px 0;font-weight:500;color:var(--ink);
+}
+.journey:has(.route-choice:is(:hover,:focus-visible)) {border-color:var(--accent);background:#fff}
+.journey .route-choice::after {display:none}
+.journey .route-number {max-width:100%;font-size:1rem}
+.trip-line {justify-content:flex-start;gap:4px}
+.trip-line b {margin-left:auto}
+.trip-line:last-child {font-size:.94rem;gap:4px 8px}
+.trip-line:last-child b {color:var(--accent)}
+.journey-time {font-weight:500;color:var(--muted)}
+.journey details {border-top:1px solid var(--edge)}
+body:not(.in-trip) #itinerary,.in-trip #details>.panel-body {display:none}
+#itinerary {padding:0 16px 16px;min-width:0;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere;line-height:1.45}
+#itinerary details {border-top:1px solid var(--edge)}
+.ride-steps {list-style:none;margin:8px 0 16px;padding-left:8px}
+.ride-steps li {position:relative;padding:0 0 16px 16px;border-left:3px solid var(--leg)}
+.ride-steps li:last-child {padding-bottom:0;border-color:transparent}
+.ride-steps li:before {content:'';position:absolute;left:-9px;top:4px;width:9px;height:9px;border:3px solid var(--leg);border-radius:50%;background:var(--paper)}
+.ride-steps li>div {margin-bottom:4px}
+.ride-steps small {display:block;margin-bottom:4px;color:var(--muted);font-size:.94rem}
+.ride-steps time {font-variant-numeric:tabular-nums}
+.ride-anchor {width:14px;height:0;position:relative;pointer-events:none;z-index:3}
+.ride-anchor:after {content:'';position:absolute;left:0;top:-7px;width:8px;height:8px;border-radius:50%;border:3px solid var(--leg);background:var(--paper)}
+.ride-pin {
+ position:absolute;top:-36px;left:-32px;margin-left:7px;
+ pointer-events:none;white-space:nowrap;background:var(--leg);color:white;border:2px solid var(--paper);border-radius:10px;
+ font:700 14px/1.2 system-ui;padding:6px 10px;box-shadow:0 2px 6px #142a3baa;z-index:3;
+}
+#itinerary a {color:var(--accent)}
+@media(max-width:700px),(max-height:540px){
+ .radar-mode main:has(#radar-card:not([hidden])) #radar-bar {display:none}
+}
+@media(max-width:360px){
+ #itinerary {padding-inline:12px}
+ .cost-line {font-size:.9rem}
+ .trip-options {font-size:.94rem}
+}
+.ride-steps small {font-family:inherit;font-weight:500;letter-spacing:normal}
+#itinerary .cost-line {margin-top:4px}
+#itinerary .time-note {margin:0 0 8px}
+#radar-explore:hover {background:var(--tint)}
+#itinerary {padding-bottom:max(16px,env(safe-area-inset-bottom))}
+@media(max-height:620px){
+ .in-trip .map-controls .zoom-group {flex-direction:column}
+ .in-trip .map-controls .zoom-group button+button {border-left:0;border-top:1px solid var(--line)}
+ .in-trip .map-controls #near-me {bottom:calc(var(--floor) + 104px);right:var(--right)}
+}
+
+.maplibregl-marker.ride-anchor {position:absolute}
+.in-trip #summary {max-height:none}
+.in-trip #summary h2 {font-size:clamp(18px,1.25rem,22px)}
+@media(max-width:700px) and (max-height:490px){
+ .in-trip .map-controls .zoom-group {flex-direction:row}
+ .in-trip .map-controls .zoom-group button+button {border-left:1px solid var(--line);border-top:none}
+ .in-trip .map-controls #near-me {bottom:var(--floor);right:calc(var(--right) + 104px)}
+}
+/* At standard text size keep a named action on the smallest phones. */
+@container (min-width:17rem) and (width < 22rem) {
+ #plan {padding-inline:8px}
+ #plan span {display:inline}
+ #plan svg {display:none}
+}

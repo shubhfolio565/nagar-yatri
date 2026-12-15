@@ -28,7 +28,6 @@
 }
 .city-bus {flex:none;display:block}
 .city-time {color:var(--ink);font-size:clamp(14px,.875rem,18px);font-weight:650;flex-direction:column;align-items:flex-end;line-height:1.3}
-#clock {color:var(--muted);font-size:clamp(13px,.8125rem,16px);font-weight:500;font-variant-numeric:tabular-nums}
 .search-pill {min-height:52px;gap:0;padding:3px;border-radius:14px;background:var(--field);border:1px solid var(--line)}
 .search-pill:focus-within,.trip-fields label:focus-within,#bus-lookup:focus-visible {
  border-color:var(--accent);outline:2px solid var(--accent);outline-offset:-2px;
@@ -215,7 +214,6 @@
  #plan span {display:none}
  .home-mark strong {font-size:22px}
  .city-time {font-size:14px}
- #clock {font-size:13px}
 }
 @media(max-width:700px),(max-height:540px) {
  :root {--search-height:56px;--top:max(8px,env(safe-area-inset-top))}

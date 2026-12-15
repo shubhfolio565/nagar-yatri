@@ -39,7 +39,7 @@ main article,.radar-mode main article {position:absolute;inset:0;width:auto;heig
 #results button,#stops button,#serving-routes button {display:block;width:100%;min-height:48px;text-align:left;background:var(--paper);border:0;border-radius:10px;padding:12px;line-height:1.4;overflow-wrap:anywhere;font-size:1rem}
 #results button.route-choice,#serving-routes button.route-choice {display:flex;align-items:center;gap:12px;flex-wrap:wrap;row-gap:4px}
 .route-choice .route-number {max-width:100%;flex:none}
-.route-choice span:last-child {flex:1 1 8rem;min-width:0}
+:is(#results,#serving-routes) .route-choice span:last-child {flex:1 1 8rem;min-width:0}
 #results button[data-kind=stop] {position:relative;padding-left:40px}
 #results button[data-kind=stop]::before {position:absolute;left:10px;top:50%;transform:translateY(-50%)}
 .result-direction {padding:2px 0 0;color:var(--muted)}
@@ -177,8 +177,8 @@ body:not(.radar-mode) :is(.route-filter,.feed-info) {display:none}
 #service-key {display:grid;gap:.3rem;list-style:none;padding:0;margin:.45rem 0 0}
 #service-key li {display:flex;align-items:center;gap:.5rem}
 #service-key li::before {content:'';width:.85rem;height:.85rem;border-radius:50%;background:var(--service-color);flex:none}
-.user-location,.key-location {display:inline-block;width:18px;height:18px;border:3px solid var(--field);border-radius:50%;background:#166fbc;box-shadow:0 0 0 1px #155688,0 0 0 9px #3884ff38,0 1px 5px #163a7499;pointer-events:none}
-.key-location {margin:4px;box-shadow:0 0 0 1px #155688,0 0 0 5px #3884ff38}
+.user-location,.key-location {display:inline-block;width:18px;height:18px;border:3px solid var(--field);border-radius:50%;background:#10796f;box-shadow:0 0 0 1px #1a6157,0 0 0 9px #10796f38,0 1px 5px #163a7499;pointer-events:none}
+.key-location {margin:4px;box-shadow:0 0 0 1px #1a6157,0 0 0 5px #10796f38}
 .key-count {display:grid;place-items:center;width:24px;height:24px;border-radius:8px;background:var(--accent);color:white}
 .ol-overlay-container:has(>.user-location){pointer-events:none!important}
 #near-me[aria-busy=true]{background:var(--tint)}
@@ -188,8 +188,7 @@ body:not(.radar-mode) :is(.route-filter,.feed-info) {display:none}
 #radar-name.route-badge {display:inline-block;margin:0 auto 0 0;padding:.3rem .55rem;border-radius:7px;background:var(--badge-fill);color:var(--badge-ink,white);font-size:1.15rem}
 .radar-actions {display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin-top:12px}
 .radar-actions button {min-height:44px;margin:0}
-#radar-all {flex:1 1 auto;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:12px;padding:8px 10px;font-size:.875rem;font-weight:650}
-.selection-actions button:hover,#copy-link:hover,#radar-all:hover {background:var(--tint)}
+.selection-actions button:hover,#copy-link:hover {background:var(--tint)}
 .selection-actions #recenter:hover,#radar-explore:hover {background:var(--pressed)}
 #radar-variants select {width:100%;min-height:44px}
 #radar-variants[hidden] {display:none}

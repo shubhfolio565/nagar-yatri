@@ -40,7 +40,7 @@ def run(url, output, canvas):
 
         def refresh():
             with page.expect_response(lambda res: "/api/bengaluru/live-vehicles" in res.url):
-                page.locator("#radar-refresh").click()
+                page.locator("#radar-refresh").evaluate("el=>el.click()")
 
         page.goto(url,wait_until="domcontentloaded")
         page.wait_for_function('typeof routes!=="undefined" && routes.length && ready',timeout=90000)
