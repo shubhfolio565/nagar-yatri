@@ -2,6 +2,14 @@
 
 [Open Nagar Yatri](https://nagar-yatri.beigemotor3.chatgpt.site/) · [Art direction](DESIGN.md) · [Next feature brief](../UI_BRIEF.md) · [Tiny BLR reference](https://tiny-blr.notacp.workers.dev/)
 
+## Public v38
+
+The [v38 application](https://github.com/shubhfolio565/nagar-yatri/commit/7bf35af2a57a30919a1e2af6df4d887096c2b2ed) is shown here with the public feed at 18:00 IST on 15 December 2026. The same snapshot showed 50 reports inside the desktop viewport and 20 in the narrower phone viewport. The camera and display size affect the count in view. **Map tools** showed that 346 of 5,167 citywide reports had a GPS fix within 90 seconds at the last check. Use the recent-only filter when this matters. A green status shows the feed is current. Individual bus reports can be much older.
+
+[![Published illustrated map near Cubbon Park](controls/live-desktop.jpg)](controls/live-desktop.jpg)
+
+[Phone layout](controls/live-phone.jpg) · [Freshness and filters](controls/live-freshness.jpg) · [Copy the visual brief](DESIGN.md#copy-this-prompt)
+
 ## Map and bus controls
 
 These views use a **test bus** to make the spacing reproducible. Its route, location and freshness are illustrative. This test vehicle is absent from the published app. The desktop captures use a 1280 × 830 viewport. The phone uses 390 × 844 Chromium emulation.
