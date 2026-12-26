@@ -51,7 +51,7 @@ with sync_playwright() as pw:
         light = page.evaluate('Daylight.current')
         assert light['dark'] == dark
         assert page.evaluate("document.documentElement.hasAttribute('data-night')") == dark
-        assert page.evaluate("document.querySelector('meta[name=theme-color]').content") == ('#152039' if dark else '#fffbf3')
+        assert page.evaluate("document.querySelector('meta[name=theme-color]').content") == ('#152039' if dark else '#fcfdff')
         assert get('#planner').is_visible() and get('#origin').input_value() == 'Hebbala'
         if hm == '17:55':
             assert 0 < light['night'] < .5 and light['gold'] > 0

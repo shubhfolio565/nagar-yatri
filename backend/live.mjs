@@ -1,7 +1,7 @@
 import bindings from 'gtfs-realtime-bindings';
 import index from './live-index.json' with {type:'json'};
 import {normalize, withAge} from './fleet.mjs';
-import {reservePoll, saveResult} from './live-cache.mjs';
+import {pollInterval, reservePoll, saveResult} from './live-cache.mjs';
 
 const message = bindings.transit_realtime.FeedMessage;
 const source = 'https://maps.reclaim.city/bengaluru/rt/vehicle_positions.';
@@ -66,10 +66,12 @@ export function createLiveReader({fetchFeed = fetch, clock = Date.now, warn = co
     try {
       slot = await reservePoll(db, start, cached);
     } catch {
-      // Keep the in-process retry window if the shared store is unavailable.
+      // No shared lease means no new provider request. Reuse a warm
+      // snapshot with its original timestamps and the normal expiry check.
       warn('Bengaluru feed cache read failed');
-      db = null;
-      slot = await reservePoll(null, start, cached);
+      const nextPoll = start + pollInterval;
+      if (cached?.vehicles) return {...cached, cache: 'local', nextPoll};
+      return {...unavailable(cached, Math.floor(start / 1000), 'cache_unavailable', nextPoll), cache: 'local'};
     }
     if (!slot.owner) return {...slot.result, cache: 'shared'};
     const {previous, nextPoll} = slot;

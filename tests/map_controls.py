@@ -36,7 +36,7 @@ def run(site, canvas):
         search = page.locator("#search")
         results = page.locator("#results button")
         attribution = page.locator(".ol-attribution button" if canvas else ".maplibregl-ctrl-attrib-button")
-        for w, h, percent in [(1280, 830, 100), (851, 393, 100), (393, 851, 100), (320, 425, 200)]:
+        for w, h, percent in [(1280, 830, 100), (834, 1000, 100), (851, 393, 100), (393, 851, 100), (320, 425, 200)]:
             page.set_viewport_size({"width": w, "height": h})
             page.evaluate("v => document.documentElement.style.fontSize = v + '%'", percent)
             page.wait_for_function("""() => {
@@ -46,6 +46,17 @@ def run(site, canvas):
             assert page.evaluate("""() => [[1,1],[innerWidth-2,1],[1,innerHeight-2],
                 [innerWidth-2,innerHeight-2]].every(([x,y])=>document.elementFromPoint(x,y)?.closest('#map'))""")
             assert page.evaluate("document.documentElement.scrollWidth") == w
+            if not canvas:
+                assert page.evaluate("map.getPitch()>=25 && map.getLayer('city-blocks').type==='fill-extrusion'")
+            expect(page.locator("h1")).to_have_accessible_name("Nagar Yatri · Bengaluru live map")
+            if w == 320:
+                page.locator("#fleet-open").tap()
+                assert page.locator("#everywhere").evaluate("""el=>{
+                    const range=document.createRange();
+                    range.selectNodeContents(el);
+                    return range.getClientRects().length===1;
+                }""")
+                page.locator("#close-directory").tap()
             for selector in ["#search", "#fleet-open", "#near-me", "#zoom-in", "#zoom-out", ".map-key > summary"]:
                 hit(page.locator(selector))
             if attribution.is_visible():

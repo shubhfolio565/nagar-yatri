@@ -31,15 +31,22 @@
 .model.old b {border-style:dashed}
 .model:is(:hover,:focus-visible) .tiny-bus{filter:drop-shadow(0 0 3px white)}
 :is(.radar-marker,.marker).model[aria-pressed=true]{background:transparent;box-shadow:none}
-:is(.radar-marker,.marker).model[aria-pressed=true]::before{box-shadow:0 0 0 3px #fff,0 0 0 6px #b4492d}
+:is(.radar-marker,.marker).model[aria-pressed=true]::before{box-shadow:0 0 0 2px #fff,0 0 0 5px var(--accent),0 0 0 11px #268aff38,0 3px 12px #122c5945}
 :is(.radar-marker,.marker).model[aria-pressed=true] b{bottom:calc(32px + var(--bus-radius) + var(--bus-lift))}
 .compact-badges .radar-marker.model[aria-pressed=true] b{
  top:calc(32px + var(--bus-radius) - var(--bus-lift));bottom:auto
 }
 .no-badges :is(.radar-marker,.marker):not([aria-pressed=true]):not(:hover):not(:focus-visible) b{display:none}
-.city-mode .radar-marker.cluster{width:38px;height:38px;font-size:14px;box-shadow:0 2px 6px #14335447,0 0 0 4px #fff7;border-width:2px}
+.radar-marker.cluster:not(.model){width:32px;height:32px;font-size:13px;box-shadow:0 2px 6px #14335442;border-width:2px}
+.radar-marker.overview:not(.cluster,.old,.model){
+ background:var(--badge-fill);color:#fff;border:2px solid white;font-size:15px;
+}
+.radar-marker.overview i {line-height:1}
+:is(.marker,.radar-marker) b {border-radius:10px;border:1.5px solid white;box-shadow:0 2px 6px #14335440}
+.radar-marker.overview b {bottom:30px;padding:2px 7px}
+body:not(.all-badges) .radar-marker.quiet:not(:hover,:focus-visible,[aria-pressed=true]) b {display:none}
 body :is(.radar-marker,.marker) i{rotate:var(--north,0deg)}
-.city-mode .radar-marker.cluster.model{width:44px;height:44px;box-shadow:none;background:none;border:0}
+.radar-marker.cluster.model{width:44px;height:44px;box-shadow:none;background:none;border:0}
 .group-count{position:absolute;right:-6px;top:-5px;padding:0 4px;min-width:22px;height:22px;display:grid;place-items:center;font:750 12px/1 system-ui;color:var(--badge-ink,#fff);background:var(--badge-fill,var(--accent));border:2px solid white;border-radius:8px;box-shadow:0 2px 4px #283b4359}
 .route-report-marker:not(:hover):not(:focus-visible) b,.radar-marker.peer:not(:hover):not(:focus-visible) b{display:none}
 .route-report-marker b span {display:none}

@@ -24,7 +24,7 @@ def run(site):
         expect(results.first).to_have_accessible_name("Route 500-D toward Central Silk Board")
         expect(results.nth(1)).to_have_accessible_name("Route 500-D toward Hebbala")
         expect(results.first.locator(".route-number")).to_have_text("500-D")
-        expect(results.first.locator("span")).to_have_text("Central Silk Board")
+        expect(results.first.locator("span")).to_have_text("toward Central Silk Board")
         search.press("ArrowDown")
         page.keyboard.press("ArrowDown")
         expect(results.nth(1)).to_be_focused()
@@ -75,6 +75,18 @@ def run(site):
         search.fill("500 d")
         search.press("Enter")
         expect(page.locator("#summary")).to_be_focused()
+        page.locator("#plan").click()
+        for selector in ("#origin", "#destination"):
+            field = page.locator(selector)
+            field.fill("Anjanapura")
+            field.press("ArrowDown")
+            expect(page.locator("#trip-matches button").first).to_be_focused()
+            page.keyboard.press("ArrowUp")
+            expect(field).to_be_focused()
+        page.keyboard.press("Escape")
+        expect(page.locator("#plan")).to_be_focused()
+        page.locator(".skip-map").press("Enter")
+        expect(page.locator("#map-tools")).to_be_focused()
         browser.close()
 
 

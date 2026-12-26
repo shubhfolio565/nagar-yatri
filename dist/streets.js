@@ -2,14 +2,14 @@
 // context. HTML markers remain the accessible selection and fallback layer.
 import * as T from './vendor/three.module.min.js';
 import {plant,lampSites} from './groves.js?v=20261215-light';
-import {architecture} from './architecture.js?v=20261215-light';
+import {architecture} from './architecture.js?v=20261226-city';
 
 const PI=Math.PI, markerLimit=360;
 function litScene(){
  const group=new T.Scene();
- const sun=new T.DirectionalLight(0xfff4db,1.95);
+ const sun=new T.DirectionalLight(0xfffbef,1.95);
  sun.position.set(-4,4,8);
- const sky=new T.HemisphereLight(0xf2f9ff,0xffe8d4,1.88);
+ const sky=new T.HemisphereLight(0xf2f9ff,0xdbe9ee,1.88);
  sky.position.set(0,0,1);
  group.add(sky,sun);
  group.userData={sky,sun};
@@ -50,42 +50,34 @@ function parts(){
 }
 function busParts(scene){
  const p=parts(),paint=parts(),shadow=parts(),heading=parts();
- const ink='#263e49',rim='#f6bc72',white='#fff2d3',tyre='#23343c';
- // Local +X is the front. The marker's centre sits between the wheel pairs.
- paint.box([0,0,7.8],[41,13,11.4],'white');
- p.box([0,0,1.85],[36,11.5,1.5],ink);
- p.box([0,0,13.8],[40.6,12.7,.94],white);
- for(const y of [-5.7,5.7])paint.box([0,y,14.3],[39,1.15,.29],'white');
- p.box([0,0,10.3],[41.25,13.16,6.1],ink);
- p.box([-.2,0,6.88],[41.3,13.23,.85],white);
- p.box([-.1,0,3.9],[41.2,13.18,.47],rim);
- for(const side of [-1,1]){
-  // Window mullions, door frames, mirrors and wheels.
-  for(let i=0;i<7;i++){
-   const x=-17+i*5.45;
-   p.box([x,side*6.61,10.35],[4.95,.22,4.54],i%3===0?'#466774':'#354f5b');
-   p.box([x,side*6.77,12.29],[4.85,.12,.37],'#7ba8bc');
-  }
-  for(const x of [-2,16.7])if(side===1){
-   p.box([x,side*6.72,7.52],[4.5,.24,10.1],ink);
-   p.box([x,side*6.88,7.5],[.27,.16,9],rim);
-  }
-  for(const x of [-12.75,12.75]){
-   p.wheel([x,side*6.58,2.85],[2.85,1.05,2.85],tyre);
-   p.wheel([x,side*7.16,2.85],[1.46,.22,1.46],rim);
-   p.wheel([x,side*7.35,2.85],[.72,.16,.72],ink);
-  }
-  p.box([19,side*7.48,10.6],[1.66,1.5,2.4],ink);
-  p.box([20.64,side*4.7,5.16],[.4,2.4,1.06],'#ffefab');
-  p.box([-20.66,side*5.4,4.9],[.43,1.25,2.6],'#ff4436');
+ const ink='#122c45',glass='#244862',white='#f9fcff';
+ // +X is the front. A continuous glass band and a single roof chevron
+ // keep heading legible even on a phone, without tiny window details.
+ function shell(part,length,width,bottom,depth,radius,color){
+  const x=length/2,y=width/2,r=radius;
+  const outline=new T.Shape();
+  outline.moveTo(-x+r,-y);
+  outline.lineTo(x-r,-y);outline.quadraticCurveTo(x,-y,x,-y+r);
+  outline.lineTo(x,y-r);outline.quadraticCurveTo(x,y,x-r,y);
+  outline.lineTo(-x+r,y);outline.quadraticCurveTo(-x,y,-x,y-r);
+  outline.lineTo(-x,-y+r);outline.quadraticCurveTo(-x,-y,-x+r,-y);
+  part.solid(new T.ExtrudeGeometry(outline,{depth,bevelEnabled:false,curveSegments:3}),[0,0,bottom],[1,1,1],color);
  }
- p.box([20.72,0,12.1],[.2,8.1,.87],'#ffba4e');
- p.box([20.7,0,9.98],[.22,11.8,.36],'#7597aa');
- p.box([20.71,0,3.51],[.33,4,1.13],'#ffb12a');
- p.box([-9,0,14.9],[12.5,8.7,1.42],'#b0c4d0');
- for(const x of [-13,-11,-9,-7,-5])p.box([x,0,15.69],[.53,6.1,.18],'#667f91');
- for(const side of [-1,1])heading.box([10,side*2.04,14.54],[7.2,2.3,.4],'white',[0,0,-side*.68]);
- shadow.wheel([1.5,-1.4,.08],[23,.1,9],'#142033',[PI/2,0,0]);
+ shell(paint,40,12.4,2,5,2.3,'white');
+ shell(p,40,12.4,7,5.3,2.3,glass);
+ shell(p,39.9,12.35,12.3,1.2,2.3,white);
+ for(const side of [-1,1]){
+  p.box([0,side*6.21,6.7],[35,.16,.65],white);
+  p.box([14,side*6.21,9.6],[.9,.15,5.3],ink);
+  for(const x of [-12.75,12.75]){
+   p.wheel([x,side*6.03,2.5],[2.5,.85,2.5],ink);
+   p.wheel([x,side*6.5,2.5],[1.06,.18,1.06],'#cbdfec');
+  }
+  p.box([20,side*3.55,5.15],[.24,2.4,1.1],'#d9ffff');
+  p.box([-20,side*3.9,4.9],[.24,1.4,2.4],'#ff5449');
+  heading.box([8,side*2,13.65],[7.2,2.35,.35],'white',[0,0,-side*.68]);
+ }
+ shadow.wheel([.7,-.8,.08],[21.5,.1,7.5],ink,[PI/2,0,0]);
  return {body:p.batch(scene,markerLimit),trim:paint.batch(scene,markerLimit),
   arrow:heading.batch(scene,markerLimit),shade:shadow.batch(scene,markerLimit,.32)};
 }
@@ -190,7 +182,7 @@ function add(mesh,matrix,color){
  if(color)mesh.setColorAt(mesh.count,color);
  mesh.setMatrixAt(mesh.count++,matrix);
 }
-const greens=['#80b635','#539344','#a2c64e','#639e53','#3c894e','#89b343'];
+const greens=['#68b849','#27965e','#92ce56','#45b878','#138263','#57b054'];
 export function mount(map){
  if(!map.getCanvas()?.isConnected)return;
  const forest=litScene(),traffic=litScene(),root=map.getContainer();
@@ -205,9 +197,8 @@ export function mount(map){
  function evening(){
   if(Daylight.current.night>0 && grove.lamps.count===0){dirty=true;queue()}
  }
- const enabled=()=>document.body.classList.contains('city-mode');
  function populate(){
-  if(disabled||!enabled()||map.getZoom()<15||!map.isSourceLoaded('openmaptiles')||map.isMoving())return;
+  if(disabled||map.getZoom()<15||!map.isSourceLoaded('openmaptiles')||map.isMoving())return;
   dirty=false;
   let lamps=[];
   const trees=plant(map,maxTrees,(roads,box)=>{
@@ -296,7 +287,7 @@ export function mount(map){
   },
   onRemove:unload,
   render(gl,args){
-   if(disabled||!enabled()||!origin||map.getZoom()<15)return;
+   if(disabled||!origin||map.getZoom()<15)return;
    try{
     const {gold,night}=Daylight.current;
     const uniforms=buildings.mesh.material.uniforms;
@@ -323,7 +314,8 @@ export function mount(map){
  const busLayer={
   id:'street-buses',type:'custom',renderingMode:'2d',
   render(gl){
-   if(disabled||!enabled()||map.getZoom()<14.3)return;
+   // Existing meshes stay visible until moveend replaces them with dots.
+   if(disabled)return;
    const targets=root.querySelectorAll('.model');
    if(!targets.length)return;
    try{

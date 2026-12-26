@@ -59,7 +59,7 @@ def check(browser, url, lightweight):
 
     samples = [measure(z) for z in (16.25, 18, 19, 19.5, 20, 21, 22)]
     scales = [s["k"] for s in samples]
-    assert scales[0] == 1 and 2.4 < scales[-1] <= 2.7
+    assert scales[0] == 1 and math.isclose(scales[-1],3.2)
     assert all(a < b for a,b in zip(scales, scales[1:]))
     assert len({s["label"] for s in samples}) == 1
     for angle, pitch in [(14, 64), (-76, 47), (104, 25)]:
@@ -67,7 +67,7 @@ def check(browser, url, lightweight):
     page.set_viewport_size(dict(width=390, height=844))
     page.evaluate("void map.resize()")
     mobile = measure(22, -76)
-    assert 1.8 < mobile["k"] < scales[-1]
+    assert 2.3 < mobile["k"] < scales[-1]
     # Hit the front, beyond the original 44 px button.
     box = marker.bounding_box()
     page.touchscreen.tap(box["x"]+22+18*mobile["k"], box["y"]+22-5*mobile["k"])

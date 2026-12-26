@@ -3,6 +3,31 @@ import {Map, View, Overlay, Feature, VectorLayer, VectorSource, Point, LineStrin
 
 // OpenLayers uses a 256-pixel world at zoom zero, MapLibre uses 512.
 const zoomOffset = 1;
+// Without WebGL, draw an oblique projection of the tile's actual building
+// rings. Only elevation moves pixels. GPS positions and taps stay on the ground.
+const blocks = new Style({renderer(rings, {context: g, feature, resolution, pixelRatio}) {
+ const metres = City.height(+feature.get('render_height') || 7);
+ const rise = Math.min(42, metres * .54 / resolution) * pixelRatio;
+ const roof = new Path2D(), light = new Path2D(), shade = new Path2D();
+ for (const ring of rings) {
+  const [x,y] = ring[0];
+  roof.moveTo(x, y-rise);
+  for (let i=1; i<ring.length; i++) {
+   const [a,b] = ring[i-1], [c,d] = ring[i];
+   roof.lineTo(c,d-rise);
+   const wall = (c-a)*(d-b)>0 ? light : shade;
+   wall.moveTo(a,b);wall.lineTo(c,d);wall.lineTo(c,d-rise);wall.lineTo(a,b-rise);wall.closePath();
+  }
+  roof.closePath();
+ }
+ g.save();
+ g.fillStyle='#adbfd0';g.fill(light);
+ g.fillStyle='#809aae';g.fill(shade);
+ g.fillStyle='#f2f6f5';g.fill(roof,'evenodd');
+ g.strokeStyle='#94aabb';g.lineWidth=.7*pixelRatio;g.stroke(roof);
+ g.restore();
+}});
+
 export async function createCanvasMap(target, onStop, motionDuration, onBackground) {
  const view = new View({center: fromLonLat([77.5946, 12.9716]), zoom: 12, maxZoom: 23, enableRotation: false});
  const map = new Map({target, view});
@@ -12,14 +37,24 @@ export async function createCanvasMap(target, onStop, motionDuration, onBackgrou
  const styleUrl = new URL('liberty.json', document.baseURI).href;
  const response = await fetch(styleUrl);
  if (!response.ok) throw Error('Map style unavailable');
- await apply(map, EnglishMapStyle(await response.json(), true), {styleUrl});
+ const style = EnglishMapStyle(await response.json(), true);
+ Landscape.styleMap(style);
+ await apply(map, style, {styleUrl});
  // Compute display fields once per decoded vector feature. Several style layers
  // can share the same feature. Its source properties remain available.
+ let roads;
  for (const layer of map.getAllLayers()) {
   if (layer.get('mapbox-source') !== 'openmaptiles') continue;
   const render = layer.getStyleFunction();
+  const buildings = layer.get('mapbox-layers')?.includes('building');
+  if (buildings) roads = layer;
   layer.setStyle((feature, resolution) => {
    const p = feature.getProperties();
+   // Do not trace thousands of subpixel rooftops while zoomed out.
+   if (p['mvt:layer']==='building') {
+    if (!buildings || resolution>=3) return;
+    if (feature.getType()==='Polygon') return blocks;
+   }
    if (!Object.hasOwn(p,'nyName')) {
     p.nyName = RiderNames.mapName(p);
     p.nyRef = RiderNames.mapText(p.ref);
@@ -47,13 +82,13 @@ export async function createCanvasMap(target, onStop, motionDuration, onBackgrou
  }
  const nearbyImage = new Icon({src: 'vendor/timetable-stop.png', scale: 0.5});
  const nearby = new Style({image: nearbyImage});
- const named = new Style({image: nearbyImage, text: new Text({font: '11px sans-serif', textAlign: 'left', offsetX: 11,
+ const named = new Style({image: nearbyImage, text: new Text({font: '12px sans-serif', textAlign: 'left', offsetX: 11,
   fill: new Fill({color: '#476674'}), stroke: new Stroke({color: '#fff', width: 3})})});
  const routeLabel = new Style({text:named.getText().clone()});
  const nearbyLayer = new VectorLayer({className:'transit-overlay',source: network, minZoom: 14 + zoomOffset - 0.001, declutter: true,
   style(feature, resolution) {
    const onRoute = routeStopIds.has(feature.get('stopId'));
-   if (view.getZoomForResolution(resolution) < 16 + zoomOffset) return onRoute ? undefined : nearby;
+   if (view.getZoomForResolution(resolution) < 16.7 + zoomOffset) return onRoute ? undefined : nearby;
    const style = onRoute ? routeLabel : named;
    style.getText().setText(feature.get('name'));
    return style;
@@ -116,6 +151,10 @@ export async function createCanvasMap(target, onStop, motionDuration, onBackgrou
   if (view.getZoom() < 14 + zoomOffset) popup.setPosition(undefined);
  });
  map.addOverlay(popup);
+ function paddedCenter(point,zoom,{top,right,bottom,left}) {
+  const resolution=view.getResolutionForZoom(zoom);
+  return [point[0]-(left-right)*resolution/2,point[1]+(top-bottom)*resolution/2];
+ }
  function distanceInPixels(point) {
   const origin = view.getCenter();
   return Math.hypot(point[0]-origin[0], point[1]-origin[1]) / view.getResolution();
@@ -135,11 +174,31 @@ export async function createCanvasMap(target, onStop, motionDuration, onBackgrou
    // so a stop pin cannot stay at its old screen position after a sheet opens.
    map.renderSync();
   },
+  roadsNear(point) {
+   const [x,y]=fromLonLat(point), segments=[], r=6378137, degrees=180/Math.PI;
+   for(const feature of roads?.getFeaturesInExtent([x-18,y-18,x+18,y+18]) || []){
+    if(feature.get('mvt:layer')!=='transportation' || feature.get('brunnel') ||
+       !['LineString','MultiLineString'].includes(feature.getType()))continue;
+    const xy=feature.getFlatCoordinates();
+    let i=0;
+    for(const end of feature.getEnds() || [xy.length]){
+     const line=[];
+     for(;i<end;i+=2)line.push([degrees*xy[i]/r,degrees*Math.atan(Math.sinh(xy[i+1]/r))]);
+     segments.push({kind:feature.get('class'),line});
+    }
+   }
+   return segments;
+  },
   project: point=>map.getPixelFromCoordinate(fromLonLat(point)),
   zoom: ()=>view.getZoom()-zoomOffset,
   onMove: fn=>map.on('moveend',fn),
   go: (point,zoom,duration)=>{view.cancelAnimations();view.animate({center:fromLonLat(point),zoom:zoom+zoomOffset,duration})},
-  zoomBy: (delta,duration)=>{view.cancelAnimations();view.animate({zoom:view.getZoom()+delta,duration})},
+  zoomBy(delta,duration,point) {
+   view.cancelAnimations();
+   const zoom=view.getConstrainedZoom(view.getZoom()+delta);
+   const center=point?paddedCenter(fromLonLat(point),zoom,selectionPadding()):view.getCenter();
+   view.animate({center,zoom,duration});
+  },
   clearPopup() {popup.setPosition(undefined)},
   setNetwork(stops) {
    if (!network.isEmpty()) return;
@@ -202,8 +261,7 @@ export async function createCanvasMap(target, onStop, motionDuration, onBackgrou
    view.cancelAnimations();
    const distance = distanceInPixels(point);
    const zoom = Math.max(view.getZoom(), 15 + zoomOffset);
-   const resolution = view.getResolutionForZoom(zoom);
-   const center = [point[0] - (left-right)*resolution/2, point[1] + (top-bottom)*resolution/2];
+   const center=paddedCenter(point,zoom,{top,right,bottom,left});
    view.animate({center, zoom, duration: motionDuration(distance)});
   },
   addPin(element, point) {

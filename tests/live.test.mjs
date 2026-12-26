@@ -172,20 +172,33 @@ test('a timed-out poll cannot overwrite the next worker’s result', async t => 
   assert.equal((await fast()(null, db)).feedAt, newer.feedAt);
 });
 
-test('storage outages use the local cache and retry shared storage on the next poll', async t => {
+test('a storage outage never lets separate workers poll without a lease', async t => {
   const db = database(t);
   const down = {prepare() { throw new Error('D1 is temporarily unavailable'); }};
   let now = start * 1000, polls = 0;
-  const read = createLiveReader({
+  const reader = () => createLiveReader({
     clock: () => now, warn() {},
     fetchFeed() { polls++; return binary(snapshot(now / 1000)); },
   });
-  const local = await read(null, down);
-  assert.equal(local.cache, 'local');
-  assert.equal(local.status, 'available');
-  await read(routeId, down);
-  assert.equal(polls, 1);
+  const warm = reader(), cold = reader();
+  await warm(null, db);
   now += 30000;
-  assert.equal((await read(routeId, db)).cache, 'shared');
+  const [local, empty] = await Promise.all([warm(routeId, down), cold(null, down)]);
+  assert.equal(local.cache, 'local');
+  assert.equal(local.checkedAt, start);
+  assert.equal(local.vehicles.length, 1);
+  assert.equal(local.vehicles[0].freshness, 'stale');
+  assert.equal(empty.reason, 'cache_unavailable');
+  assert.equal(empty.vehicles, null);
+  assert.equal(empty.retryAfter, 30);
+  assert.equal(polls, 1);
+  now += 270000;
+  assert.equal((await warm(null, down)).status, 'available');
+  now += 1000;
+  assert.equal((await warm(null, down)).reason, 'feed_expired');
+  assert.equal(polls, 1);
+  now += 29000;
+  assert.equal((await cold(null, db)).cache, 'shared');
+  assert.equal((await warm(null, db)).feedAt, now / 1000);
   assert.equal(polls, 2);
 });

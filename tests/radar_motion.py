@@ -24,6 +24,7 @@ with sync_playwright() as pw:
     page.goto(sys.argv[1], wait_until="domcontentloaded")
     get = page.locator
     expect(get(".radar-marker i")).to_have_text("●", timeout=90000)
+    expect(get(".radar-marker.model .tiny-bus")).to_be_visible()
     page.evaluate("""() => {
         const glide = City.glide;
         window.transitions = 0;
@@ -58,6 +59,7 @@ with sync_playwright() as pw:
     # An open report list must keep its keyboard position across refreshes.
     get("#fleet-open").click()
     row = get("#bus-rows button").first
+    expect(get("#fleet-info")).to_contain_text("1 report ·")
     row.focus()
     refresh(1)
     expect(row).to_be_focused()

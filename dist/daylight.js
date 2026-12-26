@@ -26,7 +26,7 @@ const Daylight=(()=>{
   html.toggleAttribute('data-night',next.dark);
   html.style.setProperty('--night',next.night.toFixed(3));
   html.style.setProperty('--gold',next.gold.toFixed(3));
-  document.querySelector('meta[name=theme-color]').content=next.dark?'#152039':'#fffbf3';
+  document.querySelector('meta[name=theme-color]').content=next.dark?'#152039':'#fcfdff';
   const changed=light.night!==next.night || light.gold!==next.gold;
   light=next;
   if(changed)document.dispatchEvent(new Event('citylight'));

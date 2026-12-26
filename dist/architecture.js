@@ -2,8 +2,8 @@
 // while panning, and for clipped footprints, missing Three.js and distant views.
 import * as T from './vendor/three.module.min.js';
 
-const roofs=['#e5ceb0','#ead8bc','#ede2cb','#cbcfc6','#c7d0cb','#ecd4bf','#e0c3ac','#d6b699','#eae0cc','#decebb','#e8decb','#cdb397','#ece2cd','#d1d1c8','#ce8968'];
-const walls=['#ecdcc0','#efdac0','#d9d0ba','#ced2c9','#f4e2c9','#e4d0b6'];
+const roofs=['#f6f5ed','#eaf2f3','#dee7f3','#d0e2e8','#b9d7df','#f2e6db','#f5ecd6','#c5e1db','#f2f4f0','#cddae6','#f8f5ed','#d3dedb','#e5eff2','#c1d1e2','#ce8968'];
+const walls=['#e7edf0','#f4ede2','#dae5ee','#c8dce0','#faf3e8','#d2e1ef'];
 
 // Coordinates are measured in bays and storeys. Filtering at the pixel scale
 // keeps fine window bars from shimmering in the distance. Ink, glass and light
@@ -30,8 +30,8 @@ const fragmentShader=`
   return smoothstep(start-aa,start+aa,x)*(1.-smoothstep(end-aa,end+aa,x));
  }
  void main(){
-  vec3 sun=paint*vec3(1.045,1.005,.94);
-  sun=mix(vec3(dot(sun,vec3(.3,.59,.11))),sun,1.22);
+  vec3 sun=paint;
+  sun=mix(vec3(dot(sun,vec3(.3,.59,.11))),sun,1.08);
   sun*=mix(vec3(1.),vec3(1.08,.82,.70),sunset);
   vec3 cool=paint*vec3(.245,.31,.49)+vec3(.012,.035,.085);
   if(style.x<0.)cool*=vec3(1.2,1.18,1.15);
@@ -50,7 +50,7 @@ const fragmentShader=`
    float sill=mix(.29,.18,tower);
    float pier=mix(.21,.115,tower);
    float arch=inside(q.x,pier,1.-pier,aa.x)*inside(q.y,sill,.825,aa.y);
-   vec3 pane=mix(vec3(.31,.39,.425),vec3(.54,.63,.65),tone);
+   vec3 pane=mix(vec3(.22,.36,.48),vec3(.50,.65,.74),tone);
    pane+=vec3(.13,.125,.11)*inside(q.y,sill+.06,.54,aa.y);
    pane*=1.-.23*inside(q.y,.715,.83,aa.y);
    // A few panes catch warm light. Keep the effect tied to the window,
@@ -182,16 +182,16 @@ function block(data,rings,base,top,seed,close){
    ];
    // Slim coping catches sunlight above a narrow ink edge.
    const [c,d]=offset(.14),[innerA,innerB]=offset(-.25);
-   data.quad(innerA,innerB,d,c,top+.08,top+.08,tint('#867364'));
+   data.quad(innerA,innerB,d,c,top+.08,top+.08,tint('#6f899c'));
    if(!close)continue;
-   data.quad(a,b,d,c,top+.14,top+.14,tint('#fff1d6'));
-   data.quad(c,d,d,c,top-.13,top+.14,tint('#8d7662'));
+   data.quad(a,b,d,c,top+.14,top+.14,tint('#fbfcfa'));
+   data.quad(c,d,d,c,top-.13,top+.14,tint('#738498'));
    if(floors>=6 && length>=5 && seed>.5){
     const [e,f]=offset(.47);
     for(let k=2;k<floors;k+=3){
      const z=base+(top-base)*k/floors;
-     data.quad(a,b,f,e,z,z,tint('#f5e4cb'));
-     data.quad(e,f,f,e,z-.21,z,tint('#b3a38e'));
+     data.quad(a,b,f,e,z,z,tint('#f5f8fa'));
+     data.quad(e,f,f,e,z-.21,z,tint('#9caebb'));
     }
    }
   }

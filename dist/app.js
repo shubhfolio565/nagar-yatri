@@ -33,8 +33,35 @@ function paintRadarPath(points=[],ids=[],color=RouteBadges.palette.standard.colo
  if(points.length>1)features.unshift({type:'Feature',properties:{color},geometry:{type:'LineString',coordinates:points}});
  map.getSource('bus-focus').setData({type:'FeatureCollection',features});
 }
+// Use only tiles already present on the rider's device. Keep a single
+// display anchor per observation across zooms, rotation and card changes.
+const alignedPoints=new WeakMap();
+function displayPoint(vehicle){
+ const raw=[vehicle.longitude,vehicle.latitude];
+ if(alignedPoints.has(vehicle))return alignedPoints.get(vehicle);
+ const age=Date.now()/1000-vehicle.fixAt;
+ if(!vehicle.fixAt || age<0 || age>=91 || vehicle.assignment!=='trip' || !Number.isFinite(vehicle.bearing))return raw;
+ if((canvasMap?canvasMap.zoom():map.getZoom())<14.3)return raw;
+ const roads=canvasMap?canvasMap.roadsNear(raw):streetsNear(raw);
+ if(!roads.length)return raw;
+ const point=roadPosition(vehicle,roads) || raw;
+ alignedPoints.set(vehicle,point);
+ return point;
+}
+function streetsNear(point){
+ const layers=['road_motorway','road_trunk_primary','road_secondary_tertiary','road_minor','road_service_track'];
+ const {x,y}=map.project(point);
+ const radius=Math.min(512,Math.max(16,16*2**(map.getZoom()-16)));
+ const roads=[];
+ for(const f of map.queryRenderedFeatures([[x-radius,y-radius],[x+radius,y+radius]],{layers})){
+  const g=f.geometry;
+  if(g.type==='LineString')roads.push({kind:f.properties.class,line:g.coordinates});
+  if(g.type==='MultiLineString')for(const line of g.coordinates)roads.push({kind:f.properties.class,line});
+ }
+ return roads;
+}
 function fitBusPath(points,vehicle){
- const coordinates=[...points,[vehicle.longitude,vehicle.latitude]];
+ const coordinates=[...points,displayPoint(vehicle)];
  resizeSelectionMap();
  const padding=selectionPadding();
  if(canvasMap){canvasMap.fitBus(coordinates,padding);return}
@@ -118,16 +145,19 @@ function startRadar(){
   zoom:()=>map.getZoom(),
   focus:(point,duration)=>map.easeTo({center:point,zoom:Math.max(16.5,map.getZoom()),padding:selectionPadding(),retainPadding:false,duration}),
   go:(point,zoom,duration)=>map.easeTo({center:point,zoom,duration}),
-  zoomBy:(delta,duration)=>map.easeTo({zoom:map.getZoom()+delta,duration:duration?340:0,easing:t=>1-(1-t)**3}),
+  zoomBy:(delta,duration,center)=>map.easeTo({
+   zoom:map.getZoom()+delta,duration:duration?340:0,easing:t=>1-(1-t)**3,
+   ...(center && {center,padding:selectionPadding(),retainPadding:false})
+  }),
   onMove:fn=>map.on('moveend',fn),
   addVehicle:(element,point)=>new maplibregl.Marker({element}).setLngLat(point).addTo(map)
  };
- radar=initializeRadar(camera,showBusPath);
  City.controls(camera);
+ radar=initializeRadar(camera,showBusPath);
  camera.onMove(()=>{if(activeRide)requestAnimationFrame(placeRideLabels)});
  if(activeRide)drawRide();
  if(canvasMap)camera.onMove(()=>{if(!radarMode)demo()});
- if(radarMode){if(canvasMap)camera.go(City.home,14.8,0);radar.start()}
+ if(radarMode){if(canvasMap)camera.go(City.home,City.zoom,0);radar.start()}
 }
 function setRadarMode(active){
  if(active===radarMode)return;
@@ -317,8 +347,8 @@ function routeChoice(parent,number,destination,action){
  badge.textContent=number;
  RouteBadges.apply(badge,RouteBadges.forRoute(number));
  const label=document.createElement('span');
- label.textContent=destination;
- choice.append(badge,label);
+ label.textContent='toward '+destination;
+ choice.append(badge,' ',label);
  choice.className='route-choice';
  return choice;
 }
@@ -405,7 +435,9 @@ function browseStop(id) {
  line=[];
  setStopOnly(true);
  $('copy-link').disabled=false;
- $('summary').textContent='Stop details';
+ const heading=document.createElement('h2');
+ heading.textContent='Stop details';
+ $('summary').replaceChildren(heading);
  $('stops').replaceChildren();
  $('direction').replaceChildren();
  const serving=(routesByStop.get(id) || []).map(index=>({row:routes[index],index}));
@@ -465,8 +497,8 @@ function addNetworkStops() {
   id: 'nearby-stops', type: 'symbol', source: 'network-stops', minzoom: 14,
   layout: {
    'icon-image': map.hasImage('timetable-stop') ? 'timetable-stop' : 'bus', 'icon-size': 1,
-   'text-field': ['step', ['zoom'], '', 16, ['get', 'name']],
-   'text-font': ['Noto Sans Regular'], 'text-size': 11,
+   'text-field': ['step', ['zoom'], '', 16.7, ['get', 'name']],
+   'text-font': ['Noto Sans Regular'], 'text-size': 12, 'text-padding': 8,
    'text-anchor': 'left', 'text-offset': [0.9, 0], 'text-optional': true
   },
   paint: {...Daylight.stopPaint(), 'text-halo-width': 1.3}
@@ -528,7 +560,7 @@ function routeGroups(vehicles){
  const zoom=canvasMap?canvasMap.zoom():map.getZoom();
  const radius=zoom<14?44:City.spacing(56);
  for(const v of vehicles){
-  const at=[v.longitude,v.latitude];
+  const at=displayPoint(v);
   const point=canvasMap?canvasMap.project(at):map.project(at);
   if(!point)continue;
   const [x,y]=canvasMap?point:[point.x,point.y];
@@ -588,8 +620,8 @@ function demo() {
    }
    el.classList.toggle('old',vehicle.freshness!=='fresh');
   }
-  City.model(el,vehicle,group.length>1);
-  const point = [vehicle.longitude, vehicle.latitude];
+  const point = live ? displayPoint(vehicle) : [vehicle.longitude,vehicle.latitude];
+  City.model(el,vehicle,group.length>1,point);
   if(selectedRouteBus===vehicle.id)report.textContent=detail;
   el.onclick=()=>{
    if(live && radar){
@@ -672,6 +704,7 @@ async function selectRoute(index,stopId=null){
  const [name,head,ids,,shape]=routes[index];
  popup?.remove();demo();$('summary').replaceChildren();const h=document.createElement('h2');h.textContent='Route '+name;$('summary').append(h);
  const dir=$('direction');dir.replaceChildren();routes.forEach((r,i)=>{if(sourceRoutes[i][0]===sourceRoutes[index][0]){const option=new Option(r[1]+' · '+r[2].length+' stops',i);dir.add(option)}});dir.value=index;
+ $('direction-text').textContent=dir.selectedOptions[0].text;
  $('stops').replaceChildren();
  Timetable.display($('schedule'),index,0);
  for(const id of ids){
@@ -793,7 +826,7 @@ async function initializeWebGL() {
  // MapLibre requires absolute sprite URLs, including the Site's own highway shields.
  for (const sprite of style.sprite) sprite.url = new URL(sprite.url, document.baseURI).href;
  // Resolve Site-hosted tile URLs before passing them to a Web Worker.
- map=new maplibregl.Map({container:'map',style,transformRequest:url=>({url:new URL(url,document.baseURI).href}),center:City.home,zoom:City.zoom,pitch:City.tilt,bearing:City.angle,maxPitch:64,canvasContextAttributes:{antialias:devicePixelRatio<=1.25}});
+ map=new maplibregl.Map({container:'map',style,transformRequest:url=>({url:new URL(url,document.baseURI).href}),center:City.home,zoom:City.zoom,pitch:City.tilt,bearing:City.angle,minPitch:25,maxPitch:64,canvasContextAttributes:{antialias:devicePixelRatio<=1.25}});
  map.on('moveend',()=>{if(!radarMode)demo()});
  map.on('zoomend',()=>{if(map.getZoom()<14)popup?.remove()});
  if($('welcome-stage'))$('welcome-stage').textContent='Drawing the streets…';
@@ -855,13 +888,14 @@ async function initializeWebGL() {
  });ready=true;addNetworkStops();draw();startRadar()})
 }
 initializeWebGL().catch(() => {
- if($('welcome-stage'))$('welcome-stage').textContent='Opening the flat map…';
+ if($('welcome-stage'))$('welcome-stage').textContent='Opening the lightweight map…';
+ $('view-help').textContent='Lightweight city view. This browser uses a fixed camera and simplified buildings and buses.';
  map?.remove();
  map=null;
  $('map').replaceChildren();
  const stylesheet=document.createElement('link');
  stylesheet.rel='stylesheet';stylesheet.href='vendor/canvas-map.css';document.head.append(stylesheet);
- import('./canvas-map.mjs?v=20261215-light').then(module=>module.createCanvasMap($('map'),pickMapStop,motionDuration,()=>radar?.dismiss())).then(renderer=>{
+ import('./canvas-map.mjs?v=20261226-city').then(module=>module.createCanvasMap($('map'),pickMapStop,motionDuration,()=>radar?.dismiss())).then(renderer=>{
   canvasMap=renderer;ready=true;addNetworkStops();draw();startRadar()
  }).catch(()=>{
   revealMap();

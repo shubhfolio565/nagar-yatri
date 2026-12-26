@@ -46,7 +46,7 @@ function initializeRadar(camera,showPath) {
   if(active && lastVehicle){
    cameraIntent++;
    resizeSelectionMap();
-   const point=[lastVehicle.longitude,lastVehicle.latitude],duration=reduceMotion.matches||!animate?0:380;
+   const point=displayPoint(lastVehicle),duration=reduceMotion.matches||!animate?0:380;
    if(camera.focus)camera.focus(point,duration);
    else camera.go(point,16,duration);
   }
@@ -55,7 +55,7 @@ function initializeRadar(camera,showPath) {
  for(const type of ['pointerdown','wheel','keydown'])map.addEventListener(type,()=>{if(following)follow(false)},{passive:true});
  for(const id of ['near-me','reset-city'])get(id).addEventListener('click',()=>follow(false));
  const dialog=get('directory'),lookup=get('bus-lookup');
- let local=true;
+ let local=true,shown=25;
  function listReports(){
   const text=routeKey(lookup.value.trim()),box=get('bus-rows');
   const focused=box.contains(document.activeElement)?document.activeElement:null;
@@ -63,12 +63,12 @@ function initializeRadar(camera,showPath) {
   const source=local?inView:snapshot?.vehicles||[];
   const items=source.filter(v=>!text||routeKey(vehicleName(v)).includes(text)||routeKey(reportName(v)).includes(text));
   items.sort((a,b)=>Number(routeKey(vehicleName(b))===text)-Number(routeKey(vehicleName(a))===text) || (b.fixAt||0)-(a.fixAt||0));
-  get('fleet-info').textContent=snapshot?items.length+' reports · '+items.filter(isRecent).length+' within 90 seconds'+(local?' · Map filters apply':' · All reports'):'Live positions are unavailable. You can still search routes and plan a trip.';
+  get('fleet-info').textContent=snapshot?items.length.toLocaleString('en-IN')+(items.length===1?' report · ':' reports · ')+items.filter(isRecent).length.toLocaleString('en-IN')+' within 90 seconds'+(local?' · Map filters apply':' · All reports'):'Live positions are unavailable. You can still search routes and plan a trip.';
   box.replaceChildren();
   const keep=focusedId?items.findIndex(v=>v.id===focusedId)+1:0;
   let offset=0,restore;
   function append(){
-   const end=offset?offset+25:Math.max(25,Math.ceil(keep/25)*25);
+   const end=Math.max(shown,Math.ceil(keep/25)*25);
    for(const item of items.slice(offset,end)){
     const row=button(box,'',()=>{
      const v=snapshot?.vehicles.find(candidate=>candidate.id===item.id);
@@ -90,6 +90,7 @@ function initializeRadar(camera,showPath) {
    if(offset<items.length){
     const more=button(box,'Show more buses',()=>{
      const first=offset;
+     shown=first+25;
      more.remove();append();box.children[first]?.focus();
     });
     more.className='more';
@@ -100,7 +101,7 @@ function initializeRadar(camera,showPath) {
   if(!items.length && snapshot)box.textContent=local?'Try Citywide or adjust your map filters.':'Try another route or bus number.';
  }
  function scope(here){
-  local=here;
+  local=here;shown=25;
   get('here').setAttribute('aria-pressed',String(here));
   get('everywhere').setAttribute('aria-pressed',String(!here));
   listReports();
@@ -108,7 +109,7 @@ function initializeRadar(camera,showPath) {
  get('fleet-open').disabled=false;
  get('fleet-open').onclick=()=>{lookup.value='';scope(true);dialog.showModal();dialog.scrollTop=0};
  get('here').onclick=()=>scope(true);get('everywhere').onclick=()=>scope(false);
- lookup.oninput=listReports;get('close-directory').onclick=()=>dialog.close();
+ lookup.oninput=()=>{shown=25;listReports()};get('close-directory').onclick=()=>dialog.close();
  const chooser=get('radar-chooser'), members=get('radar-members'), reportState=get('radar-report-state');
  const vehicleName=v=>RiderNames.sourceText(v.route,'Route unconfirmed');
  const reportName=v=>RiderNames.sourceText(v.id,'ID unavailable');
@@ -184,7 +185,10 @@ function initializeRadar(camera,showPath) {
   const heading=Number.isFinite(vehicle.bearing)?'Heading '+headings[Math.round(vehicle.bearing/45)%8]:'Heading unknown';
   get('gps-age').textContent='Last fix '+ageText(secs)+(secs>90 ? ' · Stale' : '');
   get('gps-age').classList.toggle('late',!isRecent(vehicle));
-  get('vehicle-facts').textContent='Bus '+reportName(vehicle)+' · '+busServiceLabel(vehicle.service)+' · '+heading;
+  const adjusted=alignedPoints.get(vehicle);
+  const aligned=adjusted && (adjusted[0]!==vehicle.longitude || adjusted[1]!==vehicle.latitude);
+  get('vehicle-facts').textContent='Bus '+reportName(vehicle)+' · '+busServiceLabel(vehicle.service)+' · '+heading+
+   (aligned?' · Approximate position aligned to road':' · Reported GPS position');
  }
  function dismiss(restoreFocus=false,immediate=false){
   if(!selected && !immediate)return;
@@ -243,11 +247,11 @@ function initializeRadar(camera,showPath) {
   const positions=new Map();
   const currentBus=selected && snapshot.vehicles.find(item=>item.id===selected);
   if(currentBus)details(currentBus);
-  const zoom=camera.zoom(),city=document.body.classList.contains('city-mode');
+  const zoom=camera.zoom();
   // At city scale reserve room for both a route badge and the button below.
-  // Keep the finer grouping when inspecting a single route or the flat map.
-  const overview=city && zoom<14 && !focusedRoute;
-  const radius=overview?80:zoom<14?(focusedRoute?39:48):city?City.spacing(54):36;
+  // Keep the finer grouping when inspecting a single route.
+  const overview=zoom<14 && !focusedRoute;
+  const radius=overview?Math.min(104,Math.max(80,104-24*(zoom-12))):zoom<14?39:City.spacing(54);
   const grid=new Map(),groups=[];
   let visible=0, eligible=0, selectedGroup;
   for(const vehicle of snapshot.vehicles){
@@ -256,7 +260,8 @@ function initializeRadar(camera,showPath) {
    eligible++;
    const pixel=camera.project([vehicle.longitude,vehicle.latitude]);
    if(!pixel)continue;
-   const [x,y]=pixel;
+   if(pixel[0]<-32 || pixel[1]<-32 || pixel[0]>=map.clientWidth+32 || pixel[1]>=map.clientHeight+32)continue;
+   const [x,y]=camera.project(displayPoint(vehicle)) || pixel;
    if(x<0 || y<0 || x>=map.clientWidth || y>=map.clientHeight)continue;
    visible++;inView.push(vehicle);
    const col=Math.floor(x/radius), row=Math.floor(y/radius);
@@ -291,9 +296,10 @@ function initializeRadar(camera,showPath) {
   });
   for(const {vehicle:v,list} of targets){
    const isSelected=v.id===selected;
-   const point=[v.longitude,v.latitude], el=document.createElement('button');
+   const point=displayPoint(v), el=document.createElement('button');
    el.type='button';el.className='radar-marker';
    if(overview)el.classList.add('overview');
+   if(!focusedRoute && groups.length>12)el.classList.add('quiet');
    const clustered=(!focusedRoute || eligible>2) && list.length>1;
    if(focusedRoute && !isSelected)el.classList.add('peer');
    const badge=RouteBadges.forRoute(v.route);
@@ -304,7 +310,7 @@ function initializeRadar(camera,showPath) {
    el.setAttribute('aria-pressed',String(isSelected));
    if(clustered && !isSelected){
     el.classList.add('cluster');el.textContent=list.length;
-    City.model(el,v,true);
+    City.model(el,v,true,point);
     el.title=(zoom<14 && !focusedRoute?'Zoom to ':'Choose from ')+list.length+' reported buses';
    } else {
     const secs=age(v.fixAt);
@@ -313,7 +319,7 @@ function initializeRadar(camera,showPath) {
     if(Number.isFinite(v.bearing))arrow.style.transform='rotate('+v.bearing+'deg)';
     const label=document.createElement('b');label.textContent=v.route?vehicleName(v):'Bus';
     el.append(arrow,label);
-    City.model(el,v);
+    City.model(el,v,false,point);
     el.title=vehicleName(v)+' · Bus '+reportName(v)+' · '+ageText(secs);
    }
    el.setAttribute('aria-label',el.title);
@@ -334,10 +340,16 @@ function initializeRadar(camera,showPath) {
     const old=lastPositions.get(v.id);
     positions.set(v.id,v);
     if(compatible(old,v) && !reduceMotion.matches){
-     const before=camera.project([old.longitude,old.latitude]),after=camera.project(point);
+     const before=camera.project(displayPoint(old)),after=camera.project(point);
      if(before && after){
       const dx=before[0]-after[0],dy=before[1]-after[1],distance=Math.hypot(dx,dy);
-      if(distance>1 && distance<120)City.glide(el,dx,dy,old.bearing);
+      // Long straight tweens cut across buildings on turns. Only ease
+      // short, consistent fixes and let follow mode move the camera.
+      const turn=Math.abs(((v.bearing-old.bearing+540)%360)-180);
+      if(distance>1 && distance<120 && !(following && isSelected) &&
+         Trip.meters(displayPoint(old),point)<=50 && (!Number.isFinite(turn) || turn<=45)){
+       City.glide(el,dx,dy,old.bearing);
+      }
      }
     }
    }
@@ -444,7 +456,12 @@ function initializeRadar(camera,showPath) {
  };
  for(const [id,delta] of [['zoom-in',1],['zoom-out',-1]]){
   const button=get(id);button.disabled=false;
-  button.onclick=()=>camera.zoomBy(delta,reduceMotion.matches?0:180);
+  button.onclick=()=>{
+   // Zoom buttons keep a visible selection in the exposed map area. Once
+   // a rider pans away, zoom around their new view instead.
+   const center=selectedMarker?.isConnected && lastVehicle ? displayPoint(lastVehicle) : null;
+   camera.zoomBy(delta,reduceMotion.matches?0:180,center);
+  };
  }
  assignedOnly.onchange=recentOnly.onchange=()=>{
   render();

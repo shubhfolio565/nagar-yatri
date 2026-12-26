@@ -18,11 +18,14 @@
 
 /* A pocket-sized brand and search panel. The map tools dock here on wide screens. */
 .intro {padding:12px;container-type:inline-size}
+.city-heading h1 {font:inherit;margin:0}
+.skip-map {position:absolute;left:var(--left);top:var(--top);clip-path:inset(50%);z-index:12}
+.skip-map:focus {clip-path:none;background:var(--paper);padding:10px 14px;border-radius:12px}
 .city-heading,.city-time,.home-mark,.plan-head {display:flex;align-items:center}
 .city-heading {justify-content:space-between;gap:8px;height:44px;padding-right:4px;margin-bottom:8px}
 .home-mark {gap:8px;width:auto;color:var(--ink);background:none;border-radius:12px}
 .home-mark strong,.plan-head h2 {
- font:700 clamp(24px,1.625rem,30px)/1.1 Georgia,"Times New Roman",serif;
+ font:700 clamp(24px,1.625rem,30px)/1.1 system-ui,sans-serif;
  letter-spacing:-.035em;
 }
 .city-bus {flex:none;display:block}
@@ -39,9 +42,12 @@
 #plan,.primary,#city-tools button {
  display:flex;align-items:center;justify-content:center;gap:8px;flex:none;
  min-width:44px;min-height:44px;padding:8px 12px;
- border:0;border-radius:11px;font-size:.9375rem;font-weight:650;line-height:1.25;
+ border:0;border-radius:15px;font-size:.9375rem;font-weight:650;line-height:1.25;
 }
 #plan,.primary {background:var(--accent);color:#fff;white-space:nowrap}
+#plan,.primary,#recenter,#follow-bus[aria-pressed=true] {
+ box-shadow:0 1px 3px #00377721;
+}
 #plan:hover,.primary:hover {background:var(--pressed);color:#fff}
 #results:not(:empty),#link-status:not(:empty) {padding:4px;margin:8px -4px -4px}
 #results button.route-choice {font-weight:550}
@@ -54,10 +60,11 @@
 #city-tools {display:flex;gap:8px;padding:0 12px 12px;flex-wrap:wrap}
 #city-tools button {flex:1 1 76px;background:var(--subtle);color:var(--ink);padding:8px 4px;
  flex-direction:column;font-size:clamp(14px,.875rem,18px);gap:4px}
-#city-tools button[aria-pressed=true] {background:var(--tint);color:var(--pressed);box-shadow:inset 0 0 0 1px #afc7d0}
-#city-tools button:hover {background:#d9e4e7}
+#city-tools button[aria-pressed=true] {background:var(--tint);color:var(--pressed);box-shadow:inset 0 0 0 1px var(--line)}
+#city-tools button:hover {background:var(--subtle)}
 #turn-city svg {rotate:var(--north,0deg)}
-.map-key summary,.zoom-group button,#near-me {color:var(--ink)}
+.map-key summary {color:var(--ink)}
+.zoom-group button,#near-me {color:var(--accent)}
 .map-key summary {font-size:1rem}
 .map-key:not([open]):hover {color:var(--accent)}
 .map-key[open] {z-index:4}
@@ -102,14 +109,19 @@
  background:var(--tint);color:var(--pressed);
 }
 #follow-bus {width:100%;margin-top:4px}
-#follow-bus:hover {background:#d3e4eb}
+#follow-bus:hover {background:var(--tint)}
 #follow-bus[aria-pressed=true] {background:var(--accent);color:#fff}
 #follow-bus:disabled {opacity:.65}
 #leg-note {margin-top:12px;font-size:1rem;font-weight:650;color:var(--accent)}
-#stops .trip-leg {background:#ecf1f0}
+#stops .trip-leg {background:var(--subtle)}
 #stops button[data-endpoint] {font-weight:700;color:var(--accent);padding-right:4.5rem}
 #stops button[data-endpoint] .endpoint {position:absolute;right:8px;font-weight:650;font-size:.8125rem;top:50%;transform:translateY(-50%)}
-#details select,#radar-card select,#direction,#fleet-scope {
+/* Wrap long destinations and leave the native picker in charge of input. */
+.direction-picker {position:relative;margin-top:.25rem}
+#details .direction-picker select {position:absolute;inset:0;margin:0;height:100%;opacity:0}
+.direction-picker:focus-within {outline:3px solid var(--focus);outline-offset:2px;border-radius:12px}
+#direction-text {display:block;overflow-wrap:anywhere}
+#details select,#radar-card select,#direction-text,#fleet-scope {
  appearance:none;width:100%;min-height:44px;padding:10px 36px 10px 12px;
  background:var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 20 20'%3E%3Cpath d='M5 8l5 5 5-5' stroke='%23283b43' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 12px center;
  border:1px solid var(--line);border-radius:12px;font-size:1rem;color:var(--ink);text-overflow:ellipsis;
@@ -139,7 +151,7 @@
  overflow:auto;overflow-wrap:anywhere;border:0;border-radius:20px;
  box-shadow:0 16px 64px #283b4340;color:var(--ink);background:var(--paper);
 }
-:is(#planner,#directory)::backdrop {background:#222f3666;backdrop-filter:blur(3px)}
+:is(#planner,#directory)::backdrop {background:#0d274866;backdrop-filter:blur(3px)}
 .plan-head {justify-content:space-between;gap:8px;position:sticky;top:0;background:var(--paper);z-index:2;padding-block:12px}
 .plan-head h2 {margin:0}
 #close-plan,#close-directory,#swap {border-radius:50%;flex:none;width:44px;height:44px;display:grid;place-items:center;border:0;background:var(--subtle)}
@@ -185,8 +197,8 @@
 .journey details button {margin:4px 4px 4px 0;padding:8px 12px}
 .more {width:100%;color:var(--accent)}
 #bus-lookup {border:1px solid var(--line);width:100%;min-height:48px;margin:0;border-radius:12px;background:var(--field);color:var(--ink);padding:12px;font-size:1rem}
-.fleet-switch {display:flex;gap:4px;margin-top:12px;background:var(--subtle);border-radius:14px;padding:4px}
-.fleet-switch button {flex:1;background:transparent;color:var(--muted)}
+.fleet-switch {display:flex;flex-wrap:wrap;gap:4px;margin-top:12px;background:var(--subtle);border-radius:14px;padding:4px}
+.fleet-switch button {flex:1 0 7em;background:transparent;color:var(--muted)}
 .fleet-switch button[aria-pressed=true] {color:var(--pressed);background:var(--field);box-shadow:0 1px 4px #283b4325}
 #fleet-info {margin:12px 4px 4px}
 #bus-rows button {
@@ -212,11 +224,11 @@
 }
 @media(max-width:700px),(max-height:540px) {
  :root {--search-height:56px;--top:max(8px,env(safe-area-inset-top))}
- .intro {padding:4px;border-radius:16px}
+ .intro {padding:4px;border-radius:21px}
  .city-heading {position:absolute;left:4px;top:6px;z-index:1;padding:0}
  .city-time,.home-mark strong {display:none}
  .home-mark {justify-content:center;width:44px}
- .home-mark .city-bus {width:36px;height:36px}
+ .home-mark .city-bus {width:32px;height:32px}
  .intro .search-pill {min-height:48px;padding:2px 2px 2px 48px;background:transparent;border:0;border-radius:12px}
  #find {order:0}
  #plan {padding:0}
@@ -240,7 +252,7 @@
  main article {--floor:calc(var(--credit,48px) + var(--map-inset,env(safe-area-inset-bottom)))}
  body:not(.radar-mode) main article,.radar-mode main:has(#radar-card:not([hidden])) article {bottom:var(--sheet);--map-inset:0px}
  .map-controls .map-key:not([open])>summary {justify-content:center;gap:8px;padding:12px;min-width:48px}
- @media(max-width:340px),(max-height:620px){.map-key:not([open])>summary span {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+ .map-key:not([open])>summary span {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
  .map-controls:has(.map-key[open]) :is(#near-me,.zoom-group) {display:none}
  .map-controls .map-key[open] {width:var(--search-width);max-height:calc(100% - var(--top) - var(--search-height) - var(--floor) - 8px)}
  .panel-body {padding-bottom:max(16px,env(safe-area-inset-bottom))}

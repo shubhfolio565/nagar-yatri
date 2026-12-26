@@ -174,7 +174,7 @@ const Timetable=(()=>{
   setInterval(()=>{
    for(const element of document.querySelectorAll('.schedule details'))element.updateSummary?.();
   },60000);
-  let names,platformNames,request=0,counts;
+  let names,platformNames,request=0,counts,matchField;
   function indexStops(){
    if(!names && routes.length){
     names=new Map();
@@ -227,6 +227,7 @@ const Timetable=(()=>{
    return label;
   }
   function option(field,name,info){
+   matchField=field;
    const item=button(matches,name,()=>{
     field.value=name;matches.replaceChildren();
     if(field===from && !to.value)to.focus();else $('find-trips').focus();
@@ -470,7 +471,9 @@ const Timetable=(()=>{
   }
   matches.onkeydown=e=>{
    if(['ArrowDown','ArrowUp'].includes(e.key)){
-    e.preventDefault();(e.key==='ArrowDown'?e.target.nextElementSibling:e.target.previousElementSibling)?.focus();
+    e.preventDefault();
+    const next=e.key==='ArrowDown'?e.target.nextElementSibling:e.target.previousElementSibling || matchField;
+    next?.focus();
    }
   };
  }

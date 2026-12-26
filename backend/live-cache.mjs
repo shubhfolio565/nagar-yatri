@@ -1,6 +1,6 @@
 // A single D1 row coordinates all Worker instances. The next poll time also
 // identifies the writer, so a late response cannot overwrite a newer refresh.
-const interval = 30000;
+export const pollInterval = 30000;
 const metadata = `next_poll AS nextPoll, checked_at AS checkedAt,
   last_success_at AS lastSuccessAt, feed_at AS feedAt, rejected, failure, format`;
 
@@ -12,7 +12,7 @@ async function unpack(row) {
 }
 
 export async function reservePoll(db, start, cached) {
-  const nextPoll = start + interval;
+  const nextPoll = start + pollInterval;
   // The local development server runs in one process without a D1 binding.
   if (!db) return {owner: true, previous: cached, nextPoll};
   const previous = await db.prepare(`
@@ -28,7 +28,7 @@ export async function reservePoll(db, start, cached) {
     // A cancelled owner can leave the flag set until the lease expires.
     // Never present an old payload as the outcome of a new check.
     row.nextPoll = Math.min(row.nextPoll, start + 2000);
-    if (!row.checkedAt || start - row.checkedAt * 1000 > interval + 10000) {
+    if (!row.checkedAt || start - row.checkedAt * 1000 > pollInterval + 10000) {
       row.failure = 'refreshing';
     }
   }

@@ -49,8 +49,8 @@ def check(browser, url, lightweight=False):
         expect(get(".weather-edge")).to_be_visible()
         get(".map-key > summary").click()
         page.evaluate("void map.jumpTo({pitch:0})")
-        page.wait_for_function("map.getPitch()===0 && !document.querySelector('.mesh')")
-        expect(get(".weather-edge")).to_be_hidden()
+        page.wait_for_function("map.getPitch()===25 && document.querySelector('.mesh')")
+        expect(get(".weather-edge")).to_be_visible()
         get(".map-key > summary").click()
         get("#reset-city").click()
         page.wait_for_function("map.getPitch()>45 && document.querySelector('.mesh')")
@@ -60,7 +60,7 @@ def check(browser, url, lightweight=False):
         get(".map-key > summary").click()
         get("#reset-city").click()
         page.wait_for_function("Math.abs(map.getZoom()-City.zoom)<.01 && !map.isMoving()")
-        print("3D, zoom, cloud control, GPS transition, flat gesture and city reset passed",flush=True)
+        print("3D, zoom, cloud control, GPS transition, minimum 3D tilt and city reset passed",flush=True)
     assert not errors, errors
     page.close()
 

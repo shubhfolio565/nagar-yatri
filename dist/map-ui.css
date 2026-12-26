@@ -1,14 +1,14 @@
-/* Common paper surfaces and type for the live map and route view. */
+/* Shared surfaces, type and actions for the live map and route view. */
 :root {
- --paper:#fffbf3; --field:#fffefa; --ink:#283b43; --muted:#536367;
- --edge:#ddd9cc; --line:#bcbfb8; --subtle:#f1eee5;
- --accent:#225f83; --pressed:#164768; --focus:#225e88; --tint:#e0eff4;
- --shadow:0 1px 2px #40312222,0 5px 18px #43342322,0 0 0 1px #4c3c241a;
+ --paper:#fcfdff; --field:#fff; --ink:#132f49; --muted:#496079;
+ --edge:#d8e5ef; --line:#9bafc4; --subtle:#eaf2f9;
+ --accent:#075aca; --pressed:#064596; --focus:#0556c1; --tint:#e2efff;
+ --shadow:0 2px 5px #15354d18,0 5px 18px #15354d1c,0 0 0 1px #25456514;
  --left:max(16px,env(safe-area-inset-left)); --right:max(16px,env(safe-area-inset-right));
  --top:max(16px,env(safe-area-inset-top)); --floor:calc(48px + env(safe-area-inset-bottom));
  --search-width:min(392px,42vw); --search-height:128px;
 }
-body {background:var(--paper);color:var(--ink);font:1rem/1.45 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body {background:var(--paper);color:var(--ink);font:1rem/1.45 system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 button,input,select,summary {touch-action:manipulation}
 button,[type=checkbox],summary {cursor:pointer}
 button:disabled {cursor:default}
@@ -54,7 +54,7 @@ main article,.radar-mode main article {position:absolute;inset:0;width:auto;heig
  border:0;border-radius:20px;box-shadow:var(--shadow);white-space:normal;
 }
 .feed-dot {width:8px;height:8px;flex:none;border-radius:50%;background:#818995}
-[data-state=current] .feed-dot {background:#287952;box-shadow:0 0 0 4px #deebda}
+[data-state=current] .feed-dot {background:#057c5c;box-shadow:0 0 0 4px #cef4e5}
 [data-state=delayed] .feed-dot {background:#a75900;box-shadow:0 0 0 4px #f4e6ce}
 [data-state=offline] .feed-dot {background:#b3261e;box-shadow:0 0 0 4px #f6e3da}
 .report-readout {display:grid;min-width:0;line-height:1.25;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
@@ -65,7 +65,14 @@ main article,.radar-mode main article {position:absolute;inset:0;width:auto;heig
 @media(prefers-reduced-motion:no-preference){
  #radar-refresh[aria-busy=true] svg {animation:turn 1s linear infinite}
  @keyframes turn {to{transform:rotate(360deg)}}
- .map-controls button,.search-pill button,.selection-actions button,.radar-actions button,.sheet-size svg {transition:background-color .15s,transform .15s}
+ :is(.map-controls,.search-pill,.selection-actions,.radar-actions) button,.sheet-size svg,
+ #find-trips,#follow-bus,#fleet-open,.fleet-switch button {transition:transform .15s ease-out}
+ :is(.map-controls,.search-pill,.selection-actions,.radar-actions) button:enabled:active,
+ :is(#find-trips,#follow-bus,#fleet-open):enabled:active,.fleet-switch button:active {transform:scale(.96)}
+ :is(#planner,#directory)[open] {animation:open-dialog .2s ease-out}
+ #details,#results:not(:empty),.map-key[open] {animation:reveal-panel .16s ease-out}
+ @keyframes open-dialog {from {opacity:0;transform:translateY(10px) scale(.99)}}
+ @keyframes reveal-panel {from {opacity:0}}
 }
 #details,.radar-mode #radar-card:not([hidden]) {
  position:absolute;display:grid;grid-template-rows:auto minmax(0,1fr);gap:0;align-items:stretch;z-index:6;left:var(--left);top:calc(var(--top) + var(--search-height) + 12px);
@@ -175,8 +182,8 @@ body:not(.radar-mode) :is(.route-filter,.feed-info) {display:none}
 #service-key {display:grid;gap:.3rem;list-style:none;padding:0;margin:.45rem 0 0}
 #service-key li {display:flex;align-items:center;gap:.5rem}
 #service-key li::before {content:'';width:.85rem;height:.85rem;border-radius:50%;background:var(--service-color);flex:none}
-.user-location,.key-location {display:inline-block;width:18px;height:18px;border:3px solid var(--field);border-radius:50%;background:#10796f;box-shadow:0 0 0 1px #1a6157,0 0 0 9px #10796f38,0 1px 5px #163a7499;pointer-events:none}
-.key-location {margin:4px;box-shadow:0 0 0 1px #1a6157,0 0 0 5px #10796f38}
+.user-location,.key-location {display:inline-block;width:18px;height:18px;border:3px solid var(--field);border-radius:50%;background:#0969df;box-shadow:0 0 0 1px #0d58ba,0 0 0 9px #1876ff38,0 1px 5px #163a7499;pointer-events:none}
+.key-location {margin:4px;box-shadow:0 0 0 1px #0d58ba,0 0 0 5px #1876ff38}
 .key-count {display:grid;place-items:center;width:24px;height:24px;border-radius:8px;background:var(--accent);color:white}
 .ol-overlay-container:has(>.user-location){pointer-events:none!important}
 #near-me[aria-busy=true]{background:var(--tint)}
@@ -190,5 +197,5 @@ body:not(.radar-mode) :is(.route-filter,.feed-info) {display:none}
 .selection-actions #recenter:hover,#radar-explore:hover {background:var(--pressed)}
 #radar-variants select {width:100%;min-height:44px}
 #radar-variants[hidden] {display:none}
-.radar-marker[aria-pressed=true] {z-index:4;box-shadow:0 0 0 4px #fff,0 0 0 8px #b4492d,0 0 0 14px #b4492d36}
+.radar-marker[aria-pressed=true] {z-index:4;box-shadow:0 0 0 3px var(--accent),0 0 0 10px #268aff38,0 3px 10px #102e5636}
 .ol-overlay-container:has(>.radar-marker[aria-pressed=true]) {z-index:4}

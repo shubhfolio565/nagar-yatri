@@ -1,8 +1,8 @@
 /* One place for secondary controls, with room for the map underneath. */
 .radar-mode #radar-bar {
- padding:2px 4px 2px 16px;min-height:48px;border-radius:16px;gap:8px;
+ padding:2px 4px 2px 16px;min-height:48px;border-radius:24px;gap:4px;
 }
-#radar-bar #fleet-open {display:flex;align-items:center;gap:12px;min-height:44px;padding:4px 8px;background:none;color:var(--ink)}
+#radar-bar #fleet-open {display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 10px;background:none;color:var(--ink)}
 #radar-bar #fleet-open:hover {background:var(--tint)}
 #radar-bar .list-button {flex:none}
 .feed-check,.trip-line,.trip-options,.ride-steps li>div,.cost-line {
@@ -29,7 +29,7 @@
 .journey .route-choice {
  flex-direction:column;align-items:stretch;gap:6px;line-height:1.4;padding:12px 0;font-weight:500;color:var(--ink);
 }
-.journey:has(.route-choice:is(:hover,:focus-visible)) {border-color:var(--accent);background:#fff}
+.journey:has(.route-choice:is(:hover,:focus-visible)) {border-color:var(--accent);background:var(--field)}
 .journey .route-choice::after {display:none}
 .journey .route-number {max-width:100%;font-size:1rem}
 .trip-line {justify-content:flex-start;gap:4px}

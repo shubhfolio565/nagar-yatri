@@ -2,7 +2,13 @@
 
 [Open Nagar Yatri](https://nagar-yatri.beigemotor3.chatgpt.site/) · [Art direction](DESIGN.md) · [Next feature brief](../UI_BRIEF.md) · [Tiny BLR reference](https://tiny-blr.notacp.workers.dev/)
 
+## 3D bus and map checks · 26 December 2026
+
+[Compare the city overview, neighbourhood, street and maximum zoom](zoom-checks.md). The current design uses fewer labels at a distance and a raised bus with one tap target at street level.
+
 ## Street zoom
+
+The following comparison records the previous design from 15 December.
 
 The same 365-J test report near Himagiri appears at zoom 21, 47° pitch and −23° map bearing in both views. These are identical 440 × 330 browser crops from a 1040 × 694 viewport. The report is a controlled fixture. The dashed badge demonstrates an older fix.
 
