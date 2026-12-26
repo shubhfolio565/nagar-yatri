@@ -6,7 +6,9 @@ Updated 26 December 2026 (IST). This is an edited project history for contributo
 
 ## 3D map hierarchy, bus positioning and cache recovery · 26 December 2026
 
-**Release candidate.** Codex started from GitHub `f665c88`, one handoff-only commit ahead of public v44 (`2ee874a`). No other changes appeared during the pre-release check. See the [zoom gallery and test guide](docs/illustrated/zoom-checks.md) and [updated design brief](docs/illustrated/DESIGN.md).
+**Verified public v45.** Codex published [Nagar Yatri](https://nagar-yatri.beigemotor3.chatgpt.site/) from [`0381012`](https://github.com/shubhfolio565/nagar-yatri/commit/0381012633f83f631be36491df59e009dd4809ff) at 12:40 IST on 26 December 2026. The archive matched all 685 client assets, both migration paths and both hosting manifests. All 21 changed client files served by the Site matched the application commit. The source branches matched before the post-release handoff. This follow-up contains only documentation and screenshots.
+
+Codex started from GitHub `f665c88`, one handoff-only commit ahead of public v44 (`2ee874a`). No other changes appeared during the pre-release check. See the [zoom gallery and test guide](docs/illustrated/zoom-checks.md) and [updated design brief](docs/illustrated/DESIGN.md).
 
 **Rider experience.** The owner’s phone screenshot showed minor streets competing with the bus at city scale. [Apple’s public 3D examples](https://www.apple.com/newsroom/2021/09/apple-maps-introduces-new-ways-to-explore-major-cities-in-3d/) informed the hierarchy. Aerial views use white main roads, fewer place names and compact groups. Local streets, stop names, windows and lane markings appear progressively. Route colours stay consistent. Cobalt daylight actions, aqua night actions, system type, smaller controls and a blue selection ring replace the earlier warm palette. Search, the planner and the bus sheet support keyboard navigation, larger text and reduced motion.
 
@@ -20,7 +22,11 @@ Codex used the defensive review guidance in [Cloudflare’s skill](https://githu
 
 **Feed status before rollout.** At 12:35 IST v44 correctly returned HTTP 503 with `feed_expired`. Reclaim’s protobuf response contained a 12:10 IST feed, already 25 minutes old. The JSON request timed out. The map must continue to show the unavailable state, retry and keep the timetable accessible until current data returns.
 
-**Next checks.** Verify the published files, D1 feed and filtered route on the same public Site. Test pinch, rotation, graphics performance and battery use on physical iOS and Android devices. The browser results use Chromium viewports. Worker logs were unavailable to this editor during the earlier incident. Monitor upstream reliability and retest with live service. GitHub and Sites are separate remotes.
+**Public checks.** WebGL opened at 47° on phone, tablet and desktop widths. Both citywide and filtered requests used the shared cache and withheld expired positions. At publication Reclaim continued to time out or return an expired feed. The public phone view showed positions unavailable, no live markers and all 36 stops when searching for 500-D. The separate [test view](docs/illustrated/zoom-checks.md#trying-a-bus-when-live-positions-are-unavailable) returned two marked examples and rendered a 3D model at zoom 18.5. Controlled tests verified that the next usable response restores live positions. The public day and night checks passed on WebGL and Canvas with the planner open.
+
+**Service recovered.** On 26 December at 20:57:55 IST the shared D1 response had 2,263 distinct reports and the filtered 500-D response matched all 20 reports for `BMTC:547f8d325735`. At 20:58:43 the upstream feed was seven seconds old. Of 2,279 reports, 1,641 were fresh within 90 seconds. The 19 reports on 500-D matched the citywide records again, including 18 fresh fixes. These counts apply to those polls only. Real WebGL vehicles rendered at 47° on all three viewport sizes. A second check matched all 21 changed public client files to the release. No other application edits appeared during the interruption.
+
+**Next checks.** Test pinch, rotation, graphics performance and battery use on physical iOS and Android devices. The browser results use Chromium viewports. Worker logs were unavailable to this editor during the earlier incident. Monitor upstream reliability and individual GPS freshness. GitHub and Sites are separate remotes.
 
 ## Live fleet reliability · 26 December 2026
 

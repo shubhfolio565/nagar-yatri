@@ -24,6 +24,22 @@ These phone screenshots use **one simulated 500-D** on real map tiles near KR Ci
 
 [OpenFreeMap](https://openfreemap.org/) · [OpenMapTiles](https://openmaptiles.org/) · [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)
 
+### Published v45 at three sizes
+
+[Phone · 390 × 844](zoom/public-phone.jpg) · [Tablet · 834 × 1,000](zoom/public-tablet.jpg) · [Desktop · 1,280 × 800](zoom/public-desktop.jpg)
+
+These are daytime captures from the public Site with a 47° camera. Reclaim was offline, so the app withheld expired reports.
+
+### Live night map after recovery
+
+[Phone](zoom/recovered-phone.jpg) · [City overview](zoom/recovered-overview.jpg) · [Tablet](zoom/recovered-tablet.jpg) · [Desktop](zoom/recovered-desktop.jpg)
+
+The live feed had recovered by 20:57 IST. These public screenshots show reported positions, with neighbouring vehicles grouped. Individual reports can be older than the feed. Select a bus and check its fix age before using it for a journey.
+
+## Trying a bus when live positions are unavailable
+
+Open the [separate 500-D test view](https://nagar-yatri.beigemotor3.chatgpt.site/?testFleet=1&route=500-D&id=BMTC%3A547f8d325735&toward=Hebbala&shape=5TOdeIPI) and select **Demo fleet** in the route panel. Scroll inside the panel if needed. Two labelled examples appear on the route. Zoom toward one of them to see the 3D bus. These are simulated reports. [Return to the live map](https://nagar-yatri.beigemotor3.chatgpt.site/) to leave the test.
+
 ## How to check the live map
 
 1. Open [Nagar Yatri](https://nagar-yatri.beigemotor3.chatgpt.site/). Open **Buses**, choose **Citywide** and search for a route in service. Select a report with a recent fix. Availability depends on the feed.
