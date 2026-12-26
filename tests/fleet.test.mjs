@@ -113,3 +113,12 @@ test('only matched trips carry the feed-reported stop into the map', () => {
   assert.equal(bus.reportedStop, bus.assignment === 'trip' ? 'reported-stop' : null);
  }
 });
+
+test('ignores placeholder coordinates and trims fleet IDs before deduplication', () => {
+  const feed = fixture(start);
+  feed.entity[1].vehicle.vehicle.id = '  demo-A  ';
+  feed.entity[2].vehicle.position = {latitude: 0, longitude: 0};
+  const result = normalize(feed, timetable, start);
+  assert.equal(result.rejected, 1);
+  assert.deepEqual(result.vehicles.map(bus => bus.id), ['demo-A', 'demo-C']);
+});

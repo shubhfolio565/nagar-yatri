@@ -1,28 +1,110 @@
 import bindings from 'gtfs-realtime-bindings';
 import index from './live-index.json' with {type:'json'};
-import {createFleetCache} from './fleet.mjs';
+import {normalize, withAge} from './fleet.mjs';
+import {reservePoll, saveResult} from './live-cache.mjs';
 
 const message = bindings.transit_realtime.FeedMessage;
-const source = 'https://maps.reclaim.city/bengaluru/rt/vehicle_positions.pb';
+const source = 'https://maps.reclaim.city/bengaluru/rt/vehicle_positions.';
+const maxFeedAge = 300;
 const trips = new Map();
 for (const [routeId, direction, shapeId, ids] of index.groups) {
   const trip = {routeId, direction, shapeId};
   for (const id of ids) trips.set(id, trip);
 }
-const timetable = {services:new Map(Object.entries(index.services)), routes:new Map(Object.entries(index.routes)), trips};
+const timetable = {
+  services: new Map(Object.entries(index.services)),
+  routes: new Map(Object.entries(index.routes)),
+  routeOnly: new Map(Object.entries(index.routeOnly)),
+  trips,
+};
 
-async function read() {
-  const response = await fetch(source, {
-    headers:{Accept:'application/x-protobuf'}, signal:AbortSignal.timeout(8000)
-  });
-  if (!response.ok) throw Error('Feed returned HTTP ' + response.status);
-  const decoded = message.decode(new Uint8Array(await response.arrayBuffer()));
-  return message.toObject(decoded, {longs:String, arrays:true});
+async function readFeed(fetchFeed, format) {
+  const signal = AbortSignal.timeout(8000);
+  try {
+    const response = await fetchFeed(source + format, {
+      headers: {Accept: format === 'pb' ? 'application/x-protobuf' : 'application/json'},
+      signal,
+    });
+    if (!response.ok) return {failure: 'upstream_http_' + response.status};
+    if (format === 'json') return {feed: await response.json()};
+    const decoded = message.decode(new Uint8Array(await response.arrayBuffer()));
+    return {feed: message.toObject(decoded, {longs: String, arrays: true})};
+  } catch (error) {
+    if (signal.aborted || error.name === 'TimeoutError') return {failure: 'upstream_timeout'};
+    return {failure: error instanceof TypeError ? 'upstream_network' : 'invalid_feed'};
+  }
 }
 
-const current = createFleetCache({read, timetable, ttlMs:30000, mode:'live'});
-export async function liveSnapshot(routeId) {
-  const data = await current();
-  return {...data, source:'Reclaim', vehicles:routeId && data.vehicles ?
-    data.vehicles.filter(vehicle => vehicle.routeId === routeId) : data.vehicles};
+function validate(feed, now, previousTime) {
+  try {
+    if (!feed?.header?.gtfsRealtimeVersion) return {failure: 'invalid_feed'};
+    const data = normalize(feed, timetable, now);
+    if (!data.feedAt || data.feedAt > now + 90) return {failure: 'invalid_feed_time'};
+    if (previousTime <= now && data.feedAt < previousTime) return {failure: 'feed_regression'};
+    if (now - data.feedAt > maxFeedAge) return {failure: 'feed_expired'};
+    return data;
+  } catch {
+    return {failure: 'invalid_feed'};
+  }
 }
+
+function unavailable(previous, checkedAt, failure, nextPoll) {
+  return {
+    checkedAt, nextPoll, failure, vehicles: null,
+    lastSuccessAt: previous?.lastSuccessAt ?? null,
+    feedAt: previous?.feedAt ?? null,
+    rejected: previous?.rejected ?? null,
+  };
+}
+
+export function createLiveReader({fetchFeed = fetch, clock = Date.now, warn = console.warn} = {}) {
+  let cached, refresh;
+
+  async function update(db) {
+    const start = clock();
+    try {
+      const slot = await reservePoll(db, start, cached);
+      if (!slot.owner) return slot.result;
+      const {previous, nextPoll} = slot;
+      // Both formats are the same Reclaim feed. Switch on the next scheduled
+      // poll so a failed request never triggers a second immediate fetch.
+      let format = previous?.format ?? 'pb';
+      if (previous?.failure) format = format === 'pb' ? 'json' : 'pb';
+      const read = await readFeed(fetchFeed, format);
+      const checkedAt = Math.floor(clock() / 1000);
+      const data = read.failure ? read : validate(read.feed, checkedAt, previous?.feedAt);
+      let result;
+      if (data.failure) {
+        warn('Bengaluru feed', {format, reason: data.failure, checkedAt});
+        result = unavailable(previous, checkedAt, data.failure, nextPoll);
+      } else {
+        result = {...data, checkedAt, nextPoll, lastSuccessAt: checkedAt, failure: null};
+      }
+      result.format = format;
+      await saveResult(db, result);
+      return result;
+    } catch {
+      warn('Bengaluru feed cache unavailable');
+      return unavailable(cached, Math.floor(clock() / 1000), 'cache_unavailable', clock() + 5000);
+    }
+  }
+
+  return async function liveSnapshot(routeId, db) {
+    if (!cached || clock() >= cached.nextPoll) {
+      refresh ??= update(db).then(result => { cached = result; }).finally(() => { refresh = undefined; });
+      await refresh;
+    }
+    const now = Math.floor(clock() / 1000);
+    const {checkedAt, lastSuccessAt, feedAt, rejected, vehicles, nextPoll} = cached;
+    const failure = cached.failure || (now - feedAt > maxFeedAge ? 'feed_expired' : null);
+    const selected = routeId && vehicles ? vehicles.filter(v => v.routeId === routeId) : vehicles;
+    return {
+      mode: 'live', source: 'Reclaim', status: failure ? 'unavailable' : 'available',
+      checkedAt, lastSuccessAt, feedAt, rejectedRecordsAtLastSuccess: rejected,
+      vehicles: failure ? null : selected.map(vehicle => withAge(vehicle, now)),
+      ...(failure && {reason: failure, retryAfter: Math.max(1, Math.ceil((nextPoll - clock()) / 1000))}),
+    };
+  };
+}
+
+export const liveSnapshot = createLiveReader();

@@ -1,6 +1,10 @@
-# Bengaluru test snapshot API
+# Bengaluru vehicle APIs
 
-Phase One launch milestone 1. Run from the repository root with Node.js 22 or later. The service uses built-in modules and an invented timetable and feed. It binds to loopback. The public rider app uses the Sites Worker described below to show this fixture when a rider enables Demo fleet.
+Use Node.js 24.22.3 or newer and run `npm ci --prefix backend` from the repository root before `npm test`.
+
+## Local test server
+
+The service uses built-in modules and an invented timetable and feed. It binds to loopback. The public rider app uses the Sites Worker described below to show this fixture when a rider enables Demo fleet.
 
 ```sh
 node backend/server.mjs
@@ -21,6 +25,12 @@ To exercise an outage locally, start file-driven mode with a missing file. The e
 
 The Sites Worker in `site-worker.mjs` serves the same synthetic fleet at the same-origin API path. A request with `?simulate=outage` returns a test 503 for that request only. The frontend automatically retries normally after five seconds. Route scope includes both directions. All-fleet scope includes unassigned vehicles. Updates replace marker overlays without fitting the route or resetting the camera. To package the site, run `scripts/package-demo-site.sh /absolute/path/to/build.tar.gz` from the checkout root. Static assets are staged in dist/client and the Worker is bundled into dist/server.
 
-## Reclaim route positions
+## Public fleet
 
-The Sites Worker serves /api/bengaluru/live-vehicles. Pass a route query containing the exact static route ID to filter the snapshot. With no route filter it returns the normalized fleet, including unresolved assignments. The payload carries mode live, per-vehicle fix age, freshness and assignment. HTTP 503 means the source is unavailable. Refresh the timetable lookup with python scripts/build_live_index.py using the same GTFS archive as the explorer import. Run npm ci --prefix backend before running the Node tests.
+`GET /api/bengaluru/live-vehicles` returns the citywide snapshot. An optional `route` query filters by exact GTFS route ID. The Worker uses one D1 row to coordinate a single demand-driven poll every 30 seconds across deployments and route filters. The row holds a compressed normalized snapshot and check metadata. An interrupted writer loses its lease after 30 seconds. A failed refresh clears the payload and preserves the last success time. Local development uses an in-memory cache.
+
+The Worker starts with Reclaim’s protobuf endpoint. After a failure it tries the other documented format at the next poll. Both formats depend on the same provider. A 503 carries `vehicles: null`, a short `reason` and a `Retry-After` header. A successful empty feed returns 200 and an empty array. A source check times out after eight seconds. Missing or invalid feed timestamps, clock regressions and snapshots over five minutes old fail closed. Individual GPS fixes have their own 90-second freshness threshold. The cache holds the latest result only. There is no rider location history.
+
+Run `python3 scripts/build_live_index.py PATH_TO_GTFS_ZIP` after importing the matching routes and schedules. It checks the ordered stop IDs for every trip. Mismatches retain route-only matching, with no assigned shape, direction or stop. Run `npm test` to confirm the index and timetable agree before packaging. The release script includes the ordered SQL migration in `dist/drizzle`. Sites applies it to the `DB` binding.
+
+[Live bus data: BMTC, via reclaim.city](https://maps.reclaim.city/bengaluru/). The [maintainer's terms](https://github.com/reclaimchennai/India_GTFS/issues/3#issuecomment-7940597182) cover the Reclaim service. Separate BMTC requirements remain open.

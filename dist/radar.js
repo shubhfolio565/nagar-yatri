@@ -63,7 +63,7 @@ function initializeRadar(camera,showPath) {
   const source=local?inView:snapshot?.vehicles||[];
   const items=source.filter(v=>!text||routeKey(vehicleName(v)).includes(text)||routeKey(reportName(v)).includes(text));
   items.sort((a,b)=>Number(routeKey(vehicleName(b))===text)-Number(routeKey(vehicleName(a))===text) || (b.fixAt||0)-(a.fixAt||0));
-  get('fleet-info').textContent=snapshot?items.length+' reports · '+items.filter(isRecent).length+' within 90 seconds'+(local?' · Map filters apply':' · All reports'):'Positions unavailable';
+  get('fleet-info').textContent=snapshot?items.length+' reports · '+items.filter(isRecent).length+' within 90 seconds'+(local?' · Map filters apply':' · All reports'):'Live positions are unavailable. You can still search routes and plan a trip.';
   box.replaceChildren();
   const keep=focusedId?items.findIndex(v=>v.id===focusedId)+1:0;
   let offset=0,restore;
@@ -371,18 +371,49 @@ function initializeRadar(camera,showPath) {
   fetching=true;retryAt=null;
   const id=++generation;
   clearTimeout(timer);refresh.disabled=false;refresh.setAttribute('aria-busy','true');
+  let delay=30000, failure;
   try {
    const res=await fetch('/api/bengaluru/live-vehicles',{signal:AbortSignal.timeout(15000)});
-   if(!res.ok) throw Error();
+   if(id!==generation)return;
+   if(res.status===503){
+    const retry=Number(res.headers.get('Retry-After'));
+    if(retry>0 && retry<=30)delay=retry*1000;
+   }
    const data=await res.json();
-   if(data.mode!=='live'||data.status!=='available'||!Array.isArray(data.vehicles)) throw Error();
-   if(id===generation){snapshot=data;lastCheck=Date.now();updateBreakdown();render();if(dialog.open)listReports()}
+   if(id!==generation)return;
+   if(!res.ok || data.mode!=='live' || data.status!=='available' || !Array.isArray(data.vehicles)){
+    failure=data.reason;
+    throw Error('Positions unavailable');
+   }
+   snapshot=data;
+   lastCheck=data.checkedAt ? data.checkedAt*1000 : Date.now();
+   updateBreakdown();
+   render();
+   if(dialog.open)listReports();
   } catch {
    if(id!==generation)return;
-   snapshot=null;render();retainReport('Positions unavailable.');
-   bar.dataset.state='offline';get('feed-state').textContent='Feed offline';retryAt=Date.now()+30000;count.textContent='Positions unavailable';
-   time.title='';get('fleet-breakdown').textContent='Fleet counts are unavailable.';tick();
-  } finally {if(id===generation){fetching=false;refresh.disabled=false;refresh.removeAttribute('aria-busy');if(!document.hidden)timer=setTimeout(update,30000)}}
+   snapshot=null;
+   render();
+   retainReport('Positions unavailable.');
+   const pending=failure==='refreshing';
+   bar.dataset.state=pending?'loading':'offline';
+   get('feed-state').textContent=pending?'Checking buses':'Feed offline';
+   retryAt=Date.now()+delay;
+   count.textContent=pending?'Checking positions…':'Positions unavailable';
+   time.title='';
+   let message='Live positions are unavailable.';
+   if(failure==='feed_expired')message='The latest feed is over five minutes old.';
+   if(typeof failure==='string' && failure.startsWith('upstream_'))message='Reclaim is not responding with bus positions.';
+   get('fleet-breakdown').textContent=message+' Route search and trip planning still work.';
+   tick();
+  } finally {
+   if(id===generation){
+    fetching=false;
+    refresh.disabled=false;
+    refresh.removeAttribute('aria-busy');
+    if(!document.hidden)timer=setTimeout(update,delay);
+   }
+  }
  }
  let locationMarker, noticeTimer;
  const locate=get('near-me'), notice=get('notice');

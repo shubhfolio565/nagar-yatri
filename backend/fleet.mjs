@@ -10,7 +10,7 @@ function fixQuality(fix, now) {
 }
 
 export function normalize(feed, timetable, now) {
-  if (!feed?.header || !Array.isArray(feed.entity) ||
+  if (!feed?.header || typeof feed.header !== 'object' || !Array.isArray(feed.entity) ||
       ![undefined, 'FULL_DATASET', 0].includes(feed.header.incrementality)) {
     throw new Error('Expected a full vehicle snapshot');
   }
@@ -18,10 +18,12 @@ export function normalize(feed, timetable, now) {
   let rejected = 0;
   for (const entity of feed.entity) {
     const observation = entity?.vehicle;
-    const id = observation?.vehicle?.id;
+    const rawId = observation?.vehicle?.id;
+    const id = typeof rawId === 'string' ? rawId.trim() : '';
     const {latitude, longitude, bearing} = observation?.position ?? {};
-    if (typeof id !== 'string' || !id.trim() || !Number.isFinite(latitude) ||
-        !Number.isFinite(longitude) || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) {
+    if (!id || !Number.isFinite(latitude) ||
+        !Number.isFinite(longitude) || Math.abs(latitude) > 90 || Math.abs(longitude) > 180 ||
+        (latitude === 0 && longitude === 0)) {
       rejected++;
       continue;
     }
@@ -31,12 +33,14 @@ export function normalize(feed, timetable, now) {
       const priority = fixQuality(fix, now) - fixQuality(previous.fixAt, now);
       if (priority < 0 || (priority === 0 && fix <= previous.fixAt)) continue;
     }
-    const trip = timetable.trips.get(observation.trip?.tripId);
+    const tripId = observation.trip?.tripId;
+    const trip = timetable.trips.get(tripId);
+    const staticRoute = trip?.routeId ?? timetable.routeOnly?.get(tripId);
     const suppliedRoute = observation.trip?.routeId;
-    const routeId = suppliedRoute || trip?.routeId;
+    const routeId = suppliedRoute || staticRoute;
     const label = timetable.routes.get(routeId);
     const exact = Boolean(trip && label && routeId === trip.routeId);
-    const conflict = Boolean(trip && suppliedRoute && suppliedRoute !== trip.routeId);
+    const conflict = Boolean(staticRoute && suppliedRoute && suppliedRoute !== staticRoute);
     vehicles.set(id, {
       id, latitude, longitude, fixAt: fix,
       bearing: Number.isFinite(bearing) && bearing >= 0 && bearing < 360 ? bearing : null,
@@ -53,7 +57,7 @@ export function normalize(feed, timetable, now) {
   return {vehicles: [...vehicles.values()], rejected, feedAt: timestamp(feed.header.timestamp)};
 }
 
-function withAge(vehicle, now) {
+export function withAge(vehicle, now) {
   const age = vehicle.fixAt === null ? null : now - vehicle.fixAt;
   const freshness = age === null ? 'unknown' : age < 0 ? 'future' : age <= 90 ? 'fresh' : 'stale';
   return {...vehicle, ageSeconds: age, freshness};

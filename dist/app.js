@@ -615,8 +615,14 @@ async function refreshFleet(simulate = false) {
  clearTimeout(timer);
  const id = ++requestId;
  const live = $('live').checked;
+ if(current<0 || (!live && !$('demo').checked))return;
+ let delay=live ? 30000 : simulate ? 5000 : 15000;
  try {
   const res = await fetch(live ? '/api/bengaluru/live-vehicles?route=' + encodeURIComponent(sourceRoutes[current][3]) : '/api/bengaluru/vehicles' + (simulate ? '?simulate=outage' : ''), {signal: AbortSignal.timeout(10000)});
+  if (live && res.status===503) {
+   const retry=Number(res.headers.get('Retry-After'));
+   if(retry>0 && retry<=30)delay=retry*1000;
+  }
   if (!res.ok) throw Error(res.status);
   const data = await res.json();
   if (data.mode !== (live ? 'live' : 'test') || data.status !== 'available' || !Array.isArray(data.vehicles)) throw Error();
@@ -626,7 +632,7 @@ async function refreshFleet(simulate = false) {
  }
  if (id !== requestId) return;
  outage = false; $('fleet-outage').disabled = false;
- demo(); timer = setTimeout(refreshFleet, live ? 30000 : simulate ? 5000 : 15000);
+ demo(); timer = setTimeout(refreshFleet, delay);
 }
 $('fleet-scope').onchange = demo;
 $('fleet-outage').onclick = () => {
