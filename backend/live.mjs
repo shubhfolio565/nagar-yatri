@@ -62,31 +62,42 @@ export function createLiveReader({fetchFeed = fetch, clock = Date.now, warn = co
 
   async function update(db) {
     const start = clock();
+    let slot;
     try {
-      const slot = await reservePoll(db, start, cached);
-      if (!slot.owner) return slot.result;
-      const {previous, nextPoll} = slot;
-      // Both formats are the same Reclaim feed. Switch on the next scheduled
-      // poll so a failed request never triggers a second immediate fetch.
-      let format = previous?.format ?? 'pb';
-      if (previous?.failure) format = format === 'pb' ? 'json' : 'pb';
-      const read = await readFeed(fetchFeed, format);
-      const checkedAt = Math.floor(clock() / 1000);
-      const data = read.failure ? read : validate(read.feed, checkedAt, previous?.feedAt);
-      let result;
-      if (data.failure) {
-        warn('Bengaluru feed', {format, reason: data.failure, checkedAt});
-        result = unavailable(previous, checkedAt, data.failure, nextPoll);
-      } else {
-        result = {...data, checkedAt, nextPoll, lastSuccessAt: checkedAt, failure: null};
-      }
-      result.format = format;
-      await saveResult(db, result);
-      return result;
+      slot = await reservePoll(db, start, cached);
     } catch {
-      warn('Bengaluru feed cache unavailable');
-      return unavailable(cached, Math.floor(clock() / 1000), 'cache_unavailable', clock() + 5000);
+      // Keep the in-process retry window if the shared store is unavailable.
+      warn('Bengaluru feed cache read failed');
+      db = null;
+      slot = await reservePoll(null, start, cached);
     }
+    if (!slot.owner) return {...slot.result, cache: 'shared'};
+    const {previous, nextPoll} = slot;
+    // Both formats are the same Reclaim feed. Switch on the next scheduled
+    // poll so a failed request never triggers a second immediate fetch.
+    let format = previous?.format ?? 'pb';
+    if (previous?.failure) format = format === 'pb' ? 'json' : 'pb';
+    const read = await readFeed(fetchFeed, format);
+    const checkedAt = Math.floor(clock() / 1000);
+    const data = read.failure ? read : validate(read.feed, checkedAt, previous?.feedAt);
+    let result;
+    if (data.failure) {
+      warn('Bengaluru feed', {format, reason: data.failure, checkedAt});
+      result = unavailable(previous, checkedAt, data.failure, nextPoll);
+    } else {
+      result = {...data, checkedAt, nextPoll, lastSuccessAt: checkedAt, failure: null};
+    }
+    result.format = format;
+    result.cache = db ? 'shared' : 'local';
+    try {
+      if (!await saveResult(db, result)) {
+        return unavailable(cached, checkedAt, 'refreshing', clock() + 2000);
+      }
+    } catch {
+      warn('Bengaluru feed cache write failed');
+      result.cache = 'local';
+    }
+    return result;
   }
 
   return async function liveSnapshot(routeId, db) {
@@ -99,7 +110,7 @@ export function createLiveReader({fetchFeed = fetch, clock = Date.now, warn = co
     const failure = cached.failure || (now - feedAt > maxFeedAge ? 'feed_expired' : null);
     const selected = routeId && vehicles ? vehicles.filter(v => v.routeId === routeId) : vehicles;
     return {
-      mode: 'live', source: 'Reclaim', status: failure ? 'unavailable' : 'available',
+      mode: 'live', source: 'Reclaim', cache: cached.cache, status: failure ? 'unavailable' : 'available',
       checkedAt, lastSuccessAt, feedAt, rejectedRecordsAtLastSuccess: rejected,
       vehicles: failure ? null : selected.map(vehicle => withAge(vehicle, now)),
       ...(failure && {reason: failure, retryAfter: Math.max(1, Math.ceil((nextPoll - clock()) / 1000))}),

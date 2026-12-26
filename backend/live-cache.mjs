@@ -36,7 +36,7 @@ export async function reservePoll(db, start, cached) {
 }
 
 export async function saveResult(db, result) {
-  if (!db) return;
+  if (!db) return true;
   let payload = null;
   if (result.vehicles) {
     const stream = Response.json(result.vehicles).body.pipeThrough(new CompressionStream('gzip'));
@@ -48,5 +48,5 @@ export async function saveResult(db, result) {
     WHERE id = 1 AND next_poll = ? RETURNING id
   `).bind(result.checkedAt, result.lastSuccessAt, result.feedAt, result.rejected,
     result.failure, result.format, payload, result.nextPoll).first();
-  if (!saved) throw new Error('Feed refresh superseded');
+  return Boolean(saved);
 }

@@ -31,7 +31,9 @@ function binary(data) {
 function database(t) {
   const db = new DatabaseSync(':memory:');
   t.after(() => db.close());
-  db.exec(readFileSync(new URL('../drizzle/0000_fleet.sql', import.meta.url), 'utf8'));
+  const folder = new URL('../drizzle/', import.meta.url);
+  const journal = JSON.parse(readFileSync(new URL('meta/_journal.json', folder)));
+  for (const entry of journal.entries) db.exec(readFileSync(new URL(entry.tag + '.sql', folder), 'utf8'));
   return {
     prepare(sql) {
       const statement = db.prepare(sql);
@@ -168,4 +170,22 @@ test('a timed-out poll cannot overwrite the next worker’s result', async t => 
   release(binary(snapshot(start)));
   assert.equal((await pending).status, 'unavailable');
   assert.equal((await fast()(null, db)).feedAt, newer.feedAt);
+});
+
+test('storage outages use the local cache and retry shared storage on the next poll', async t => {
+  const db = database(t);
+  const down = {prepare() { throw new Error('D1 is temporarily unavailable'); }};
+  let now = start * 1000, polls = 0;
+  const read = createLiveReader({
+    clock: () => now, warn() {},
+    fetchFeed() { polls++; return binary(snapshot(now / 1000)); },
+  });
+  const local = await read(null, down);
+  assert.equal(local.cache, 'local');
+  assert.equal(local.status, 'available');
+  await read(routeId, down);
+  assert.equal(polls, 1);
+  now += 30000;
+  assert.equal((await read(routeId, db)).cache, 'shared');
+  assert.equal(polls, 2);
 });
