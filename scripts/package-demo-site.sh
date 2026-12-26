@@ -8,7 +8,10 @@ trap 'rm -rf "$stage"' EXIT
 mkdir -p "$stage/dist/client" "$stage/dist/server" "$stage/.openai"
 cp -R dist/. "$stage/dist/client/"
 cp .openai/hosting.json "$stage/.openai/"
+# The archive manifest lives at the root. Include its migration journal
+# alongside it as well as in the packaged Worker build.
+cp -R drizzle "$stage/"
 cp -R .openai drizzle "$stage/dist/"
 npm ci --prefix backend --ignore-scripts --no-audit --no-fund
 npx --yes --package=esbuild@0.28.1 esbuild backend/site-worker.mjs --bundle --format=esm --platform=browser --outfile="$stage/dist/server/index.js"
-tar -czf "$archive" -C "$stage" .openai dist
+tar -czf "$archive" -C "$stage" .openai drizzle dist
