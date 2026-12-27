@@ -43,13 +43,30 @@ Open the [separate 500-D test view](https://nagar-yatri.beigemotor3.chatgpt.site
 ## How to check the live map
 
 1. Open [Nagar Yatri](https://nagar-yatri.beigemotor3.chatgpt.site/). Open **Buses**, choose **Citywide** and search for a route in service. Select a report with a recent fix. Availability depends on the feed.
-2. Use **Follow bus** and zoom in. Check the direction chevron if a heading was supplied. Zoom back out to see route markers and counts. A tap on a count reveals nearby reports or zooms closer.
-3. Pan away to stop following. Try **Map tools**, **Rotate** and **Reset**. On a phone expand and collapse the bus card. Check that its controls and the selected vehicle remain reachable.
+2. Use **Follow bus**, pinch to zoom in and turn with two fingers. The bus should return to the visible centre without changing the new zoom or heading. Check the direction chevron if a heading was supplied. Zoom back out to see route markers and counts. A tap on a count reveals nearby reports or zooms closer.
+3. Pan with one finger to stop following. Try **Map tools**, **Rotate** and **Reset**. On a phone expand and collapse the bus card. Check that its controls and the selected vehicle remain reachable.
 4. Open **Bus details** for the age, heading and position description. A bus icon represents a report. Its dimensions, the precise lane and which side of a junction it occupies are estimates.
 
 ### Position rules
 
 Street alignment applies to fresh, trip-matched reports with a heading. A mapped road must be within 10 m and agree with the heading within 30° along either direction of the street. The app keeps the reported point if two separate roads are nearly equally plausible. The browser uses existing map tiles. No rider coordinates are involved. Towers can conceal the street beneath a marker from certain angles. A stale or incorrect provider fix can still appear away from a road.
+
+### Browser motion checks · 27 December 2026
+
+The 390 × 844 Chromium touch test reproduced a lost selection lock when both fingers landed. The bus ended about 200 CSS pixels from the centre of the map area above the sheet. Follow should stay on through the gesture and the next fix. A one-finger drag releases it. The lightweight map has a fixed bearing and supports pinch zoom.
+
+These are single runs on Linux with software graphics. The WebKit profile uses the iPhone 13 viewport of 390 × 664 and a device pixel ratio of 3. The Chromium profile uses the Pixel 7 viewport of 412 × 839 and a ratio of 2.625. Each row measures MapLibre render events per second over a 2.5-second camera animation with the same simulated report at the opening location. Results can vary with tile loading and server load. They do not estimate hardware frame rates.
+
+| Browser profile | Action | v45 frames/s | Updated frames/s | Updated median frame interval |
+| --- | --- | ---: | ---: | ---: |
+| WebKit 26.5 · iPhone 13 | Zoom in | 4.4 | 7.6 | 99 ms |
+| | Rotate 90° | 8.4 | 13.1 | 72 ms |
+| | Zoom out | 4.8 | 8.4 | 121 ms |
+| Chromium 156 · Pixel 7 | Zoom in | 2.6 | 6.2 | 157 ms |
+| | Rotate 90° | 3.2 | 8.7 | 105 ms |
+| | Zoom out | 3.1 | 7.9 | 134 ms |
+
+The WebGL map uses at most 1.5 drawing pixels per CSS pixel on coarse-pointer screens. This reduces shading work at the cost of some fine map sharpness. HTML controls and route badges retain their display resolution. A trial that switched drawing resolution during movement produced an 835 ms frame gap and slower WebKit results. The fixed cap avoids that transition. The cloud browser still showed visible frame gaps in both profiles.
 
 ### Reproduce the checks
 
@@ -67,6 +84,11 @@ In another terminal, run each browser check separately on machines using softwar
 
 ```sh
 site=http://127.0.0.1:3000/
+python3 tests/touch_follow.py "$site"
+python3 tests/touch_follow.py "$site" --canvas
+python3 tests/map_motion.py "$site"
+# Requires the Playwright WebKit browser and its library dependencies.
+python3 tests/map_motion.py "$site" --webkit
 python3 tests/zoom_gallery.py "$site" /tmp/nagar-yatri-zoom
 python3 tests/bus_zoom.py "$site"
 python3 tests/street_scene.py "$site"
@@ -78,3 +100,5 @@ python3 tests/rider_journeys.py "$site" /tmp/nagar-yatri-journey --phone
 ```
 
 The gallery checks a fixed report across four zoom levels. The bus test covers seven street zooms, camera rotation, pitch, both vehicle ends and the clearance between the selected badge and phone sheet. Controlled fixtures stay inside the test browser. Real phones are still needed to check pinch gestures, battery use and graphics performance.
+
+Use `--live` with either motion profile against [the public Site](https://nagar-yatri.beigemotor3.chatgpt.site/) to follow a real report through a GPS update. This depends on a fresh assigned vehicle that moves during the observation window. The live check logs camera timings without logging bus IDs or positions.

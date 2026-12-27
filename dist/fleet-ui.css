@@ -6,6 +6,9 @@
 .radar-marker::before,.marker::before{
  content:"";position:absolute;top:50%;left:50%;width:44px;height:44px;transform:translate(-50%,-50%);
 }
+/* OpenLayers centres the wrapper. An inline button adds a baseline gap
+   underneath it and pulls the rendered bus above its GPS anchor. */
+.ol-overlay-container > :is(.marker,.radar-marker){display:block}
 .radar-marker[aria-pressed="true"],.ol-overlay-container:has(.radar-marker[aria-pressed="true"]){z-index:2}
 #radar-chooser{grid-column:1/-1;font-weight:650;font-size:.875rem}
 #radar-chooser[hidden],#radar-report-state[hidden]{display:none}

@@ -39,20 +39,43 @@ function initializeRadar(camera,showPath) {
  let selectionKey,transition,lastVehicle,focusedRoute,chooserSignature='',focusAfterZoom;
  let choiceIds=new Set(),inView=[],following=false;
  const track=get('follow-bus');
- function follow(active,animate=true){
+ // Defer until the sheet and gesture have settled. A second camera move
+ // inside a feed render can otherwise create duplicate markers.
+ function centerFollow(start=false,animate=true){
+  if(!following || !lastVehicle || (!start && camera.moving()))return;
+  const point=displayPoint(lastVehicle), pixel=camera.project(point);
+  const {top,left,bottom,right}=selectionPadding();
+  const x=(map.clientWidth+left-right)/2, y=(map.clientHeight+top-bottom)/2;
+  const distance=pixel?Math.hypot(pixel[0]-x,pixel[1]-y):Infinity;
+  const zoom=camera.zoom();
+  if(!start && distance<1)return;
+  const glide=animate && !reduceMotion.matches && (start || distance<Math.min(map.clientWidth,map.clientHeight)*.6);
+  camera.focus(point,start?Math.max(16.5,zoom):zoom,glide?(start?380:220):0);
+ }
+ function follow(active){
   following=active;
   track.setAttribute('aria-pressed',String(active));
   track.textContent=active?'Stop following':'Follow bus';
   if(active && lastVehicle){
    cameraIntent++;
    resizeSelectionMap();
-   const point=displayPoint(lastVehicle),duration=reduceMotion.matches||!animate?0:380;
-   if(camera.focus)camera.focus(point,duration);
-   else camera.go(point,16,duration);
+   centerFollow(true);
   }
  }
  track.onclick=()=>follow(!following);
- for(const type of ['pointerdown','wheel','keydown'])map.addEventListener(type,()=>{if(following)follow(false)},{passive:true});
+ // One-finger pan releases follow. A second finger turns a touch into a
+ // pinch or rotation, so don't release follow on the initial contact.
+ let drag;
+ map.addEventListener('pointerdown',e=>{
+  drag=following && e.isPrimary && e.button===0 && !e.ctrlKey?e:null;
+ },{passive:true});
+ map.addEventListener('pointermove',e=>{
+  if(e.pointerId!==drag?.pointerId || Math.hypot(e.clientX-drag.clientX,e.clientY-drag.clientY)<8)return;
+  drag=null;
+  if(following)follow(false);
+ },{passive:true});
+ for(const event of ['pointerup','pointercancel'])map.addEventListener(event,()=>{drag=null});
+ map.addEventListener('keydown',e=>{if(following && !e.shiftKey && e.key.startsWith('Arrow'))follow(false)});
  for(const id of ['near-me','reset-city'])get(id).addEventListener('click',()=>follow(false));
  const dialog=get('directory'),lookup=get('bus-lookup');
  let local=true,shown=25;
@@ -153,7 +176,7 @@ function initializeRadar(camera,showPath) {
   }
   track.disabled=false;
   lastVehicle=vehicle;reportStatus('');
-  if(moved && isRecent(vehicle))follow(true,compatible(previous,vehicle));
+  if(moved && isRecent(vehicle))queueMicrotask(()=>centerFollow(false,compatible(previous,vehicle)));
   if(marker){
    selectedMarker?.setAttribute('aria-pressed','false');
    selectedMarker=marker;
@@ -247,7 +270,7 @@ function initializeRadar(camera,showPath) {
   const positions=new Map();
   const currentBus=selected && snapshot.vehicles.find(item=>item.id===selected);
   if(currentBus)details(currentBus);
-  const zoom=camera.zoom();
+  const zoom=camera.zoom(),width=map.clientWidth,height=map.clientHeight;
   // At city scale reserve room for both a route badge and the button below.
   // Keep the finer grouping when inspecting a single route.
   const overview=zoom<14 && !focusedRoute;
@@ -260,9 +283,10 @@ function initializeRadar(camera,showPath) {
    eligible++;
    const pixel=camera.project([vehicle.longitude,vehicle.latitude]);
    if(!pixel)continue;
-   if(pixel[0]<-32 || pixel[1]<-32 || pixel[0]>=map.clientWidth+32 || pixel[1]>=map.clientHeight+32)continue;
-   const [x,y]=camera.project(displayPoint(vehicle)) || pixel;
-   if(x<0 || y<0 || x>=map.clientWidth || y>=map.clientHeight)continue;
+   if(pixel[0]<-32 || pixel[1]<-32 || pixel[0]>=width+32 || pixel[1]>=height+32)continue;
+   const point=displayPoint(vehicle);
+   const [x,y]=point[0]===vehicle.longitude && point[1]===vehicle.latitude?pixel:camera.project(point)||pixel;
+   if(x<0 || y<0 || x>=width || y>=height)continue;
    visible++;inView.push(vehicle);
    const col=Math.floor(x/radius), row=Math.floor(y/radius);
    let group;
@@ -471,7 +495,11 @@ function initializeRadar(camera,showPath) {
   clearTimeout(timer);
   if(active && !document.hidden){tick();update()}
  });
- refresh.onclick=update;camera.onMove(render);
+ refresh.onclick=update;
+ camera.onMove(()=>{
+  render();
+  if(following)requestAnimationFrame(()=>centerFollow());
+ });
  return {
   dismiss,
   reports(){return snapshot?.vehicles},

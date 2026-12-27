@@ -192,6 +192,12 @@ export async function createCanvasMap(target, onStop, motionDuration, onBackgrou
   project: point=>map.getPixelFromCoordinate(fromLonLat(point)),
   zoom: ()=>view.getZoom()-zoomOffset,
   onMove: fn=>map.on('moveend',fn),
+  moving: ()=>view.getAnimating() || view.getInteracting(),
+  focus(point,level,duration){
+   view.cancelAnimations();
+   const zoom=level+zoomOffset;
+   view.animate({center:paddedCenter(fromLonLat(point),zoom,selectionPadding()),zoom,duration});
+  },
   go: (point,zoom,duration)=>{view.cancelAnimations();view.animate({center:fromLonLat(point),zoom:zoom+zoomOffset,duration})},
   zoomBy(delta,duration,point) {
    view.cancelAnimations();

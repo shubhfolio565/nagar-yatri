@@ -1,8 +1,18 @@
 # Nagar Yatri — shared project handoff
 
-Updated 26 December 2026 (IST). This is an edited project history for contributors starting a fresh Codex chat. Check the current repository and deployed version before acting on this snapshot.
+Updated 27 December 2026 (IST). This is an edited project history for contributors starting a fresh Codex chat. Check the current repository and deployed version before acting on this snapshot.
 
 **Design reviews.** The project owner wants candid critique before changes. Explain the rider problem, the trade-off and the evidence for a recommendation. Apply a suggestion when it improves the experience. If it would make the map harder to use, explain why and recommend a better option.
+
+## Following a bus during touch gestures · 27 December 2026
+
+**Release candidate.** Codex checked GitHub and the Site repository at `343ab00` and public v45 before editing. The owner requested browser testing after confirming that handsets were unavailable. All results in this section use desktop browsers on Linux with software rendering. They do not establish performance on physical phones.
+
+**Reproduction and fix.** Follow used to switch off on first contact. A two-finger pinch and turn left the chosen report about 200 CSS pixels off centre in Chromium. A one-finger pan now releases Follow while a pinch or turn retains it. After a gesture or new fix the camera keeps the rider’s zoom and frames the vehicle in the space above the sheet. A new fix schedules camera movement outside the marker render. The Canvas camera uses the same inset and its marker buttons have no inline baseline gap. The group pass reuses the viewport dimensions and the first projection of unadjusted reports.
+
+**Performance.** Coarse-pointer WebGL views now cap the drawing buffer at 1.5 pixels per CSS pixel. The map can look slightly softer, while HTML text and touch targets retain their resolution. In a trial that changed resolution in mid-gesture, one Chromium zoom frame took 835 ms and WebKit slowed down. The fixed cap won out. [Measurements and commands](docs/illustrated/zoom-checks.md#browser-motion-checks--27-december-2026) cover WebKit 26.5 with an iPhone 13 profile and Chromium 156 with a Pixel 7 profile. All six fixed-cap camera runs delivered more frames than v45, though visible gaps remained in software rendering.
+
+**Checks.** 46 Node and five Python tests passed. The [touch test](tests/touch_follow.py) passed in WebGL and Canvas with one controlled vehicle. Both kept the new zoom through an updated fix, centred the marker within three pixels and released Follow on a one-finger pan. Both route focus checks passed. The [motion test](tests/map_motion.py) separates fixed camera runs from a real follow check with `--live`. Next, verify the published assets and follow an updated live report on both profiles.
 
 ## 3D map hierarchy, bus positioning and cache recovery · 26 December 2026
 

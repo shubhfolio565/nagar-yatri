@@ -143,7 +143,8 @@ function startRadar(){
  const camera = canvasMap || {
   project:point=>{const {x,y}=map.project(point);return [x,y]},
   zoom:()=>map.getZoom(),
-  focus:(point,duration)=>map.easeTo({center:point,zoom:Math.max(16.5,map.getZoom()),padding:selectionPadding(),retainPadding:false,duration}),
+  moving:()=>map.isMoving(),
+  focus:(point,zoom,duration)=>map.easeTo({center:point,zoom,padding:selectionPadding(),retainPadding:false,duration}),
   go:(point,zoom,duration)=>map.easeTo({center:point,zoom,duration}),
   zoomBy:(delta,duration,center)=>map.easeTo({
    zoom:map.getZoom()+delta,duration:duration?340:0,easing:t=>1-(1-t)**3,
@@ -826,7 +827,10 @@ async function initializeWebGL() {
  // MapLibre requires absolute sprite URLs, including the Site's own highway shields.
  for (const sprite of style.sprite) sprite.url = new URL(sprite.url, document.baseURI).href;
  // Resolve Site-hosted tile URLs before passing them to a Web Worker.
- map=new maplibregl.Map({container:'map',style,transformRequest:url=>({url:new URL(url,document.baseURI).href}),center:City.home,zoom:City.zoom,pitch:City.tilt,bearing:City.angle,minPitch:25,maxPitch:64,canvasContextAttributes:{antialias:devicePixelRatio<=1.25}});
+ // Bound the 3D drawing buffer on high-density touch screens. Controls,
+ // route labels on buses and the touch coordinate system stay in CSS pixels.
+ const pixelRatio=matchMedia('(pointer:coarse)').matches?Math.min(devicePixelRatio,1.5):undefined;
+ map=new maplibregl.Map({pixelRatio,container:'map',style,transformRequest:url=>({url:new URL(url,document.baseURI).href}),center:City.home,zoom:City.zoom,pitch:City.tilt,bearing:City.angle,minPitch:25,maxPitch:64,canvasContextAttributes:{antialias:devicePixelRatio<=1.25}});
  map.on('moveend',()=>{if(!radarMode)demo()});
  map.on('zoomend',()=>{if(map.getZoom()<14)popup?.remove()});
  if($('welcome-stage'))$('welcome-stage').textContent='Drawing the streets…';
@@ -895,7 +899,7 @@ initializeWebGL().catch(() => {
  $('map').replaceChildren();
  const stylesheet=document.createElement('link');
  stylesheet.rel='stylesheet';stylesheet.href='vendor/canvas-map.css';document.head.append(stylesheet);
- import('./canvas-map.mjs?v=20261226-city').then(module=>module.createCanvasMap($('map'),pickMapStop,motionDuration,()=>radar?.dismiss())).then(renderer=>{
+ import('./canvas-map.mjs?v=20261227-touch').then(module=>module.createCanvasMap($('map'),pickMapStop,motionDuration,()=>radar?.dismiss())).then(renderer=>{
   canvasMap=renderer;ready=true;addNetworkStops();draw();startRadar()
  }).catch(()=>{
   revealMap();
