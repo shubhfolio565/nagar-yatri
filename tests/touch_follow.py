@@ -25,7 +25,11 @@ def run(url, canvas):
         errors=[]
         page.on("pageerror",lambda e:errors.append(str(e)))
         bus = dict(id="fixture",route="500-D",bearing=23,longitude=77.5886,latitude=12.9744,fixAt=int(time.time())-7)
+        failures=[]
         def feed(request):
+            if failures:
+                request.fulfill(status=failures.pop(0),content_type="text/plain",body="Temporary failure")
+                return
             request.fulfill(json=dict(mode="live",status="available",feedAt=int(time.time()),vehicles=[bus]))
         page.route("**/api/bengaluru/live-vehicles*",feed)
         page.goto(url,wait_until="domcontentloaded")
@@ -67,9 +71,13 @@ def run(url, canvas):
         if not canvas:
             assert abs(after["bearing"]-before["bearing"])>8,after
         assert after["follow"]=="true" and after["error"]<3,after
+        # A single interrupted poll should not cancel a deliberate Follow.
+        failures.append(500)
         bus.update(longitude=77.5887,fixAt=int(time.time())-1)
         with page.expect_response(lambda r:"/live-vehicles" in r.url):
             page.locator("#radar-refresh").evaluate("el=>el.click()")
+        page.wait_for_function("!document.getElementById('radar-refresh').hasAttribute('aria-busy')",timeout=18000)
+        assert not failures and track.get_attribute("aria-pressed")=="true","One HTTP 500 lost Follow"
         # The response headers can precede both JSON parsing and painting
         # the updated OpenLayers overlay. Wait for that observation to land.
         page.wait_for_function("""fix=>{
@@ -85,8 +93,18 @@ def run(url, canvas):
         assert abs(viewed["zoom"]-after["zoom"])<.05 and viewed["error"]<3 and viewed["follow"]=="true"
         gesture(True)
         expect(track).to_have_attribute("aria-pressed","false",timeout=12000)
-        assert not errors,errors
         print("PASS one-finger pan releases follow")
+        track.tap()
+        expect(track).to_have_attribute("aria-pressed","true")
+        failures.extend([500,500])
+        page.locator("#radar-refresh").evaluate("el=>el.click()")
+        expect(page.locator("#radar-count")).to_have_text("Positions unavailable",timeout=18000)
+        assert not failures
+        expect(track).to_have_attribute("aria-pressed","false")
+        expect(marker).to_have_count(0)
+        expect(page.locator("#radar-report-state")).to_contain_text("Last known fix")
+        assert not errors,errors
+        print("PASS single HTTP 500 recovers, repeated failure stops Follow and shows the last known fix")
         browser.close()
 
 

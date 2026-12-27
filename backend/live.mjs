@@ -58,7 +58,7 @@ function unavailable(previous, checkedAt, failure, nextPoll) {
 }
 
 export function createLiveReader({fetchFeed = fetch, clock = Date.now, warn = console.warn} = {}) {
-  let cached, refresh;
+  let cached, refresh, refreshUntil;
 
   async function update(db) {
     const start = clock();
@@ -103,16 +103,29 @@ export function createLiveReader({fetchFeed = fetch, clock = Date.now, warn = co
   }
 
   return async function liveSnapshot(routeId, db) {
-    if (!cached || clock() >= cached.nextPoll) {
-      refresh ??= update(db).then(result => { cached = result; }).finally(() => { refresh = undefined; });
-      await refresh;
+    let snapshot = cached;
+    const start = clock();
+    if (!snapshot || start >= snapshot.nextPoll) {
+      // A cancelled request can leave its promise pending. Only share that
+      // work for one polling window. D1 still owns the actual provider lease.
+      if (!refresh || start >= refreshUntil) {
+        refresh = update(db);
+        refreshUntil = start + pollInterval;
+      }
+      const pending = refresh;
+      try {
+        snapshot = await pending;
+        if (refresh === pending) cached = snapshot;
+      } finally {
+        if (refresh === pending) refresh = undefined;
+      }
     }
     const now = Math.floor(clock() / 1000);
-    const {checkedAt, lastSuccessAt, feedAt, rejected, vehicles, nextPoll} = cached;
-    const failure = cached.failure || (now - feedAt > maxFeedAge ? 'feed_expired' : null);
+    const {checkedAt, lastSuccessAt, feedAt, rejected, vehicles, nextPoll} = snapshot;
+    const failure = snapshot.failure || (now - feedAt > maxFeedAge ? 'feed_expired' : null);
     const selected = routeId && vehicles ? vehicles.filter(v => v.routeId === routeId) : vehicles;
     return {
-      mode: 'live', source: 'Reclaim', cache: cached.cache, status: failure ? 'unavailable' : 'available',
+      mode: 'live', source: 'Reclaim', cache: snapshot.cache, status: failure ? 'unavailable' : 'available',
       checkedAt, lastSuccessAt, feedAt, rejectedRecordsAtLastSuccess: rejected,
       vehicles: failure ? null : selected.map(vehicle => withAge(vehicle, now)),
       ...(failure && {reason: failure, retryAfter: Math.max(1, Math.ceil((nextPoll - clock()) / 1000))}),

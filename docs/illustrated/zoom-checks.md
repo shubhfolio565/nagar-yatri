@@ -57,7 +57,7 @@ The 390 × 844 Chromium touch test reproduced a lost selection lock when both fi
 
 These are single runs on Linux with software graphics. The WebKit profile uses the iPhone 13 viewport of 390 × 664 and a device pixel ratio of 3. The Chromium profile uses the Pixel 7 viewport of 412 × 839 and a ratio of 2.625. Each row measures MapLibre render events per second over a 2.5-second camera animation with the same simulated report at the opening location. Results can vary with tile loading and server load. They do not estimate hardware frame rates.
 
-| Browser profile | Action | v45 frames/s | Updated frames/s | Updated median frame interval |
+| Browser profile | Action | v45 frames/s | v46 frames/s | v46 median frame interval |
 | --- | --- | ---: | ---: | ---: |
 | WebKit 26.5 · iPhone 13 | Zoom in | 4.4 | 7.6 | 99 ms |
 | | Rotate 90° | 8.4 | 13.1 | 72 ms |
@@ -81,6 +81,19 @@ To isolate the timing, a browser-only trial alternated the same marker over a sh
 | 500 ms | 3, 5, 5 | 3, 6, 4 |
 
 The 380 ms duration gave both profiles more frames in the median trial and takes the same time as initial Follow. Extending it to 500 ms made the camera take longer with mixed results. Gestures keep their 220 ms correction. Reduced motion, large jumps and mismatched assignments bypass the animation. The app never predicts a bus position between feed requests.
+
+#### Public v47 with the live feed
+
+Each camera measurement below is one run of the public app. The browser profiles use software graphics, so the figures show frame gaps on the test computer. They cannot establish phone frame rates or battery use. The v47 timing change applies to Follow. Tile load, fleet density and host load can vary between zoom and rotation runs.
+
+| Browser profile | Zoom in (fps) | Rotate 90° (fps) | Zoom out (fps) | Longest zoom-in frame gap |
+| --- | ---: | ---: | ---: | ---: |
+| WebKit · iPhone 13 | 5.1 | 14.6 | 8.3 | 456 ms |
+| Chromium · Pixel 7 | 4.9 | 8.8 | 6.6 | 456 ms |
+
+In separate public checks with a real bus selected, both profiles retained Follow at zoom 16.5, at 17.5 after zooming in, after a 45° turn in Map tools and at 16.5 after zooming out. The displayed position stayed within three CSS pixels of the centre above the sheet. Measure the turn from the initial camera bearing because fitting a route can orient the map north.
+
+WebKit also followed a subsequent live fix with an immediate correction. A Chromium run and a later WebKit run did not meet the 150-second update condition. A Chromium retry observed a missing report and loss of Follow. The public API intermittently returned HTML error pages. A separate controlled test reproduced the failure with a single HTTP 500.
 
 ### Reproduce the checks
 

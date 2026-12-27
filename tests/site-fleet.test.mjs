@@ -18,3 +18,24 @@ test('worker serves fixture vehicles, isolates test outages, and delegates map a
   const assets = {fetch: req => new Response(new URL(req.url).pathname)};
   assert.equal(await (await get('/data/stops.json',{ASSETS:assets})).text(), '/data/stops.json');
 });
+
+test('the live request keeps its poll alive and preserves shared backoff', async () => {
+  const db = {
+    prepare() {
+      return {
+        bind: () => ({first: async () => null}),
+        first: async () => ({nextPoll: Date.now()+20000, failure:'upstream_timeout', refreshing:0}),
+      };
+    },
+  };
+  let pending;
+  const response = await worker.fetch(new Request('https://test.invalid/api/bengaluru/live-vehicles'),
+    {DB: db}, {waitUntil(promise) { pending = promise; }});
+  assert.ok(pending instanceof Promise);
+  assert.equal(response.status, 503);
+  const body = await response.json();
+  assert.deepEqual(body, JSON.parse(JSON.stringify(await pending)));
+  assert.equal(body.reason, 'upstream_timeout');
+  assert.equal(body.vehicles, null);
+  assert.equal(response.headers.get('Retry-After'), String(body.retryAfter));
+});

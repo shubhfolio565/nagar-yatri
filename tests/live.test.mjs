@@ -172,6 +172,33 @@ test('a timed-out poll cannot overwrite the next worker’s result', async t => 
   assert.equal((await fast()(null, db)).feedAt, newer.feedAt);
 });
 
+test('an abandoned refresh cannot block the next lease on the same worker', async t => {
+  const db = database(t);
+  let now = start * 1000, polls = 0, release;
+  const blocked = new Promise(resolve => { release = resolve; });
+  const read = createLiveReader({
+    clock: () => now, warn() {},
+    fetchFeed: () => ++polls === 1 ? blocked : binary(snapshot(now / 1000)),
+  });
+  const first = read(null, db);
+  await new Promise(setImmediate);
+  assert.equal(polls, 1);
+  now += 29999;
+  const joined = read(routeId, db);
+  await new Promise(setImmediate);
+  assert.equal(polls, 1);
+  now++;
+  const next = read(null, db);
+  await new Promise(setImmediate);
+  assert.equal(polls, 2);
+  assert.equal((await next).feedAt, start + 30);
+  release(binary(snapshot(start)));
+  assert.equal((await first).status, 'unavailable');
+  assert.equal((await joined).status, 'unavailable');
+  assert.equal((await read(null, db)).feedAt, start + 30);
+  assert.equal(polls, 2);
+});
+
 test('a storage outage never lets separate workers poll without a lease', async t => {
   const db = database(t);
   const down = {prepare() { throw new Error('D1 is temporarily unavailable'); }};

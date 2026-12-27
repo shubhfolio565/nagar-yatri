@@ -411,8 +411,18 @@ function initializeRadar(camera,showPath) {
   clearTimeout(timer);refresh.disabled=false;refresh.setAttribute('aria-busy','true');
   let delay=30000, failure;
   try {
-   const res=await fetch('/api/bengaluru/live-vehicles',{signal:AbortSignal.timeout(15000)});
+   const signal=AbortSignal.timeout(15000);
+   const read=()=>fetch('/api/bengaluru/live-vehicles',{signal});
+   let res=await read();
    if(id!==generation)return;
+   // A transient hosting error should not discard Follow. Try once with
+   // jitter inside the original timeout. Respect explicit provider backoff.
+   if([500,502,504].includes(res.status) && !res.headers.has('Retry-After')){
+    await new Promise(resolve=>setTimeout(resolve,2000+Math.random()*1000));
+    if(id!==generation || document.hidden)return;
+    res=await read();
+    if(id!==generation)return;
+   }
    if(res.status===503){
     const retry=Number(res.headers.get('Retry-After'));
     if(retry>0 && retry<=30)delay=retry*1000;
