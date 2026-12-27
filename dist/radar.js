@@ -41,7 +41,7 @@ function initializeRadar(camera,showPath) {
  const track=get('follow-bus');
  // Defer until the sheet and gesture have settled. A second camera move
  // inside a feed render can otherwise create duplicate markers.
- function centerFollow(start=false,animate=true){
+ function centerFollow(duration,start=false){
   if(!following || !lastVehicle || (!start && camera.moving()))return;
   const point=displayPoint(lastVehicle), pixel=camera.project(point);
   const {top,left,bottom,right}=selectionPadding();
@@ -49,8 +49,8 @@ function initializeRadar(camera,showPath) {
   const distance=pixel?Math.hypot(pixel[0]-x,pixel[1]-y):Infinity;
   const zoom=camera.zoom();
   if(!start && distance<1)return;
-  const glide=animate && !reduceMotion.matches && (start || distance<Math.min(map.clientWidth,map.clientHeight)*.6);
-  camera.focus(point,start?Math.max(16.5,zoom):zoom,glide?(start?380:220):0);
+  const glide=!reduceMotion.matches && (start || distance<Math.min(map.clientWidth,map.clientHeight)*.6);
+  camera.focus(point,start?Math.max(16.5,zoom):zoom,glide?duration:0);
  }
  function follow(active){
   following=active;
@@ -59,7 +59,7 @@ function initializeRadar(camera,showPath) {
   if(active && lastVehicle){
    cameraIntent++;
    resizeSelectionMap();
-   centerFollow(true);
+   centerFollow(380,true);
   }
  }
  track.onclick=()=>follow(!following);
@@ -176,7 +176,9 @@ function initializeRadar(camera,showPath) {
   }
   track.disabled=false;
   lastVehicle=vehicle;reportStatus('');
-  if(moved && isRecent(vehicle))queueMicrotask(()=>centerFollow(false,compatible(previous,vehicle)));
+  // Give a short GPS correction the same time as initial focus. A
+  // gesture settles faster, and a stale or reassigned fix never glides.
+  if(moved && isRecent(vehicle))queueMicrotask(()=>centerFollow(compatible(previous,vehicle)?380:0));
   if(marker){
    selectedMarker?.setAttribute('aria-pressed','false');
    selectedMarker=marker;
@@ -498,7 +500,7 @@ function initializeRadar(camera,showPath) {
  refresh.onclick=update;
  camera.onMove(()=>{
   render();
-  if(following)requestAnimationFrame(()=>centerFollow());
+  if(following)requestAnimationFrame(()=>centerFollow(220));
  });
  return {
   dismiss,

@@ -26,10 +26,10 @@ def run(url, webkit, live):
         errors=[]
         page.on("pageerror",lambda e:errors.append(str(e)))
         if not live:
+            bus=dict(id="fixture",route="500-D",longitude=77.5886,latitude=12.9744,bearing=25,fixAt=int(time.time())-10)
             def sample(r):
                 now=int(time.time())
-                r.fulfill(json=dict(mode="live",status="available",feedAt=now,vehicles=[
-                    dict(id="fixture",route="500-D",longitude=77.5886,latitude=12.9744,fixAt=now-1,bearing=25)]))
+                r.fulfill(json=dict(mode="live",status="available",feedAt=now,vehicles=[bus]))
             page.route("**/api/bengaluru/live-vehicles*",sample)
         page.goto(url,wait_until="domcontentloaded")
         page.wait_for_function("typeof ready!=='undefined' && ready && radar && radar.reports()?.length")
@@ -62,39 +62,71 @@ def run(url, webkit, live):
             print(label,json.dumps(timing),flush=True)
             assert all(abs(timing[k]-v)<.02 for k,v in goal.items())
         if live:
-            page.evaluate("""()=>{
-              const options=radar.reports().filter(v=>v.route && v.freshness==='fresh' && Number.isFinite(v.bearing));
+            # Prefer an observed moving bus. A fresh report can be stationary at a terminus.
+            page.evaluate("()=>{window.firstReports=new Map(radar.reports().map(v=>[v.id,v]))}")
+            page.wait_for_function("""()=>{
+              const options=radar.reports()?.filter(v=>{
+                const before=firstReports.get(v.id);
+                if(!before || !(v.fixAt>before.fixAt) || !v.route || v.route!==before.route ||
+                   !Number.isFinite(v.bearing) || v.freshness!=='fresh' || v.ageSeconds>75)return false;
+                const moved=Trip.meters([v.longitude,v.latitude],[before.longitude,before.latitude]);
+                return moved>20 && moved<370;
+              });
+              if(!options?.length)return false;
               const distance=v=>Trip.meters([v.longitude,v.latitude],City.home);
-              const bus=options.sort((a,b)=>distance(a)-distance(b))[0];
-              if(!bus)throw Error("No recent assigned vehicle");
-              window.observed=bus.id;
-              radar.select(bus);
-            }""")
-            page.locator("#follow-bus").tap()
-            page.wait_for_selector(".radar-marker.mesh[aria-pressed=true]")
-            page.wait_for_function("!map.isMoving()")
-            print("following",page.locator("#follow-bus").get_attribute("aria-pressed"),flush=True)
+              radar.select(options.sort((a,b)=>distance(a)-distance(b))[0]);
+              return true;
+            }""",polling=1000,timeout=150000)
+        else:
+            page.evaluate("radar.select(radar.reports()[0])")
+        page.locator("#follow-bus").tap()
+        page.wait_for_selector(".radar-marker.mesh[aria-pressed=true]")
+        page.wait_for_function("!map.isMoving()")
+        print("Following selected bus",flush=True)
+        page.evaluate("""()=>{
+          window.observed=document.querySelector('.radar-marker.mesh[aria-pressed=true]').dataset.radarMember;
+          window.followZoom=map.getZoom();
+          window.motionPreference=matchMedia('(prefers-reduced-motion: reduce)');
+          window.cameraRuns=[];
+          // Count intermediate frames separately from the final render after moveend.
+          const ease=map.easeTo;
+          map.easeTo=function(options,...args){
+            cameraRuns.push({duration:options.duration,start:performance.now(),frames:0});
+            return ease.call(this,options,...args);
+          };
+          map.on('render',()=>{const run=cameraRuns.at(-1);if(run && run.elapsed===undefined)run.frames++});
+          map.on('moveend',()=>{const run=cameraRuns.at(-1);if(run)run.elapsed=Math.round(performance.now()-run.start)});
+        }""")
+        cases=["live"] if live else ["short","reduced motion","long"]
+        for case in cases:
             page.evaluate("""()=>{
-              window.startFix=radar.reports().find(v=>v.id===window.observed).fixAt;
-              window.cameraRuns=[];
-              map.on('movestart',()=>cameraRuns.push({start:performance.now(),frames:0}));
-              map.on('render',()=>{const run=cameraRuns.at(-1);if(run && run.elapsed===undefined)run.frames++});
-              map.on('moveend',()=>{const run=cameraRuns.at(-1);if(run)run.elapsed=Math.round(performance.now()-run.start)});
+              window.startBus=radar.reports().find(v=>v.id===observed);
+              cameraRuns.length=0;
             }""")
+            if not live:
+                page.emulate_media(reduced_motion="reduce" if case=="reduced motion" else "no-preference")
+                # WebKit updates existing media queries on a later rendering turn.
+                page.wait_for_function("reduce=>motionPreference.matches===reduce",arg=case=="reduced motion")
+                bus.update(longitude=bus["longitude"]+(.006 if case=="long" else .00019),
+                           fixAt=max(bus["fixAt"]+1,int(time.time())-3))
+                page.locator("#radar-refresh").evaluate("el=>el.click()")
             page.wait_for_function("""()=>{
               const el=document.querySelector('.radar-marker.mesh[aria-pressed=true]');
-              return el && el.dataset.radarMember===observed && !map.isMoving() &&
-                radar.reports()?.some(v=>v.id===observed && v.fixAt>startFix) && cameraRuns.some(r=>r.elapsed!==undefined);
-            }""",timeout=95000)
+              const v=radar.reports()?.find(v=>v.id===observed);
+              if(!el || el.dataset.radarMember!==observed || map.isMoving() || !v ||
+                 !(v.fixAt>startBus.fixAt) || !cameraRuns.length || cameraRuns.at(-1).elapsed===undefined ||
+                 (v.longitude===startBus.longitude && v.latitude===startBus.latitude))return false;
+              if(Trip.meters(el.cityBus.point,displayPoint(v))>1)return false;
+              const pt=map.project(el.cityBus.point), {left,right,top,bottom}=selectionPadding();
+              const root=map.getContainer();
+              return Math.hypot(pt.x-(root.clientWidth+left-right)/2,pt.y-(root.clientHeight+top-bottom)/2)<3;
+            }""",timeout=150000 if live else 15000)
             assert page.locator('#follow-bus').get_attribute('aria-pressed')=='true'
-            page.wait_for_function("""()=>{
-                const el=document.querySelector('.radar-marker.mesh[aria-pressed=true]');
-                if(!el || map.isMoving())return false;
-                const pt=map.project(el.cityBus.point), {left,right,top,bottom}=selectionPadding();
-                const root=map.getContainer();
-                return Math.hypot(pt.x-(root.clientWidth+left-right)/2,pt.y-(root.clientHeight+top-bottom)/2)<3;
-            }""",timeout=15000)
-            print("PASS live bus centred after next fix",page.evaluate("cameraRuns.map(r=>[r.frames,r.elapsed])"),flush=True)
+            assert page.evaluate("Math.abs(map.getZoom()-followZoom)<.05")
+            runs=page.evaluate("cameraRuns.map(({duration,frames,elapsed})=>({duration,frames,elapsed}))")
+            if not live:
+                assert [r['duration'] for r in runs]==[380 if case=="short" else 0],runs
+            print("PASS",case,"bus centred after new position",runs,flush=True)
         assert not errors,errors
         browser.close()
 

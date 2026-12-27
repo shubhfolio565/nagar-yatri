@@ -68,6 +68,20 @@ These are single runs on Linux with software graphics. The WebKit profile uses t
 
 The WebGL map uses at most 1.5 drawing pixels per CSS pixel on coarse-pointer screens. This reduces shading work at the cost of some fine map sharpness. HTML controls and route badges retain their display resolution. A trial that switched drawing resolution during movement produced an 835 ms frame gap and slower WebKit results. The fixed cap avoids that transition. The cloud browser still showed visible frame gaps in both profiles.
 
+#### Live reports and camera timing
+
+Public v46 used a real fleet feed. The WebKit run recorded 4.2, 10.2 and 4.0 frames/s for zoom in, rotation and zoom out. Chromium recorded 2.7, 4.0 and 5.3 frames/s. Both held the selected marker within three CSS pixels of centre through an updated report. WebKit counted only one render before the camera stopped in 534 ms. Chromium timed out on its first choice. Selecting a bus that had moved across two polls yielded four intermediate renders in 280 ms. These were individual observations on different buses.
+
+To isolate the timing, a browser-only trial alternated the same marker over a short distance at zoom 16.5, three times per duration and profile. Counts include the settled render after the camera stopped.
+
+| Camera duration | WebKit frames in each trial | Chromium frames in each trial |
+| --- | --- | --- |
+| 220 ms | 2, 2, 3 | 6, 3, 3 |
+| 380 ms | 2, 4, 4 | 5, 5, 6 |
+| 500 ms | 3, 5, 5 | 3, 6, 4 |
+
+The 380 ms duration gave both profiles more frames in the median trial and takes the same time as initial Follow. Extending it to 500 ms made the camera take longer with mixed results. Gestures keep their 220 ms correction. Reduced motion, large jumps and mismatched assignments bypass the animation. The app never predicts a bus position between feed requests.
+
 ### Reproduce the checks
 
 From the repository root, use Node 24 and Python with Playwright and system Chromium. Install the locked backend packages and start the development server.
@@ -101,4 +115,4 @@ python3 tests/rider_journeys.py "$site" /tmp/nagar-yatri-journey --phone
 
 The gallery checks a fixed report across four zoom levels. The bus test covers seven street zooms, camera rotation, pitch, both vehicle ends and the clearance between the selected badge and phone sheet. Controlled fixtures stay inside the test browser. Real phones are still needed to check pinch gestures, battery use and graphics performance.
 
-Use `--live` with either motion profile against [the public Site](https://nagar-yatri.beigemotor3.chatgpt.site/) to follow a real report through a GPS update. This depends on a fresh assigned vehicle that moves during the observation window. The live check logs camera timings without logging bus IDs or positions.
+Use `--live` with either motion profile against [the public Site](https://nagar-yatri.beigemotor3.chatgpt.site/) to follow a real report through a GPS update. The test waits up to 150 seconds for an assigned bus that has moved between polls, then up to 150 seconds for a new position while Follow is on. A timeout needs investigation since a vehicle can stop or the provider can go quiet. The live check logs camera timings without logging bus IDs or positions. Its frame count excludes the final render after the camera stops. Without `--live`, the test checks a short update, reduced motion and a large jump with controlled data.
