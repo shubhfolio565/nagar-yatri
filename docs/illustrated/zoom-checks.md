@@ -122,13 +122,30 @@ One controlled report near KR Circle, the same public map data, 47° pitch, zoom
 | Profile and revision | Zoom in (fps) | Turn (fps) | Zoom out (fps) | 95th percentile frame gaps in that order (ms) |
 | --- | ---: | ---: | ---: | --- |
 | Chromium · Pixel 7 · v48 | 2.2 | 3.9 | 2.8 | 643 / 418 / 759 |
-| Chromium · Pixel 7 · candidate | 4.6 | 11.7 | 6.7 | 455 / 149 / 318 |
+| Chromium · Pixel 7 · v49 | 4.6 | 11.7 | 6.7 | 455 / 149 / 318 |
 | WebKit · iPhone 13 · v48 | 3.3 | 8.0 | 2.8 | 842 / 204 / 561 |
-| WebKit · iPhone 13 · candidate | 4.1 | 7.8 | 4.0 | 483 / 167 / 470 |
+| WebKit · iPhone 13 · v49 | 4.1 | 7.8 | 4.0 | 483 / 167 / 470 |
 
 With Follow active, v48 showed 9.6 CSS pixels of temporary drift in WebKit. Chromium rendered no intermediate frame for that update. The new check measures the 3D position at movement start and both the model and touch target on subsequent moving frames. It also checks that each zoom button and a 45° turn finish in one camera move. Both profiles showed zero measured drift through those controls and a short correction. The correction produced five intermediate frames in Chromium and two in WebKit. The 380 ms request took 456 ms and 674 ms respectively. Reduced motion and long jumps centred directly. A run that lost the detailed 3D layer was discarded and the test now checks for renderer warnings.
 
-An earlier experiment hid rooftop details and shadows during gestures. WebKit rotation reached 13 fps, but objects vanished and reappeared on each turn. The candidate keeps them visible. All six 95th percentile gaps fell in this comparison. Average WebKit rotation stayed close to 8 fps. Frame gaps remain visible on this renderer.
+An earlier experiment hid rooftop details and shadows during gestures. WebKit rotation reached 13 fps, but objects vanished and reappeared on each turn. Version 49 keeps them visible. All six 95th percentile gaps fell in this comparison. Average WebKit rotation stayed close to 8 fps. Frame gaps remain visible on this renderer.
+
+#### Public v49 with the live feed
+
+The published map used a real feed. The two profiles timed camera moves in sequence. WebKit started while the first Chromium window was waiting for another fix. The number of buses and the availability of tiles change between runs.
+
+| Profile | Zoom in (fps) | Turn (fps) | Zoom out (fps) | 95th percentile frame gaps in that order (ms) |
+| --- | ---: | ---: | ---: | --- |
+| Chromium · Pixel 7 | 4.4 | 14.2 | 10.0 | 431 / 164 / 186 |
+| WebKit · iPhone 13 with Chromium open | 2.5 | 14.1 | 6.2 | 1,338 / 125 / 324 |
+| WebKit · iPhone 13 alone | 6.4 | 14.7 | 10.1 | 221 / 119 / 178 |
+| WebKit · same window, second pass | 11.4 | 26.0 | 8.9 | 167 / 46 / 163 |
+
+The isolated WebKit run repeated the three camera moves in the same window after resetting the zoom and bearing. The 1,338 ms zoom-in pause did not recur. Differences in tile readiness and shared CPU load prevent isolating a single cause.
+
+Both profiles followed a real bus through the public controls at zoom 16.5, then 17.5, a 45° turn, and back to 16.5. Each settled within one CSS pixel of the intended point. In a separate follow check WebKit centred a subsequent live GPS change within three CSS pixels and retained the zoom. The 380 ms camera move took 582 ms with two intermediate frames. Chromium also centred a new live position while retaining Follow and zoom. That update used an immediate correction. It tests the landing position only.
+
+On the published build, both profiles repeated the controlled check with the final angle and zoom assertions. They passed all three controls with one move each, zero measured drift during the short GPS correction, immediate reduced-motion and large corrections, and no dropped 3D layers. These final functional checks ran concurrently and are excluded from the timing comparisons.
 
 ### Reproduce the checks
 
