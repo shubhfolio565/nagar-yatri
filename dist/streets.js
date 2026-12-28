@@ -1,8 +1,8 @@
 // Original miniature models, batched by material. Share MapLibre's WebGL
 // context. HTML markers remain the accessible selection and fallback layer.
 import * as T from './vendor/three.module.min.js';
-import {plant,lampSites} from './groves.js?v=20261228-motion';
-import {architecture} from './architecture.js?v=20261226-city';
+import {plant,lampSites} from './groves.js?v=20261228-scenes';
+import {architecture} from './architecture.js?v=20261228-scenes';
 
 const PI=Math.PI, markerLimit=360;
 function litScene(){
@@ -178,6 +178,37 @@ function add(mesh,matrix,color){
  if(color)mesh.setColorAt(mesh.count,color);
  mesh.setMatrixAt(mesh.count++,matrix);
 }
+// Three.js culls an instanced mesh as a whole. During a zoom the old
+// neighbourhood stays loaded, so submit just the instances whose full
+// geometry could be in view. Preserve order and the original transforms.
+function visibleInstances(mesh){
+ const count=mesh.count,matrices=mesh.instanceMatrix.array.slice(0,count*16);
+ const colors=mesh.instanceColor?.array.slice(0,count*3);
+ if(!mesh.geometry.boundingSphere)mesh.geometry.computeBoundingSphere();
+ const matrix=new T.Matrix4();
+ const spheres=Array.from({length:count},(_,i)=>
+  mesh.geometry.boundingSphere.clone().applyMatrix4(matrix.fromArray(matrices,i*16)));
+ const slots=Uint16Array.from(spheres,(_,i)=>i);
+ const tint=new T.Color();
+ return frustum=>{
+  let changed=false,n=0;
+  for(let i=0;i<count;i++){
+   if(!frustum.intersectsSphere(spheres[i]))continue;
+   if(slots[n]!==i){
+    slots[n]=i;
+    mesh.setMatrixAt(n,matrix.fromArray(matrices,i*16));
+    if(colors)mesh.setColorAt(n,tint.fromArray(colors,i*3));
+    changed=true;
+   }
+   n++;
+  }
+  mesh.count=n;
+  if(changed){
+   mesh.instanceMatrix.needsUpdate=true;
+   if(colors)mesh.instanceColor.needsUpdate=true;
+  }
+ };
+}
 const greens=['#68b849','#27965e','#92ce56','#45b878','#138263','#57b054'];
 export function mount(map){
  if(!map.getCanvas()?.isConnected)return;
@@ -189,18 +220,26 @@ export function mount(map){
  const grove={...greenery(forest,maxTrees),...roofs(forest,360),lamps:lighting(forest,maxLamps)},fleet=busParts(traffic);
  const pose=new T.Object3D(),color=new T.Color(),matrix=new T.Matrix4();
  const merc=maplibregl.MercatorCoordinate;
+ const frustum=new T.Frustum();
+ let cull=[];
  let renderer,origin,units,disabled=false,dirty=true,timeout,view;
  function evening(){
-  if(Daylight.current.night>0 && grove.lamps.count===0){dirty=true;queue()}
+  if(Daylight.current.night>0 && grove.lamps.count===0){dirty=true;cancel();queue()}
  }
- function populate(){
+ function* populate(){
   if(disabled||map.getZoom()<15||!map.isSourceLoaded('openmaptiles')||map.isMoving())return;
-  dirty=false;
+  // Share the decoded footprints between the planting mask and facades.
+  const footprints=map.querySourceFeatures('openmaptiles',{sourceLayer:'building'});
+  yield;
   let lamps=[];
-  const trees=plant(map,maxTrees,(roads,box)=>{
-   if(Daylight.current.night>0)lamps=lampSites(roads,box,maxLamps);
+  const trees=yield* plant(map,maxTrees,footprints,function* (roads,box){
+   if(Daylight.current.night>0)lamps=yield* lampSites(roads,box,maxLamps);
   });
-  origin=merc.fromLngLat(map.getCenter());units=origin.meterInMercatorCoordinateUnits();
+  const center=merc.fromLngLat(map.getCenter()),meters=center.meterInMercatorCoordinateUnits();
+  const fixtures=yield* buildings.rebuild(map,center,meters,maxTrees,footprints);
+  // Commit the new origin, buildings and plants together. No yields below.
+  dirty=false;
+  origin=center;units=meters;
   view={zoom:map.getZoom(),bearing:map.getBearing(),pitch:map.getPitch(),
    width:root.clientWidth,height:root.clientHeight};
   reset(grove);
@@ -220,7 +259,7 @@ export function mount(map){
     if(variety>.932)add(grove.flowers,m);
    }
   }
-  for(const {x,y,orientation,height,solar,scale} of buildings.rebuild(map,origin,units,maxTrees)){
+  for(const {x,y,orientation,height,solar,scale} of fixtures){
    pose.position.set(x,y,height);
    pose.rotation.set(0,0,orientation);pose.scale.setScalar(scale);pose.updateMatrix();
    add(solar?grove.panel:grove.attic,pose.matrix);
@@ -235,12 +274,32 @@ export function mount(map){
   root.dataset.lamps=lamps.length;
   root.dataset.roofs=grove.attic.count+grove.panel.count;
   root.dataset.trees=trees.length;
+  // Lamp halos extend beyond their mesh in the vertex shader.
+  cull=Object.values(grove).filter(m=>m!==grove.lamps && m.count).map(visibleInstances);
   map.triggerRepaint();
  }
- function queue(){
-  if(!dirty||disabled||map.isMoving())return;
+ // Keep the last complete scene on screen while preparing the next one.
+ // Return control to input and rendering between small batches. A change
+ // of view or source cancels the unfinished work, including pending swaps.
+ let job;
+ function cancel(){
   clearTimeout(timeout);
-  timeout=setTimeout(()=>{try{populate()}catch(err){dirty=false;console.warn('Street details unavailable',err)}},90);
+  job=null;
+ }
+ function step(){
+  if(!job || disabled || map.isMoving()){cancel();return}
+  try{
+   const deadline=performance.now()+6;
+   do{
+    if(job.next().done){job=null;return}
+   }while(performance.now()<deadline);
+   timeout=setTimeout(step,0);
+  }catch(err){job=null;dirty=false;console.warn('Street details unavailable',err)}
+ }
+ function queue(){
+  if(!dirty||disabled||job||map.isMoving()||map.getZoom()<15)return;
+  job=populate();
+  timeout=setTimeout(step,90);
  }
  function moved(){
   // The extra margin in plant() and rebuild() covers small follow pans.
@@ -251,7 +310,7 @@ export function mount(map){
    if(Math.hypot(x-view.width/2,y-view.height/2)<Math.min(48,view.width*.1,view.height*.1))return;
   }
   dirty=true;
-  clearTimeout(timeout);
+  cancel();
   // Wait for the new viewport, including any tiles served directly from
   // MapLibre's cache. A moveend can still expose the previous source set.
   map.off('render',queue);
@@ -262,11 +321,11 @@ export function mount(map){
  function refreshed(event){
   if(event.sourceId!=='openmaptiles'||(!event.tile&&event.sourceDataType!=='content'))return;
   dirty=true;
-  queue();
+  cancel();queue();
  }
  function unload(){
   document.removeEventListener('citylight',evening);
-  clearTimeout(timeout);map.off('moveend',moved);map.off('idle',queue);
+  cancel();map.off('movestart',cancel);map.off('moveend',moved);map.off('idle',queue);
   map.off('render',queue);map.off('sourcedata',refreshed);
   for(const part of [...Object.values(fleet),...Object.values(grove)]){
    part.geometry.dispose();part.material.dispose();part.dispose();
@@ -290,7 +349,7 @@ export function mount(map){
     renderer=new T.WebGLRenderer({canvas:map.getCanvas(),context:gl,antialias:true,alpha:true});
     renderer.autoClear=false;
     document.addEventListener('citylight',evening);
-    map.on('moveend',moved);map.on('idle',queue);map.on('sourcedata',refreshed);queue();
+    map.on('movestart',cancel);map.on('moveend',moved);map.on('idle',queue);map.on('sourcedata',refreshed);queue();
    }catch(err){fallback(err)}
   },
   onRemove:unload,
@@ -313,6 +372,8 @@ export function mount(map){
     matrix.makeScale(units,-units,units).setPosition(origin.x,origin.y,0);
     camera.projectionMatrix.fromArray(m).multiply(matrix);
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+    frustum.setFromProjectionMatrix(camera.projectionMatrix);
+    for(const update of cull)update(frustum);
     prepare(gl);renderer.render(forest,camera);
    }catch(err){fallback(err)}
   }

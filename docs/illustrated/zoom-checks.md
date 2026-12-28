@@ -147,6 +147,21 @@ Both profiles followed a real bus through the public controls at zoom 16.5, then
 
 On the published build, both profiles repeated the controlled check with the final angle and zoom assertions. They passed all three controls with one move each, zero measured drift during the short GPS correction, immediate reduced-motion and large corrections, and no dropped 3D layers. These final functional checks ran concurrently and are excluded from the timing comparisons.
 
+### First zoom during scene preparation · 28 December 2026
+
+The new `--interrupt` case loads the detailed city and a controlled bus, nudges the bearing by 2° and requests zoom 18.25 as soon as the next street build queries the map. The camera starts at zoom 16.25 and requests 1.2 seconds of motion. The test tracks when the browser runs the pending zoom, when MapLibre first renders, and every replacement of the scenery. The older app finished the unwanted scene at 16.25 first. The updated app retained the previous complete scene until it could replace it at 18.25.
+
+| Browser profile | Revision | Wait for zoom handler | First render after request | Renders including final |
+| --- | --- | ---: | ---: | ---: |
+| Chromium · Pixel 7 | v49 | 237 ms | 467 ms | 8 |
+| Chromium · Pixel 7 | candidate | 11 ms | 232 ms | 10 |
+| WebKit · iPhone 13 | v49 | 328 ms | 492 ms | 5 |
+| WebKit · iPhone 13 | candidate | 131 ms | 343 ms | 8 |
+
+One run per row, one browser at a time, using Linux software rendering. Playwright substituted the corresponding checkout scripts in the browser over the public page. The handler wait measures a queued task, and the render event measures submission of map work. Neither is a physical touchscreen latency measurement. The test asserts the correct final scene, active 3D and absence of an obsolete scene update. Frame timings vary with tiles and host load.
+
+In the separate 2.5-second camera test with a fixed report, Chromium recorded 6.3 fps on zoom in, 13.0 on rotation and 12.0 on zoom out. WebKit recorded 6.1, 14.9 and 6.2 fps respectively. Both kept the followed marker centred during the short GPS correction. These measurements still show frame gaps on software graphics.
+
 ### Reproduce the checks
 
 From the repository root, use Node 24 and Python with Playwright and system Chromium. Install the locked backend packages and start the development server.
@@ -168,6 +183,8 @@ python3 tests/touch_follow.py "$site" --canvas
 python3 tests/map_motion.py "$site"
 # Requires the Playwright WebKit browser and its library dependencies.
 python3 tests/map_motion.py "$site" --webkit
+python3 tests/map_motion.py "$site" --interrupt
+python3 tests/map_motion.py "$site" --interrupt --webkit
 python3 tests/zoom_gallery.py "$site" /tmp/nagar-yatri-zoom
 python3 tests/bus_zoom.py "$site"
 python3 tests/street_scene.py "$site"

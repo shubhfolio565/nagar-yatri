@@ -143,9 +143,6 @@ const City = (()=>{
   illuminate();
   document.addEventListener('citylight',illuminate);
   scene.once('remove',()=>document.removeEventListener('citylight',illuminate));
-  import('./streets.js?v=20261228-motion').then(module=>module.mount(scene)).catch(error=>{
-   console.warn('Detailed streets unavailable. Keeping simple markers.',error);
-  });
   $('turn-city').hidden=false;
   function updateNorth(){
    const north=-scene.getBearing()+'deg';

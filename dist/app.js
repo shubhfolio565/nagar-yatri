@@ -856,6 +856,11 @@ async function initializeWebGL() {
  map.on('zoomend',()=>{if(map.getZoom()<14)popup?.remove()});
  if($('welcome-stage'))$('welcome-stage').textContent='Drawing the streets…';
  watchBasemapRequests(map);
+ // Fetch the street renderer alongside the first tiles. Mount only once
+ // the WebGL style is ready, before the rider starts exploring.
+ Promise.all([import('./streets.js?v=20261228-scenes'),map.once('load')])
+  .then(([module])=>module.mount(map))
+  .catch(error=>console.warn('Detailed streets unavailable. Keeping simple markers.',error));
  map.on('load',async ()=>{
  if($('welcome-stage'))$('welcome-stage').textContent='Adding bus stops…';
  City.attach(map);

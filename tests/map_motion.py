@@ -1,6 +1,6 @@
 """Measure rendered frames in two emulated browser profiles, one at a time.
 
-python tests/map_motion.py SITE_URL [--webkit] [--live]
+python tests/map_motion.py SITE_URL [--webkit] [--live | --interrupt]
 No raw positions or report IDs are written to disk.
 """
 import argparse
@@ -11,7 +11,48 @@ import time
 from playwright.sync_api import TimeoutError as PlaywrightTimeout, sync_playwright
 
 
-def run(url, webkit, live):
+def interrupt_scene(page):
+    """Start the first zoom as soon as a new street build takes the main thread."""
+    page.wait_for_function("!map.isMoving() && document.querySelector('.radar-marker.mesh')")
+    page.evaluate("""()=>{
+      const root=map.getContainer(),query=map.querySourceFeatures;
+      const state=window.interruption={swaps:[],frames:0};
+      const observer=new MutationObserver(()=>{
+        if(!state.request)return;
+        state.swaps.push(map.getZoom());
+        if(map.getZoom()===18.25 && !map.isMoving()){
+          state.ready=+root.dataset.trees>0 && +root.dataset.facades>0;
+          observer.disconnect();
+          map.querySourceFeatures=query;
+        }
+      });
+      observer.observe(root,{attributes:true,attributeFilter:['data-trees']});
+      map.querySourceFeatures=function(id,options){
+        if(id==='openmaptiles' && !state.request){
+          state.request=performance.now();
+          setTimeout(()=>{
+            state.delay=Math.round(performance.now()-state.request);
+            function frame(){
+              if(!state.frames++)state.first=Math.round(performance.now()-state.request);
+              if(!map.isMoving())map.off('render',frame);
+            }
+            map.on('render',frame);
+            map.easeTo({zoom:18.25,duration:1200});
+          },0);
+        }
+        return query.call(this,id,options);
+      };
+      map.jumpTo({bearing:map.getBearing()+2});
+    }""")
+    page.wait_for_function("interruption.ready && !map.isMoving() && document.querySelector('.radar-marker.mesh')",
+                           timeout=30000)
+    state=page.evaluate("interruption")
+    print("Zoom interrupted scenery build",state,flush=True)
+    assert state["swaps"]==[18.25],state
+    assert state["frames"]>0 and page.evaluate("map.getLayer('city-blocks').type==='fill-extrusion'")
+
+
+def run(url, webkit, live, interrupt=False):
     with sync_playwright() as pw:
         proxy = os.getenv("HTTPS_PROXY")
         options=dict(proxy={"server":proxy, "bypass":"localhost,127.0.0.1"} if proxy else None)
@@ -40,6 +81,11 @@ def run(url, webkit, live):
         assert not page.evaluate("Boolean(canvasMap)"),"WebGL unavailable"
         page.wait_for_function("map.isSourceLoaded('openmaptiles') && +document.getElementById('map').dataset.trees>0")
         print("canvas",page.evaluate("[map.getCanvas().width,map.getCanvas().height,devicePixelRatio]"),flush=True)
+        if interrupt:
+            interrupt_scene(page)
+            assert not errors,errors
+            browser.close()
+            return
         for label,goal in [("zoom-in",dict(zoom=18.25)),("rotate",dict(bearing=67)),("zoom-out",dict(zoom=16.25))]:
             page.wait_for_function("map.isSourceLoaded('openmaptiles') && !map.isMoving()")
             page.wait_for_timeout(600)
@@ -193,6 +239,8 @@ if __name__=="__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("url")
     parser.add_argument("--webkit",action="store_true")
-    parser.add_argument("--live",action="store_true")
+    scenario=parser.add_mutually_exclusive_group()
+    scenario.add_argument("--live",action="store_true")
+    scenario.add_argument("--interrupt",action="store_true")
     args=parser.parse_args()
-    run(args.url,args.webkit,args.live)
+    run(args.url,args.webkit,args.live,args.interrupt)

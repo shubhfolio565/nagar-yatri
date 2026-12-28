@@ -204,7 +204,7 @@ export function architecture(scene){
  const mesh=new T.Mesh(new T.BufferGeometry(),material);
  mesh.frustumCulled=false;
  scene.add(mesh);
- function rebuild(map,origin,units,limit){
+ function* rebuild(map,origin,units,limit,buildings){
   const data=meshData(),props=[],seen=new Set();
   const {clientWidth:w,clientHeight:h}=map.getContainer();
   const zoom=map.getZoom();
@@ -212,7 +212,9 @@ export function architecture(scene){
   const pad=Math.max(1,Math.min(6,2**(zoom-17)));
   let count=0;
   if(zoom>=15.5){
-   for(const feature of map.querySourceFeatures('openmaptiles',{sourceLayer:'building'})){
+   let batch=0;
+   for(const feature of buildings){
+    if(batch++%32===0)yield;
     // Mirror the style's guard for inverted heights in the source, e.g.
     // a 120 m base and 5 m roof would otherwise leave an inside-out shell.
     const roof=Number(feature.properties.render_height);
@@ -225,6 +227,7 @@ export function architecture(scene){
     const tile=feature.tile,scale=tile&&2**tile.z;
     const polygons=g.type==='MultiPolygon'?g.coordinates:[g.coordinates];
     for(const polygon of polygons){
+     if(batch++%32===0)yield;
      if(count>=limit)break;
      if(polygon[0].length<4||polygon[0].length>260)continue;
      const at=map.project(polygon[0][0]);

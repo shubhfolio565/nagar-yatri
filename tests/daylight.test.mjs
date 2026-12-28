@@ -64,11 +64,17 @@ test('resume after sunset updates the page once, with no animation timer over a 
 test('lamp spacing follows mapped roads, survives tile splits and excludes paths',()=>{
  const road=(a,b,kind='primary')=>({properties:{class:kind},
   geometry:{type:'LineString',coordinates:[[a,12.97],[b,12.97]]}});
- const lamps=(roads,limit=50)=>lampSites(roads,{x:0,y:0,span:650},limit)
-  .map(s=>s.point.map(n=>n.toFixed(7)).join(',')).sort();
+ const lamps=(roads,limit=50)=>{
+  const job=lampSites(roads,{x:0,y:0,span:650},limit);
+  let step=job.next();
+  while(!step.done)step=job.next();
+  return step.value.map(s=>s.point.map(n=>n.toFixed(7)).join(',')).sort();
+ };
  const whole=road(77.588,77.592);
  const expected=lamps([whole]);
  assert.ok(expected.length>=10);
+ // Cross several pauses and still deduplicate the same physical road.
+ assert.deepEqual(lamps(Array(130).fill(whole)),expected);
  assert.deepEqual(lamps([road(77.592,77.588)]),expected);
  assert.deepEqual(lamps([road(77.588,77.59),road(77.59,77.592),whole]),expected);
  assert.deepEqual(lamps([road(77.588,77.592,'path'),road(77.60,77.61)]),[]);

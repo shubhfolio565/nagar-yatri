@@ -4,6 +4,16 @@ Updated 28 December 2026 (IST). This is an edited project history for contributo
 
 **Design reviews.** The project owner wants candid critique before changes. Explain the rider problem, the trade-off and the evidence for a recommendation. Apply a suggestion when it improves the experience. If it would make the map harder to use, explain why and recommend a better option.
 
+## First zoom and interruptible 3D scenes · 28 December 2026
+
+**Candidate for v50.** Codex confirmed GitHub main and the Site source both held `87a70b5` with v49 public. No intervening edits were present. Publication and live testing are pending.
+
+**Problem and change.** WebKit spent 349 ms preparing one street scene in an uninterrupted task. A zoom requested during a rebuild could sit behind work for a view the rider had already left. The browser now fetches the 3D renderer alongside the first map tiles, reads the building footprints once per build and prepares the planting mask, lamps and facades in batches. It cancels unfinished work on camera or source changes. Only a complete replacement updates the visible scene. Tree and roof instances entirely outside the camera are skipped. Lamp halos remain eligible outside the camera because they extend beyond their original geometry.
+
+**Trade-off.** Time between batches allows user input and rendering. Completion of the new street details can take longer. The previous scene stays visible in the meantime. The browser targets six milliseconds per batch, but a single tile query or graphics operation can exceed that. Camera, buffer resolution, detail limits and bus tracking rules are unchanged.
+
+**Evidence.** The [new interruption check](docs/illustrated/zoom-checks.md#first-zoom-during-scene-preparation--28-december-2026) failed on v49 and passed in Chromium and WebKit with the update. It measures first render and checks that only the target scene replaces the previous one. These browser profiles use software graphics. The cloud computer has no hardware graphics device. Both profiles also passed the controlled Follow, zoom and rotation checks. All 48 Node tests, five Python tests and the timetable checks passed.
+
 ## 3D movement and Follow · 28 December 2026
 
 **Verified public v49.** Codex published [Nagar Yatri](https://nagar-yatri.beigemotor3.chatgpt.site/) from [`b705ce2`](https://github.com/shubhfolio565/nagar-yatri/commit/b705ce2a7e0bb1c17cbfa5e22bc391b3298365d1) at 13:47 IST. GitHub main and the Site source started at `7b38b4b` with no intervening commits. Both advanced to the same application commit. The successful deployment matched that source version and kept the public audience. Verification covered 685 bundled browser assets. All seven changed public files matched the checkout byte for byte. At 13:47:57 IST the shared cache returned 3,476 distinct vehicles. The 31 route 500-D results matched that snapshot.
