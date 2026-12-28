@@ -255,6 +255,10 @@ def run(url, webkit, live, interrupt=False, buffers=False):
                 page.wait_for_function("""()=>{
                   const el=document.querySelector('.radar-marker.mesh[aria-pressed=true]');
                   const v=radar.reports()?.find(v=>v.id===observed);
+                  if(v?.fixAt>startBus.fixAt && window.seenFix!==v.fixAt){
+                    window.seenFix=v.fixAt;
+                    window.arrivalAge=Math.floor(Date.now()/1000)-v.fixAt;
+                  }
                   if(!el || el.dataset.radarMember!==observed || map.isMoving() || !v ||
                      !(v.fixAt>startBus.fixAt) || !cameraRuns.length || cameraRuns.at(-1).elapsed===undefined ||
                      (v.longitude===startBus.longitude && v.latitude===startBus.latitude))return false;
@@ -273,8 +277,14 @@ def run(url, webkit, live, interrupt=False, buffers=False):
                       return {present:!!v,selected:el?.dataset.radarMember===observed,
                         following:document.getElementById('follow-bus').getAttribute('aria-pressed'),
                         age:v?.fixAt ? Math.floor(Date.now()/1000-v.fixAt) : null,
+                        ageWhenFirstSeen:v?.fixAt===window.seenFix ? window.arrivalAge : null,
                         newer:!!v && v.fixAt>startBus.fixAt,
                         moved:!!v && (v.longitude!==startBus.longitude || v.latitude!==startBus.latitude),
+                        driftPx:el?.cityBus ? (()=>{
+                          const p=map.project(el.cityBus.point),root=map.getContainer();
+                          const {left,right,top,bottom}=selectionPadding();
+                          return +Math.hypot(p.x-(root.clientWidth+left-right)/2,p.y-(root.clientHeight+top-bottom)/2).toFixed(2);
+                        })() : null,
                         cameraMoves:cameraRuns.length};
                     }""")
                     print("Live follow timed out",state,flush=True)
@@ -301,6 +311,24 @@ def run(url, webkit, live, interrupt=False, buffers=False):
                     expected=[1600,380]
                 assert [r["duration"] for r in runs]==expected,runs
             print("PASS",case,"bus centred after new position",runs,flush=True)
+        if not live:
+            # A fresh coordinate can differ by less than one screen pixel.
+            # A newer but already stale fix must not steer the camera either.
+            for stale in (False,True):
+                page.evaluate("cameraRuns.length=0")
+                if stale:
+                    page.clock.set_fixed_time(time.time()+180)
+                bus.update(longitude=bus["longitude"]+(.00019 if stale else .0000001),
+                           fixAt=max(bus["fixAt"]+1,int(time.time())-3))
+                page.locator("#radar-refresh").evaluate("el=>el.click()")
+                page.wait_for_function("""fix=>{
+                  const el=document.querySelector('.radar-marker.mesh[aria-pressed=true]');
+                  const v=radar.reports()?.[0];
+                  return el && v?.fixAt===fix && el.cityBus.point[0]===v.longitude && !map.isMoving();
+                }""",arg=bus["fixAt"])
+                assert page.evaluate("cameraRuns.length===0 && document.getElementById('follow-bus').getAttribute('aria-pressed')==='true'")
+                assert page.locator('.radar-marker[aria-pressed=true]').evaluate("el=>el.classList.contains('old')")==stale
+                print("PASS no recenter for", "stale report" if stale else "subpixel update",flush=True)
         assert not errors,errors
         browser.close()
 

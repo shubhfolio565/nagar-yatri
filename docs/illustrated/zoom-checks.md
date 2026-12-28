@@ -214,6 +214,10 @@ Each sample used a 2.5 s move before selecting a bus. Two additional Chromium sw
 
 In Follow, both profiles kept a selected live bus within one CSS pixel through zoom-in, a 45° turn and zoom-out. Both then centred a new live report within three CSS pixels at the same zoom in one immediate correction. The previous second movement did not recur. The first Android selection eventually moved after a wait of about two minutes. Only 292 of 4,505 fleet reports were fresh during one poll in that interval.
 
+A second Chromium live run reached its 150 s timeout. The bus was still selected and Follow remained on. Its coordinates and timestamp had changed, the last fix was 153 s old, and no camera movement was recorded. That run did not capture screen distance or age on arrival, so the cause remains inconclusive. The live test still requires an actual camera correction. Timeout diagnostics now include age at first observation and screen distance without logging the vehicle ID or location.
+
+Two additional controlled checks exercise intentional exceptions. Movement below one CSS pixel should not start an animation. A newer fix already more than 90 s old on arrival should update the marker's stale status without steering the camera.
+
 ### Reproduce the checks
 
 From the repository root, use Node 24 and Python with Playwright and system Chromium. Install the locked backend packages and start the development server.
