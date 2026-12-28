@@ -154,13 +154,32 @@ The new `--interrupt` case loads the detailed city and a controlled bus, nudges 
 | Browser profile | Revision | Wait for zoom handler | First render after request | Renders including final |
 | --- | --- | ---: | ---: | ---: |
 | Chromium · Pixel 7 | v49 | 237 ms | 467 ms | 8 |
-| Chromium · Pixel 7 | candidate | 11 ms | 232 ms | 10 |
+| Chromium · Pixel 7 | v50 | 11 ms | 232 ms | 10 |
 | WebKit · iPhone 13 | v49 | 328 ms | 492 ms | 5 |
-| WebKit · iPhone 13 | candidate | 131 ms | 343 ms | 8 |
+| WebKit · iPhone 13 | v50 | 131 ms | 343 ms | 8 |
 
 One run per row, one browser at a time, using Linux software rendering. Playwright substituted the corresponding checkout scripts in the browser over the public page. The handler wait measures a queued task, and the render event measures submission of map work. Neither is a physical touchscreen latency measurement. The test asserts the correct final scene, active 3D and absence of an obsolete scene update. Frame timings vary with tiles and host load.
 
 In the separate 2.5-second camera test with a fixed report, Chromium recorded 6.3 fps on zoom in, 13.0 on rotation and 12.0 on zoom out. WebKit recorded 6.1, 14.9 and 6.2 fps respectively. Both kept the followed marker centred during the short GPS correction. These measurements still show frame gaps on software graphics.
+
+#### Visual comparison
+
+The fixed report on Chromium used 412 × 839 CSS pixels with cloud decoration off for both versions. At zoom 16.25 both prepared 380 trees, 276 facades and 47 roof fixtures. At zoom 17.5 and pitch 58° the counts were 225, 105 and 14. At zoom 18.25 they were 104, 21 and 5. Only 37 of the 104 trunks needed to be submitted to WebGL at the closest view. The camera can still bring the others back during a pan.
+
+An initial screenshot comparison matched exactly at all three levels. For the final build, the two closer views matched exactly. The 16.25 view differed in 334 of 345,668 pixels, by at most one 8-bit colour step. These results cover the sampled scenes.
+
+#### Public v50 with the live feed
+
+| Profile | Zoom in (fps) | Turn (fps) | Zoom out (fps) | 95th percentile frame gaps in that order (ms) |
+| --- | ---: | ---: | ---: | --- |
+| Chromium · Pixel 7 | 9.8 | 18.1 | 11.1 | 176 / 112 / 172 |
+| WebKit · iPhone 13 with Chromium open | 3.4 | 7.0 | 4.5 | 512 / 320 / 366 |
+| WebKit · iPhone 13 alone | 5.4 | 21.3 | 10.1 | 378 / 62 / 145 |
+| WebKit · same window, second pass | 6.9 | 10.6 | 4.9 | 325 / 243 / 470 |
+
+Both profiles followed a new live position within three CSS pixels at the chosen zoom. Chromium centred directly. In WebKit an immediate correction was followed by a second move requested for 220 ms. That move took 381 ms with one intermediate frame. The test did not identify the cause. The earlier v49 isolated WebKit zoom-in run reached 6.4 fps. A faster first response in the controlled interruption test does not guarantee a higher sustained rate in all live runs.
+
+The public interruption tests also passed with the two live browsers open, but both showed a long pause. The zoom handlers ran after 45 ms and 34 ms. The first map render took 957 ms in Chromium and 958 ms in WebKit. In a separate public retry with each browser running alone, Chromium ran the handler in 30 ms and rendered the first frame in 324 ms. WebKit ran the handler in 26 ms and rendered the first frame in 151 ms. Both replaced the scene only at zoom 18.25.
 
 ### Reproduce the checks
 

@@ -6,13 +6,17 @@ Updated 28 December 2026 (IST). This is an edited project history for contributo
 
 ## First zoom and interruptible 3D scenes · 28 December 2026
 
-**Candidate for v50.** Codex confirmed GitHub main and the Site source both held `87a70b5` with v49 public. No intervening edits were present. Publication and live testing are pending.
+**Verified public v50.** Codex published [Nagar Yatri](https://nagar-yatri.beigemotor3.chatgpt.site/) from [`3acc700`](https://github.com/shubhfolio565/nagar-yatri/commit/3acc700e831e634a7eaaadc2d6fe5e69887e683e) at 14:14 IST. GitHub main and the Site source started at `87a70b5` with no intervening edits. The deployment used the same application commit as both source repositories. The archive matched the 685 client assets, migration files and manifests. The first public comparison had a mismatch on streets.js. A direct read returned the expected file, then all six changed assets matched byte for byte. At 14:15:07 IST the shared cache returned 3,582 vehicles. All 30 route 500-D results matched the same poll.
 
 **Problem and change.** WebKit spent 349 ms preparing one street scene in an uninterrupted task. A zoom requested during a rebuild could sit behind work for a view the rider had already left. The browser now fetches the 3D renderer alongside the first map tiles, reads the building footprints once per build and prepares the planting mask, lamps and facades in batches. It cancels unfinished work on camera or source changes. Only a complete replacement updates the visible scene. Tree and roof instances entirely outside the camera are skipped. Lamp halos remain eligible outside the camera because they extend beyond their original geometry.
 
 **Trade-off.** Time between batches allows user input and rendering. Completion of the new street details can take longer. The previous scene stays visible in the meantime. The browser targets six milliseconds per batch, but a single tile query or graphics operation can exceed that. Camera, buffer resolution, detail limits and bus tracking rules are unchanged.
 
 **Evidence.** The [new interruption check](docs/illustrated/zoom-checks.md#first-zoom-during-scene-preparation--28-december-2026) failed on v49 and passed in Chromium and WebKit with the update. It measures first render and checks that only the target scene replaces the previous one. These browser profiles use software graphics. The cloud computer has no hardware graphics device. Both profiles also passed the controlled Follow, zoom and rotation checks. All 48 Node tests, five Python tests and the timetable checks passed.
+
+**Visual checks.** Chromium retained the same tree, facade and roof counts at three zoom levels. The night and daylight, touch, interrupted feed, street scene and missing module tests passed. A 568 × 320 screen keeps the additional headroom introduced in v49.
+
+**Live checks and next step.** Both profiles retained zoom and centred a live update within three CSS pixels. WebKit made a second short adjustment after an immediate move. Investigate whether a road alignment or a viewport change causes that correction. Both controlled interruptions on the public build discarded stale work. With both live browsers also running, the first frames took about 960 ms. Alone, Chromium rendered the first frame in 324 ms and WebKit in 151 ms. WebKit in isolation reached 5.4 fps while zooming in, compared with 6.4 in the earlier v49 live sample. Frame delivery still varies with CPU load and tiles. The next useful performance check is a GPU-backed trace of the first zoom while a route is loading.
 
 ## 3D movement and Follow · 28 December 2026
 
