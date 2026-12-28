@@ -201,6 +201,19 @@ Only blocks whose full geometry lies outside the view are omitted. The renderer 
 
 The browser tests use software graphics on Linux. Chromium injects touch input through its debugging protocol. WebKit receives synthetic touch lists in the map's real event handlers. Neither measures iOS touch delivery or frame rate on Apple hardware. The reduction in submitted data does not translate directly into an equivalent frame-rate gain.
 
+#### Public v51 with the live feed
+
+The deployment at 18:41 IST served all five changed assets from [a3b3341](https://github.com/shubhfolio565/nagar-yatri/commit/a3b33419e04b4e32e0d778fb70ca8152b0b744bf). On the public build the WebKit pinch test measured less than one pixel of drift. When a fixture interrupted a scenery build, the WebKit handler ran after 11 ms and the first map render arrived after 262 ms. The only completed swap was the destination at 18.25. The pre-publication runs reached first render after 128 ms in WebKit and 425 ms in Chromium.
+
+| Live profile | Zoom in (fps) | Turn (fps) | Zoom out (fps) | 95th percentile frame gaps in the same order (ms) |
+| --- | ---: | ---: | ---: | --- |
+| WebKit · iPhone 13 | 7.4 | 16.5 | 6.5 | 249 / 79 / 471 |
+| Chromium · Pixel 7 with WebKit open | 4.0 | 5.7 | 4.4 | 459 / 484 / 516 |
+
+Each sample used a 2.5 s move before selecting a bus. Two additional Chromium sweeps with another browser session open measured 3.1 and 3.4 fps on zoom-in, 4.9 and 5.2 on rotation, and 6.9 and 1.9 on zoom-out. The slower rates and long frame gaps remain visible in software rendering. CPU contention, time of day and the live scene vary across runs. These timings cannot establish a hardware speedup over v50.
+
+In Follow, both profiles kept a selected live bus within one CSS pixel through zoom-in, a 45° turn and zoom-out. Both then centred a new live report within three CSS pixels at the same zoom in one immediate correction. The previous second movement did not recur. The first Android selection eventually moved after a wait of about two minutes. Only 292 of 4,505 fleet reports were fresh during one poll in that interval.
+
 ### Reproduce the checks
 
 From the repository root, use Node 24 and Python with Playwright and system Chromium. Install the locked backend packages and start the development server.
