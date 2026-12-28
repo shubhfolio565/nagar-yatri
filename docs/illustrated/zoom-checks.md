@@ -95,6 +95,26 @@ In separate public checks with a real bus selected, both profiles retained Follo
 
 WebKit also followed a subsequent live fix with an immediate correction. A Chromium run and a later WebKit run did not meet the 150-second update condition. A Chromium retry observed a missing report and loss of Follow. The public API intermittently returned HTML error pages. A separate controlled test reproduced the failure with a single HTTP 500.
 
+#### Recovery checks on v48
+
+The touch regression uses a controlled feed. During Follow, the next poll returns a plain HTTP 500, then the retry returns a new GPS fix. The camera should retain the rider’s zoom, frame the bus and allow them to pan away. After Follow is enabled again, two consecutive failures should clear markers, release Follow and label the selected report as the last known fix. WebGL and the fixed-bearing Canvas fallback passed these checks in Chromium with the v48 script.
+
+The public v47 and v48 samples each used eight normal citywide API checks, about 16 seconds apart. Four v47 checks returned HTTP 500. All eight v48 checks returned HTTP 200 across four distinct cache updates. This short sample cannot identify the root cause of the hosting errors or establish long-term uptime.
+
+#### Public v48 with the live feed · 28 December 2026
+
+These measurements are MapLibre render events per second on Linux. Both profiles reached the requested zoom and bearing. WebKit finished its three camera measurements before Chromium began. Its Follow test was still running during the first Chromium trial. The second Chromium trial ran alone. These are individual runs with visible frame gaps. They cannot rank the two phones or predict how smoothly they render on hardware.
+
+| Profile | Zoom in (fps) | Rotate 90° (fps) | Zoom out (fps) | 95th percentile zoom-in interval |
+| --- | ---: | ---: | ---: | ---: |
+| WebKit 26.5 · iPhone 13 | 9.0 | 15.7 | 8.1 | 185 ms |
+| Chromium 156 · Pixel 7, shared load | 2.4 | 4.6 | 3.0 | 875 ms |
+| Chromium 156 · Pixel 7, isolated | 4.1 | 8.4 | 7.8 | 482 ms |
+
+On 27 December, Chromium kept Follow active and the selected zoom through a 483-metre position change. WebKit kept Follow active but timed out with a GPS update already 115 seconds old. In a separate replay, both profiles centred the same 359-metre change within three CSS pixels. The test held the second real API response in the browser until Follow was active on the first one. These large changes used immediate corrections.
+
+On 28 December, WebKit passed a live update without buffering. The marker settled within three CSS pixels of centre at the selected zoom. MapLibre emitted one intermediate render over 479 ms for a requested 380 ms correction. The positioning check passed, but motion still looked abrupt in software rendering. The first Chromium trial timed out after 150 seconds waiting for a changed position and centred camera. It did not capture enough information to identify the cause. The isolated Chromium run passed on a subsequent live position. The camera used an immediate correction, retained its zoom and settled within three CSS pixels of centre. Future follow timeouts log the fix age, whether the report moved, marker selection, Follow state and the number of camera moves. They omit identifiers and coordinates.
+
 ### Reproduce the checks
 
 From the repository root, use Node 24 and Python with Playwright and system Chromium. Install the locked backend packages and start the development server.

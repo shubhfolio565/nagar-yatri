@@ -8,7 +8,7 @@ import json
 import os
 import shutil
 import time
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import TimeoutError as PlaywrightTimeout, sync_playwright
 
 
 def run(url, webkit, live):
@@ -110,17 +110,34 @@ def run(url, webkit, live):
                 bus.update(longitude=bus["longitude"]+(.006 if case=="long" else .00019),
                            fixAt=max(bus["fixAt"]+1,int(time.time())-3))
                 page.locator("#radar-refresh").evaluate("el=>el.click()")
-            page.wait_for_function("""()=>{
-              const el=document.querySelector('.radar-marker.mesh[aria-pressed=true]');
-              const v=radar.reports()?.find(v=>v.id===observed);
-              if(!el || el.dataset.radarMember!==observed || map.isMoving() || !v ||
-                 !(v.fixAt>startBus.fixAt) || !cameraRuns.length || cameraRuns.at(-1).elapsed===undefined ||
-                 (v.longitude===startBus.longitude && v.latitude===startBus.latitude))return false;
-              if(Trip.meters(el.cityBus.point,displayPoint(v))>1)return false;
-              const pt=map.project(el.cityBus.point), {left,right,top,bottom}=selectionPadding();
-              const root=map.getContainer();
-              return Math.hypot(pt.x-(root.clientWidth+left-right)/2,pt.y-(root.clientHeight+top-bottom)/2)<3;
-            }""",timeout=150000 if live else 15000)
+            try:
+                page.wait_for_function("""()=>{
+                  const el=document.querySelector('.radar-marker.mesh[aria-pressed=true]');
+                  const v=radar.reports()?.find(v=>v.id===observed);
+                  if(!el || el.dataset.radarMember!==observed || map.isMoving() || !v ||
+                     !(v.fixAt>startBus.fixAt) || !cameraRuns.length || cameraRuns.at(-1).elapsed===undefined ||
+                     (v.longitude===startBus.longitude && v.latitude===startBus.latitude))return false;
+                  if(Trip.meters(el.cityBus.point,displayPoint(v))>1)return false;
+                  const pt=map.project(el.cityBus.point), {left,right,top,bottom}=selectionPadding();
+                  const root=map.getContainer();
+                  return Math.hypot(pt.x-(root.clientWidth+left-right)/2,pt.y-(root.clientHeight+top-bottom)/2)<3;
+                }""",timeout=150000 if live else 15000)
+            except PlaywrightTimeout:
+                if live:
+                    # API availability alone does not guarantee a fresh position.
+                    # Report selection and freshness without saving IDs or coordinates.
+                    state=page.evaluate("""()=>{
+                      const v=radar.reports()?.find(v=>v.id===observed);
+                      const el=document.querySelector('.radar-marker.mesh[aria-pressed=true]');
+                      return {present:!!v,selected:el?.dataset.radarMember===observed,
+                        following:document.getElementById('follow-bus').getAttribute('aria-pressed'),
+                        age:v?.fixAt ? Math.floor(Date.now()/1000-v.fixAt) : null,
+                        newer:!!v && v.fixAt>startBus.fixAt,
+                        moved:!!v && (v.longitude!==startBus.longitude || v.latitude!==startBus.latitude),
+                        cameraMoves:cameraRuns.length};
+                    }""")
+                    print("Live follow timed out",state,flush=True)
+                raise
             assert page.locator('#follow-bus').get_attribute('aria-pressed')=='true'
             assert page.evaluate("Math.abs(map.getZoom()-followZoom)<.05")
             runs=page.evaluate("cameraRuns.map(({duration,frames,elapsed})=>({duration,frames,elapsed}))")
