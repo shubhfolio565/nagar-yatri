@@ -243,6 +243,7 @@ export function architecture(scene){
   const data=meshData(),props=[],seen=new Set();
   const {clientWidth:w,clientHeight:h}=map.getContainer();
   const zoom=map.getZoom();
+  const nativeZoom=map.getSource('openmaptiles').maxzoom;
   // Leave room for long facades whose first vertex can be off screen.
   const pad=Math.max(1,Math.min(6,2**(zoom-17)));
   let count=0;
@@ -260,6 +261,12 @@ export function architecture(scene){
     if(top<=base)continue;
     const g=feature.geometry;
     const tile=feature.tile,scale=tile&&2**tile.z;
+    // At a virtual seam the worker keeps 128 units of overlap. Accept
+    // complete footprints in that strip, but never trim a clipped wall.
+    // The original outer tile edges remain strict.
+    const margin=tile?.z===nativeZoom+1 ? 128/4096 : 0;
+    const west=tile?.x%2 ? -margin : 0,east=tile?.x%2 ? 1 : 1+margin;
+    const south=tile?.y%2 ? 1 : 1+margin,north=tile?.y%2 ? -margin : 0;
     const polygons=g.type==='MultiPolygon'?g.coordinates:[g.coordinates];
     for(const polygon of polygons){
      if(batch++%32===0)yield;
@@ -274,7 +281,7 @@ export function architecture(scene){
       const m=maplibregl.MercatorCoordinate.fromLngLat(point);
       if(tile){
        const x=m.x*scale-tile.x,y=m.y*scale-tile.y;
-       if(x<=1e-7||x>=1-1e-7||y<=1e-7||y>=1-1e-7)clipped=true;
+       if(x<=west+1e-7||x>=east-1e-7||y<=north+1e-7||y>=south-1e-7)clipped=true;
       }
       return new T.Vector2((m.x-origin.x)/units,(origin.y-m.y)/units);
      }));

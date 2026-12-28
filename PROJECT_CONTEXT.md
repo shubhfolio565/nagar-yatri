@@ -4,6 +4,16 @@ Updated 28 December 2026 (IST). This is an edited project history for contributo
 
 **Design reviews.** The project owner wants candid critique before changes. Explain the rider problem, the trade-off and the evidence for a recommendation. Apply a suggestion when it improves the experience. If it would make the map harder to use, explain why and recommend a better option.
 
+## Touch rendering and local transfer · 28 December 2026
+
+**Release candidate.** Codex started from `6147220`, shared by GitHub main and the Site source. The public Site was v51. The next step is to verify the new deployment and the local transfer package independently. Keep the application public and any transfer files private.
+
+**Performance.** WebKit submitted over one million vertices at the initial camera, most from buildings and shadows. The touch renderer now uses MapLibre 5.24.2's experimental vector tile splitting through zoom 15, one level beyond the street source. This keeps the existing drawing buffer, pitch, lighting and zoom range. It retains complete buffered buildings across an internal seam. Two levels of splitting removed too much facade detail and were rejected. The marker for one followed bus survives camera-only changes instead of rebuilding its canvas and WebGL state after every gesture.
+
+**Trade-offs.** MapLibre may place labels or clip feature queries differently across tile boundaries. There are small changes to some roof accents, with the full base extrusion retained. Retest virtual seams, source queries and overview labels if upgrading MapLibre or changing the tile provider. Render rates vary with software graphics and scene content. See [the browser measurements](docs/illustrated/zoom-checks.md#touch-rendering-and-follow--28-december-2026).
+
+**Transfer.** A separate local copy carries the client, backend, scripts, migration, tests, timetable and design material. Its local setup notes replace the remote deployment handoff, the development server binds to loopback, and the hosting manifest has no project ID. No repository metadata, prior account links or installed dependencies are required. A clean extraction passed 48 Node checks, five Python tests and timetable validation. Its development server served the app and read 4,274 reports through the local in-memory cache. No changes were made to production storage or authentication.
+
 ## Following through a pinch · 28 December 2026
 
 **Verified public v51.** Codex published [Nagar Yatri](https://nagar-yatri.beigemotor3.chatgpt.site/) from [`a3b3341`](https://github.com/shubhfolio565/nagar-yatri/commit/a3b33419e04b4e32e0d778fb70ca8152b0b744bf) at 18:41 IST. GitHub main and Site source started at `c5e5077` with no intervening edits. Both held the same application commit for publication. The package matched all 685 client assets, both migration paths and manifests. The five changed public files matched byte for byte. At 18:41:47 IST the shared cache contained 4,544 reports. The 37 route 500-D reports matched that fleet poll. Report ages vary, so the count includes older positions.

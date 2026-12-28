@@ -287,13 +287,16 @@ function initializeRadar(camera,showPath) {
    recent.toLocaleString('en-IN')+' had a fix within 90 seconds at the last check; '+
    assigned.toLocaleString('en-IN')+' had a route assignment.';
  }
- function render() {
-  const focused=document.activeElement?.dataset.radarMember;
+ function clearMarkers(){
   if(markers.length)City.redraw();
   markers.forEach(marker=>marker.remove());
   markers=[];selectedMarker=null;
+ }
+ function render() {
+  const focused=document.activeElement?.dataset.radarMember;
+  const previousSingle=inView.length===1 && inView[0];
   inView=[];
-  if(!active || !snapshot){lastPositions.clear();if(dialog.open)listReports();return}
+  if(!active || !snapshot){clearMarkers();lastPositions.clear();if(dialog.open)listReports();return}
   const positions=new Map();
   const currentBus=selected && snapshot.vehicles.find(item=>item.id===selected);
   if(currentBus)details(currentBus);
@@ -353,7 +356,22 @@ function initializeRadar(camera,showPath) {
    const representatives=focusedRoute && eligible<=2?vehicles:[vehicles.find(v=>v.id===selected) || vehicles[0]];
    return representatives.map(vehicle=>({vehicle,list:vehicles}));
   });
+  // MapLibre already moved the button and the renderer already resized
+  // its model. Replacing that same bus at moveend can briefly expose the
+  // fallback canvas and force another WebGL frame. A new fix, group or
+  // renderer still takes the normal rebuild path.
+  const keep=following && currentBus && currentBus===previousSingle &&
+   inView.length===1 && currentBus===inView[0] && markers.length===1 &&
+   zoom>=14.3 && selectedMarker?.classList.contains('mesh') &&
+   selectedMarker.cityBus.point===displayPoint(currentBus) && isRecent(currentBus);
+  if(!keep)clearMarkers();
   for(const {vehicle:v,list} of targets){
+   if(keep){
+    selectedMarker.title=vehicleName(v)+' · Bus '+reportName(v)+' · '+ageText(age(v.fixAt));
+    selectedMarker.setAttribute('aria-label',selectedMarker.title);
+    positions.set(v.id,v);
+    continue;
+   }
    const isSelected=v.id===selected;
    const point=displayPoint(v), el=document.createElement('button');
    el.type='button';el.className='radar-marker';

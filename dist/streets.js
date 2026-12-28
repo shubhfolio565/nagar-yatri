@@ -2,7 +2,7 @@
 // context. HTML markers remain the accessible selection and fallback layer.
 import * as T from './vendor/three.module.min.js';
 import {plant,lampSites} from './groves.js?v=20261228-scenes';
-import {architecture} from './architecture.js?v=20261228-follow';
+import {architecture} from './architecture.js?v=20261228-tiles';
 
 const PI=Math.PI, markerLimit=360;
 function litScene(){

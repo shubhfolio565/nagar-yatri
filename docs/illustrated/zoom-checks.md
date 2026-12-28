@@ -218,6 +218,16 @@ A second Chromium live run reached its 150 s timeout. The bus was still selected
 
 Two additional controlled checks exercise intentional exceptions. Movement below one CSS pixel should not start an animation. A newer fix already more than 90 s old on arrival should update the marker's stale status without steering the camera.
 
+### Touch rendering and Follow · 28 December 2026
+
+The controlled WebKit profile used a 438 × 747 drawing buffer with a fixed daytime clock. At the opening camera, one vector split reduced submitted vertex references from 1,062,624 to 398,777. At zoom 18.25, the total fell from 499,015 to 88,605. These counters include repeated indices and instanced geometry. They measure submitted work, not distinct vertices or final pixels.
+
+One initial comparison measured 15.9 fps on zoom-in before splitting and 27.2 with one split, with 95th percentile gaps of 106 and 78 ms. These are single samples, not a device benchmark. A later software run with the final changes and evening lighting recorded 5.8 fps on zoom-in, 16.2 on rotation and 10.4 on zoom-out. Loading street data still causes occasional long frames. The WebKit interruption test rendered the first frame after 122 ms and replaced the scene only at 18.25.
+
+At 16.25 the full scene had 380 trees, 189 custom facades and 27 roof accessories. Two splits left 179 custom facades and visible gaps in the detail layer. One split with seam handling retained 187 facades, 24 accessories and all 380 trees. The base extrusion runs independently. At 17.5 both scenes had 136 trees and 122 facades. At 18.25 both had 66 trees, 20 facades and four roof accessories. We also checked zooms 5, 7, 10 and 12 and returned to the starting view. Keep the 128-unit overlap and the source's 4096-unit extent under review when changing the tile stack.
+
+The motion suite now verifies that an unchanged single bus retains the same button during Follow zoom and rotation. Both browser profiles also passed mid-zoom GPS updates, delayed road data, stale fixes and reduced motion. A new report or a change in grouping still rebuilds the vehicle representation.
+
 ### Reproduce the checks
 
 From the repository root, use Node 24 and Python with Playwright and system Chromium. Install the locked backend packages and start the development server.

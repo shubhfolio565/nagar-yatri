@@ -865,15 +865,20 @@ async function initializeWebGL() {
  // Resolve Site-hosted tile URLs before passing them to a Web Worker.
  // Bound the 3D drawing buffer once, without resizing mid-gesture. Controls,
  // route labels on buses and the touch coordinate system stay in CSS pixels.
- const pixelRatio=Math.min(devicePixelRatio,matchMedia('(pointer:coarse)').matches?1.125:1.5);
- map=new maplibregl.Map({pixelRatio,fadeDuration:100,container:'map',style,transformRequest:url=>({url:new URL(url,document.baseURI).href}),center:City.home,zoom:City.zoom,pitch:City.tilt,bearing:City.angle,minPitch:25,maxPitch:64,canvasContextAttributes:{antialias:devicePixelRatio<=1.25}});
+ const touch=matchMedia('(pointer:coarse)').matches;
+ const pixelRatio=Math.min(devicePixelRatio,touch?1.125:1.5);
+ // OpenMapTiles stops at 14. Split once in MapLibre's worker so a close
+ // mobile view doesn't keep drawing the entire neighbourhood. Keep the
+ // seven remaining overzoom levels and full detail through zoom 22.
+ const maxZoom=22,experimentalZoomLevelsToOverscale=touch?maxZoom-15:undefined;
+ map=new maplibregl.Map({pixelRatio,maxZoom,experimentalZoomLevelsToOverscale,fadeDuration:100,container:'map',style,transformRequest:url=>({url:new URL(url,document.baseURI).href}),center:City.home,zoom:City.zoom,pitch:City.tilt,bearing:City.angle,minPitch:25,maxPitch:64,canvasContextAttributes:{antialias:devicePixelRatio<=1.25}});
  map.on('moveend',()=>{if(!radarMode)demo()});
  map.on('zoomend',()=>{if(map.getZoom()<14)popup?.remove()});
  if($('welcome-stage'))$('welcome-stage').textContent='Drawing the streets…';
  watchBasemapRequests(map);
  // Fetch the street renderer alongside the first tiles. Mount only once
  // the WebGL style is ready, before the rider starts exploring.
- Promise.all([import('./streets.js?v=20261228-follow'),map.once('load')])
+ Promise.all([import('./streets.js?v=20261228-tiles'),map.once('load')])
   .then(([module])=>module.mount(map))
   .catch(error=>console.warn('Detailed streets unavailable. Keeping simple markers.',error));
  map.on('load',async ()=>{

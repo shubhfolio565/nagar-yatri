@@ -201,6 +201,7 @@ def run(url, webkit, live, interrupt=False, buffers=False):
             # Rotation and zoom should orbit the selected bus in a single move.
             for control,dz,turn in [("zoom-in",1,0),("turn-city",0,45),("zoom-out",-1,0)]:
                 start_zoom,start_angle=page.evaluate("""()=>{
+                  window.trackedButton=document.querySelector('.radar-marker.mesh[aria-pressed=true]');
                   cameraRuns.length=0;drift.length=0;
                   return [map.getZoom(),map.getBearing()];
                 }""")
@@ -209,6 +210,7 @@ def run(url, webkit, live, interrupt=False, buffers=False):
                 page.wait_for_timeout(400)
                 offsets=page.evaluate("drift")
                 assert offsets and max(offsets)<3,(control,offsets)
+                assert page.evaluate("trackedButton && trackedButton===document.querySelector('.radar-marker.mesh[aria-pressed=true]')"),control
                 assert page.evaluate("cameraRuns.length===1 && !map.isMoving()"),control
                 zoom,angle=page.evaluate("[map.getZoom(),map.getBearing()]")
                 assert abs(zoom-start_zoom-dz)<.02 and abs(angle-start_angle-turn)<.02,control
