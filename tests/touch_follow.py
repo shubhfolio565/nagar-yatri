@@ -1,6 +1,6 @@
-"""Touch regression in desktop Chromium. This is not a physical phone test.
+"""Chromium touch gestures and synthetic two-finger input in WebKit.
 
-python3 tests/touch_follow.py SITE_URL [--canvas]
+python3 tests/touch_follow.py SITE_URL [--canvas | --webkit-pinch]
 """
 import argparse
 import math
@@ -11,16 +11,20 @@ import time
 from playwright.sync_api import expect, sync_playwright
 
 
-def run(url, canvas):
+def run(url, canvas, webkit):
     with sync_playwright() as driver:
         proxy = os.getenv("HTTPS_PROXY")
         flags = ["--no-sandbox", "--enable-unsafe-swiftshader", "--use-angle=swiftshader", "--use-gl=angle"]
         if canvas:
             flags.append("--disable-webgl")
-        browser = driver.chromium.launch(executable_path=shutil.which("chromium"), args=flags,
-            proxy={"server":proxy,"bypass":"127.0.0.1,localhost"} if proxy else None)
-        page = browser.new_page(viewport={"width":390,"height":844},has_touch=True,is_mobile=True,
-                                ignore_https_errors=True)
+        options=dict(proxy={"server":proxy,"bypass":"127.0.0.1,localhost"} if proxy else None)
+        if webkit:
+            browser=driver.webkit.launch(executable_path=driver.webkit.executable_path, **options)
+            page=browser.new_page(**driver.devices['iPhone 13'],ignore_https_errors=True)
+        else:
+            browser=driver.chromium.launch(executable_path=shutil.which("chromium"),args=flags,**options)
+            page=browser.new_page(viewport={"width":390,"height":844},has_touch=True,is_mobile=True,
+                                  ignore_https_errors=True)
         page.set_default_timeout(90000)
         errors=[]
         page.on("pageerror",lambda e:errors.append(str(e)))
@@ -40,7 +44,7 @@ def run(url, canvas):
         track = page.locator("#follow-bus")
         track.tap()
         expect(track).to_have_attribute("aria-pressed","true")
-        cdp = page.context.new_cdp_session(page)
+        cdp = None if webkit else page.context.new_cdp_session(page)
         def sample():
             page.wait_for_timeout(700)
             page.wait_for_function("canvasMap ? !canvasMap.moving() : !map.isMoving()", timeout=15000)
@@ -53,24 +57,52 @@ def run(url, canvas):
                       y-(root.clientHeight+pad.top-pad.bottom)/2),
                  follow:document.getElementById('follow-bus').getAttribute('aria-pressed')};
             }""")
+        def dispatch(kind,points):
+            if cdp:
+                cdp.send('Input.dispatchTouchEvent',dict(type=kind,
+                    touchPoints=[dict(x=x,y=y,id=j+1) for j,(x,y) in enumerate(points)]))
+                return
+            # WebKit has no CDP touch injection. Supply touch lists to the
+            # real map handlers. This does not exercise OS event delivery.
+            page.evaluate("""([type,points])=>{
+              const target=map.getCanvas();
+              const touches=points.map(([clientX,clientY],identifier)=>({identifier,clientX,clientY,target}));
+              const event=new Event(type,{bubbles:true,cancelable:true});
+              target.dispatchEvent(Object.assign(event,{touches,targetTouches:touches,changedTouches:touches}));
+            }""",[kind.lower(),points])
         def gesture(pan):
             for i in range(9):
                 angle=.11*i
                 dx,dy=(42+i*8)*math.cos(angle),(42+i*8)*math.sin(angle)
                 points=[(145+i*12,210)] if pan else [(185-dx,195-dy),(185+dx,195+dy)]
-                cdp.send('Input.dispatchTouchEvent',dict(type="touchMove" if i else "touchStart",
-                    touchPoints=[dict(x=x,y=y,id=j+1) for j,(x,y) in enumerate(points)]))
-                page.wait_for_timeout(55)
-            cdp.send('Input.dispatchTouchEvent',dict(type="touchEnd",touchPoints=[]))
+                dispatch("touchMove" if i else "touchStart",points)
+                page.wait_for_timeout(75 if webkit else 55)
+            dispatch("touchEnd",[])
         before=sample()
         print("start",before,flush=True)
+        if not canvas:
+            # This pinch starts well above the followed bus. Sampling only
+            # after release would miss a swing away and a second camera move.
+            page.evaluate("""()=>{
+              const anchor=displayPoint(radar.reports()[0]),pixel=map.project(anchor);
+              window.pinchDrift=[];
+              map.on('move',()=>pinchDrift.push(map.project(anchor).dist(pixel)));
+            }""")
         gesture(False)
         after=sample()
         print("pinch + turn",after,flush=True)
         assert after["zoom"] > before["zoom"]+.2,after
         if not canvas:
             assert abs(after["bearing"]-before["bearing"])>8,after
+            offsets=page.evaluate("pinchDrift")
+            assert offsets and max(offsets)<3,offsets
+            assert page.evaluate("!map.transformCameraUpdate"),"Pinch pivot still active"
+            print("Maximum pinch drift (CSS pixels)",round(max(offsets),2),flush=True)
         assert after["follow"]=="true" and after["error"]<3,after
+        if webkit:
+            assert not errors,errors
+            browser.close()
+            return
         # A single interrupted poll should not cancel a deliberate Follow.
         failures.append(500)
         bus.update(longitude=77.5887,fixAt=int(time.time())-1)
@@ -111,6 +143,8 @@ def run(url, canvas):
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("url")
-    parser.add_argument("--canvas",action="store_true")
+    mode=parser.add_mutually_exclusive_group()
+    mode.add_argument("--canvas",action="store_true")
+    mode.add_argument("--webkit-pinch",action="store_true")
     args=parser.parse_args()
-    run(args.url,args.canvas)
+    run(args.url,args.canvas,args.webkit_pinch)

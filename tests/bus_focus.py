@@ -54,10 +54,29 @@ with sync_playwright() as pw:
         assert ['LineString','#315F80'] in features
         assert all(['Point',c] in features for c in ['#247054','#a34928','#ad4838','#879697'])
     camera = "() => canvasMap ? [canvasMap.zoom(),...canvasMap.project([77.59,12.97])] : [map.getZoom(),...map.getCenter().toArray()]"
+    if not args.canvas:
+        page.evaluate("""()=>{
+          window.routeWrites=[];
+          const source=map.getSource('bus-focus'),write=source.setData;
+          source.setData=function(data){
+            routeWrites.push(data.features.map(f=>f.geometry.type));
+            return write.call(this,data);
+          };
+        }""")
+        vehicles[0]["reportedStop"]=route[2][13]
     frame = page.evaluate(camera)
     page.locator('#radar-refresh').evaluate("el=>el.click()")
     expect(page.locator('#radar-refresh')).to_be_enabled()
     assert page.evaluate(camera) == frame
+    if not args.canvas:
+        page.wait_for_function("routeWrites.length && !document.getElementById('radar-refresh').hasAttribute('aria-busy')")
+        assert page.evaluate("routeWrites.length===1 && routeWrites[0][0]==='LineString' && routeWrites[0].length===34")
+        # An identical stop in another fresh fix leaves the entire line intact.
+        vehicles[0]["reportedStop"]=None
+        for _ in range(2):
+            page.locator('#radar-refresh').evaluate("el=>el.click()")
+            page.wait_for_function("!document.getElementById('radar-refresh').hasAttribute('aria-busy')")
+        assert page.evaluate("routeWrites.length===2 && routeWrites[1][0]==='LineString'")
     page.locator('[data-radar-key="bus:peer"]').press('Enter')
     expect(page.locator('#radar-variants')).to_be_visible()
     page.locator('#radar-variant').select_option(index=1)

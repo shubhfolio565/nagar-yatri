@@ -20,7 +20,7 @@ document.body.classList.toggle('radar-mode',radarMode);
 const mapElement=$('map');
 let radar;
 let pathRequest=0;
-let focusedPattern=null;
+let focusedPattern=null,paintedPattern=null;
 let busPatternChoice=null;
 function paintRadarPath(points=[],ids=[],color=RouteBadges.palette.standard.color,index=-1){
  if(!ready || !radarMode)return;
@@ -78,7 +78,11 @@ async function showBusPath(vehicle,fit=false){
  const intent=cameraIntent;
  focusedPattern=null;
  const ticket=++pathRequest;
- paintRadarPath([]);
+ // A GPS refresh of the same service may change just one highlighted stop.
+ // Keep the complete line in place while resolving the updated report.
+ const key=vehicle?.routeId && JSON.stringify([vehicle.id,vehicle.routeId,vehicle.route,vehicle.shapeId,vehicle.direction]);
+ const reuse=!fit && key && paintedPattern?.key===key;
+ if(!reuse){paintedPattern=null;paintRadarPath([])}
  if(!vehicle?.routeId || fit)$('bus-schedule').replaceChildren();
  const status=$('radar-pattern'), explore=$('radar-explore');
  explore.hidden=true;explore.onclick=null;
@@ -119,12 +123,13 @@ async function showBusPath(vehicle,fit=false){
  $('radar-destination').textContent=RiderNames.sourceText(vehicle.direction) ? first+' → '+RiderNames.sourceText(vehicle.direction) : first+' → '+last+' (timetable)';
  explore.hidden=false;explore.onclick=()=>navigate(()=>selectRoute(i));
  const position=matches.length===1 ? busStopPosition(vehicle,ids,stops,Math.floor(Date.now()/1000)) : null;
- paintRadarPath([],ids,color,position?.index);
+ if(!reuse)paintRadarPath([],ids,color,position?.index);
  try {
   const points=await shapePoints(row[4]);
   if(ticket!==pathRequest)return;
   if(!points || points.length<2)throw Error('Missing route shape');
-  paintRadarPath(points,ids,color,position?.index);
+  if(!reuse || paintedPattern.index!==position?.index)paintRadarPath(points,ids,color,position?.index);
+  paintedPattern={key,index:position?.index};
   status.textContent=ids.length+' timetable stops'+(matches.length>1?' · Chosen pattern':'');
   if(position)status.textContent+=(position.reported?' · Reported stop: ':' · Near at last fix: ')+stops[ids[position.index]][0];
   if(fit && cameraIntent===intent)fitBusPath(points,vehicle);
@@ -166,6 +171,16 @@ function startRadar(){
    map.easeTo({center:point,zoom,padding:selectionPadding(),retainPadding:false,duration});
   },
   go:(point,zoom,duration)=>map.easeTo({center:point,zoom,duration}),
+  pinch(point){
+   if(!point){map.transformCameraUpdate=null;return}
+   // MapLibre supplies a scratch transform before applying each touch or
+   // inertia step. Move the ground under the bus in that same frame.
+   const anchor=maplibregl.LngLat.convert(point),pixel=map.project(point);
+   map.transformCameraUpdate=next=>{
+    next.setLocationAtPoint?.(anchor,pixel);
+    return {center:next.center};
+   };
+  },
   turn:(around,duration)=>map.rotateTo(map.getBearing()+45,{around,duration}),
   zoomBy:(delta,duration,center,following)=>map.easeTo({
    zoom:map.getZoom()+delta,duration:duration?340:0,easing:t=>1-(1-t)**3,
@@ -858,7 +873,7 @@ async function initializeWebGL() {
  watchBasemapRequests(map);
  // Fetch the street renderer alongside the first tiles. Mount only once
  // the WebGL style is ready, before the rider starts exploring.
- Promise.all([import('./streets.js?v=20261228-scenes'),map.once('load')])
+ Promise.all([import('./streets.js?v=20261228-follow'),map.once('load')])
   .then(([module])=>module.mount(map))
   .catch(error=>console.warn('Detailed streets unavailable. Keeping simple markers.',error));
  map.on('load',async ()=>{

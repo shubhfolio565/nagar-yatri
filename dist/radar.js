@@ -48,6 +48,9 @@ function initializeRadar(camera,showPath) {
  function centerFollow(duration,start=false,previous=null){
   if(!following || !lastVehicle || (!start && camera.moving()))return;
   const point=displayPoint(lastVehicle), pixel=camera.project(point);
+  // An offscreen fix may have no road tiles yet. Commit the chosen GPS or
+  // road anchor before moving so the same report never recentres twice.
+  alignedPoints.set(lastVehicle,point);
   const {top,left,bottom,right}=selectionPadding();
   const x=(map.clientWidth+left-right)/2, y=(map.clientHeight+top-bottom)/2;
   const distance=pixel?Math.hypot(pixel[0]-x,pixel[1]-y):Infinity;
@@ -60,6 +63,7 @@ function initializeRadar(camera,showPath) {
  }
  function follow(active){
   following=active;
+  if(!active)camera.pinch?.(null);
   track.setAttribute('aria-pressed',String(active));
   track.textContent=active?'Stop following':'Follow bus';
   if(active && lastVehicle){
@@ -72,6 +76,16 @@ function initializeRadar(camera,showPath) {
  // One-finger pan releases follow. A second finger turns a touch into a
  // pinch or rotation, so don't release follow on the initial contact.
  let drag;
+ map.addEventListener('touchstart',e=>{
+  if(e.touches.length!==2 || !following || !lastVehicle)return;
+  drag=null;
+  camera.pinch?.(displayPoint(lastVehicle));
+ },{passive:true});
+ // A two-finger tap may finish without a moveend. Keep the pivot for
+ // real pinches through the last frame of their inertial motion.
+ for(const event of ['touchend','touchcancel'])map.addEventListener(event,e=>{
+  if(!e.touches.length && !camera.moving())camera.pinch?.(null);
+ },{passive:true});
  map.addEventListener('pointerdown',e=>{
   drag=following && e.isPrimary && e.button===0 && !e.ctrlKey?e:null;
  },{passive:true});
@@ -176,6 +190,11 @@ function initializeRadar(camera,showPath) {
   const key=JSON.stringify([fix,vehicle.id,vehicle.route,vehicle.routeId,vehicle.shapeId,vehicle.direction,vehicle.assignment,vehicle.reportedStop]);
   const previous=lastVehicle;
   const moved=following && previous?.id===vehicle.id && vehicle.fixAt>previous.fixAt;
+  if(following && previous && previous!==vehicle && previous.id===vehicle.id &&
+     previous.fixAt===vehicle.fixAt && previous.longitude===vehicle.longitude && previous.latitude===vehicle.latitude &&
+     previous.bearing===vehicle.bearing && previous.assignment===vehicle.assignment && alignedPoints.has(previous)){
+   alignedPoints.set(vehicle,alignedPoints.get(previous));
+  }
   if(lastVehicle?.id!==vehicle.id){
    follow(false);
    get('radar-detail').open=false;
@@ -448,7 +467,9 @@ function initializeRadar(camera,showPath) {
    snapshot=data;
    lastCheck=data.checkedAt ? data.checkedAt*1000 : Date.now();
    updateBreakdown();
-   render();
+   // Keep the marker and zoom pivot together while a gesture is active.
+   // moveend renders the newest snapshot and applies its correction once.
+   if(!following || !camera.moving())render();
    if(dialog.open)listReports();
   } catch {
    if(id!==generation)return;
@@ -526,6 +547,7 @@ function initializeRadar(camera,showPath) {
  });
  refresh.onclick=update;
  camera.onMove(()=>{
+  camera.pinch?.(null);
   render();
   if(following)requestAnimationFrame(()=>centerFollow(220));
  });

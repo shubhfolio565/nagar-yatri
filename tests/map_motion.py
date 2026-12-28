@@ -1,6 +1,6 @@
 """Measure rendered frames in two emulated browser profiles, one at a time.
 
-python tests/map_motion.py SITE_URL [--webkit] [--live | --interrupt]
+python tests/map_motion.py SITE_URL [--webkit] [--live | --interrupt | --buffers]
 No raw positions or report IDs are written to disk.
 """
 import argparse
@@ -52,7 +52,38 @@ def interrupt_scene(page):
     assert state["frames"]>0 and page.evaluate("map.getLayer('city-blocks').type==='fill-extrusion'")
 
 
-def run(url, webkit, live, interrupt=False):
+def check_buffers(page):
+    """Compare three draws before a new neighbourhood can replace the first."""
+    page.wait_for_function("!map.isMoving() && document.querySelector('.model.mesh') && +map.getContainer().dataset.facades>0")
+    initial,close,restored=page.evaluate("""()=>{
+      const gl=map.getCanvas().getContext('webgl2');
+      const trees=map.getLayer('street-trees').implementation, bus=map.getLayer('street-buses').implementation;
+      let part=null, stats;
+      for(const [layer,name] of [[trees,'trees'],[bus,'bus']]){
+        const draw=layer.render;
+        layer.render=function(...args){part=name;draw.apply(this,args);part=null};
+      }
+      for(const method of ['drawElements','bufferSubData']){
+        const original=gl[method];
+        gl[method]=function(...args){
+          if(part==='trees'&&method==='drawElements')stats.indices+=args[1];
+          if(part==='bus'&&method==='bufferSubData')stats.bytes+=args[4]?args[4]*args[2].BYTES_PER_ELEMENT:args[2].byteLength;
+          return original.apply(this,args);
+        };
+      }
+      return [16.25,18.25,16.25].map(zoom=>{
+        stats={zoom,indices:0,bytes:0};
+        map.jumpTo({zoom});map.redraw();
+        return stats;
+      });
+    }""")
+    print("Buffered street scene",initial,close,restored,flush=True)
+    assert 0 < close["indices"] < initial["indices"] and restored == initial
+    # Four matrices and two RGB colours per vehicle with a known heading.
+    assert initial["bytes"]==close["bytes"]==(4*16+2*3)*4
+
+
+def run(url, webkit, live, interrupt=False, buffers=False):
     with sync_playwright() as pw:
         proxy = os.getenv("HTTPS_PROXY")
         options=dict(proxy={"server":proxy, "bypass":"localhost,127.0.0.1"} if proxy else None)
@@ -81,8 +112,11 @@ def run(url, webkit, live, interrupt=False):
         assert not page.evaluate("Boolean(canvasMap)"),"WebGL unavailable"
         page.wait_for_function("map.isSourceLoaded('openmaptiles') && +document.getElementById('map').dataset.trees>0")
         print("canvas",page.evaluate("[map.getCanvas().width,map.getCanvas().height,devicePixelRatio]"),flush=True)
-        if interrupt:
-            interrupt_scene(page)
+        if interrupt or buffers:
+            if buffers:
+                check_buffers(page)
+            else:
+                interrupt_scene(page)
             assert not errors,errors
             browser.close()
             return
@@ -179,7 +213,7 @@ def run(url, webkit, live, interrupt=False):
                 zoom,angle=page.evaluate("[map.getZoom(),map.getBearing()]")
                 assert abs(zoom-start_zoom-dz)<.02 and abs(angle-start_angle-turn)<.02,control
                 print("PASS",control,"follow drift (CSS pixels)",round(max(offsets),2),flush=True)
-        cases=["live"] if live else ["short","reduced motion","long"]
+        cases=["live"] if live else ["short","mid-zoom","reduced motion","long","next fix"]
         for case in cases:
             page.evaluate("""()=>{
               window.startBus=radar.reports().find(v=>v.id===observed);
@@ -190,9 +224,33 @@ def run(url, webkit, live, interrupt=False):
                 page.emulate_media(reduced_motion="reduce" if case=="reduced motion" else "no-preference")
                 # WebKit updates existing media queries on a later rendering turn.
                 page.wait_for_function("reduce=>motionPreference.matches===reduce",arg=case=="reduced motion")
+                if case=="long":
+                    # The next GPS fix is outside the current tiles. A parallel road
+                    # appears 4 m away only once the camera reaches it.
+                    bus.update(assignment="trip",bearing=90)
+                    page.evaluate("""()=>{
+                      window.streetsNear=([x,y])=>{
+                        if(Math.abs(map.getCenter().lng-x)>.001)return [];
+                        return [{kind:'primary',line:[[x-.001,y+.00004],[x+.001,y+.00004]]}];
+                      };
+                    }""")
                 bus.update(longitude=bus["longitude"]+(.006 if case=="long" else .00019),
                            fixAt=max(bus["fixAt"]+1,int(time.time())-3))
-                page.locator("#radar-refresh").evaluate("el=>el.click()")
+                if case=="mid-zoom":
+                    page.evaluate("""()=>{
+                      followZoom=map.getZoom()+.5;
+                      map.easeTo({around:displayPoint(startBus),zoom:followZoom,duration:1600});
+                      const refresh=document.getElementById('radar-refresh');
+                      refresh.click();
+                      const done=new MutationObserver(()=>{
+                        if(refresh.hasAttribute('aria-busy'))return;
+                        window.arrivedDuringZoom=map.isZooming();
+                        done.disconnect();
+                      });
+                      done.observe(refresh,{attributes:true,attributeFilter:['aria-busy']});
+                    }""")
+                else:
+                    page.locator("#radar-refresh").evaluate("el=>el.click()")
             try:
                 page.wait_for_function("""()=>{
                   const el=document.querySelector('.radar-marker.mesh[aria-pressed=true]');
@@ -223,13 +281,25 @@ def run(url, webkit, live, interrupt=False):
                 raise
             assert page.locator('#follow-bus').get_attribute('aria-pressed')=='true'
             assert page.evaluate("Math.abs(map.getZoom()-followZoom)<.05")
+            if case=="long":
+                # Re-reading the exact same report must not move the marker either.
+                page.wait_for_timeout(650)
+                page.locator("#radar-refresh").evaluate("el=>el.click()")
+                page.wait_for_function("!document.getElementById('radar-refresh').hasAttribute('aria-busy')")
+                assert page.evaluate("displayPoint(radar.reports()[0])[1]===startBus.latitude")
+            if case=="next fix":
+                assert page.evaluate("displayPoint(radar.reports()[0])[1]>startBus.latitude")
             runs=page.evaluate("cameraRuns.map(({duration,frames,elapsed})=>({duration,frames,elapsed}))")
-            if case=="short":
+            if case in ("short","mid-zoom","next fix"):
                 offsets=page.evaluate("drift")
                 assert offsets and max(offsets)<3,offsets
                 print("Maximum follow drift (CSS pixels)",round(max(offsets),2),flush=True)
             if not live:
-                assert [r['duration'] for r in runs]==[380 if case=="short" else 0],runs
+                expected=[380] if case in ("short","next fix") else [0]
+                if case=="mid-zoom":
+                    assert page.evaluate("window.arrivedDuringZoom"),"Feed did not overlap the zoom"
+                    expected=[1600,380]
+                assert [r["duration"] for r in runs]==expected,runs
             print("PASS",case,"bus centred after new position",runs,flush=True)
         assert not errors,errors
         browser.close()
@@ -242,5 +312,6 @@ if __name__=="__main__":
     scenario=parser.add_mutually_exclusive_group()
     scenario.add_argument("--live",action="store_true")
     scenario.add_argument("--interrupt",action="store_true")
+    scenario.add_argument("--buffers",action="store_true")
     args=parser.parse_args()
-    run(args.url,args.webkit,args.live,args.interrupt)
+    run(args.url,args.webkit,args.live,args.interrupt,args.buffers)

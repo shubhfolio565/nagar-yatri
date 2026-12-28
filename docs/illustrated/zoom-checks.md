@@ -181,6 +181,26 @@ Both profiles followed a new live position within three CSS pixels at the chosen
 
 The public interruption tests also passed with the two live browsers open, but both showed a long pause. The zoom handlers ran after 45 ms and 34 ms. The first map render took 957 ms in Chromium and 958 ms in WebKit. In a separate public retry with each browser running alone, Chromium ran the handler in 30 ms and rendered the first frame in 324 ms. WebKit ran the handler in 26 ms and rendered the first frame in 151 ms. Both replaced the scene only at zoom 18.25.
 
+### Pinch, GPS changes and first zoom · 28 December 2026
+
+The v50 final-position check could miss motion during a gesture. A two-finger pinch centred above a followed bus moved it 55 CSS pixels away in the iPhone 13 WebKit profile and nearly 200 in Chromium. WebKit finished exactly on target after a return pan. The new test samples every map move. With the change, the same Chromium gesture and synthetic WebKit touch sequence each stayed within one CSS pixel as zoom increased from 16.50 to 17.84 and the map turned about 19°. The pivot releases after the gesture. A one-finger pan still exits Follow.
+
+A WebKit fixture reproduced a second adjustment when the camera jumped to a distant report and a road appeared about four metres from it. The immediate move was followed by a 220 ms correction. The updated build made one immediate move, retained the same anchor on a duplicate poll and aligned the next distinct report to the road. If a fix arrived during a 1.6 s zoom, the map kept the original pivot until the gesture ended and then made one 380 ms correction. The tests also cover reduced motion. A route 362-C check verified that changing the highlighted stop writes the complete route once and an unchanged stop avoids another upload.
+
+#### WebGL work for one bus
+
+The buffer check draws the same neighbourhood three times before the next build can replace it. It counts indices submitted for the custom building mesh and bytes written through WebGL bufferSubData for the bus layer. This excludes base-map drawing, buffer allocation and textures.
+
+| Profile | Facade indices at 16.25 | At 18.25 | Back at 16.25 | Bus bytes per redraw |
+| --- | ---: | ---: | ---: | ---: |
+| WebKit · iPhone 13, v50 | 18,834 | 18,834 | 18,834 | 100,800 |
+| WebKit · iPhone 13, updated | 10,872 | 768 | 10,872 | 280 |
+| Chromium · Pixel 7, updated | 12,873 | 1,551 | 12,873 | 280 |
+
+Only blocks whose full geometry lies outside the view are omitted. The renderer retains the original index order, including trim and balconies. Chromium comparison images at the three zoom levels above had identical scenery counts. The middle image matched exactly. The other two differed in 334 and 332 pixels respectively, by at most one 8-bit colour step. The mobile drawing buffers stayed at 438 × 747 in WebKit and 463 × 943 in Chromium.
+
+The browser tests use software graphics on Linux. Chromium injects touch input through its debugging protocol. WebKit receives synthetic touch lists in the map's real event handlers. Neither measures iOS touch delivery or frame rate on Apple hardware. The reduction in submitted data does not translate directly into an equivalent frame-rate gain.
+
 ### Reproduce the checks
 
 From the repository root, use Node 24 and Python with Playwright and system Chromium. Install the locked backend packages and start the development server.
@@ -199,11 +219,15 @@ In another terminal, run each browser check separately on machines using softwar
 site=http://127.0.0.1:3000/
 python3 tests/touch_follow.py "$site"
 python3 tests/touch_follow.py "$site" --canvas
+python3 tests/touch_follow.py "$site" --webkit-pinch
+python3 tests/bus_focus.py "$site"
 python3 tests/map_motion.py "$site"
 # Requires the Playwright WebKit browser and its library dependencies.
 python3 tests/map_motion.py "$site" --webkit
 python3 tests/map_motion.py "$site" --interrupt
 python3 tests/map_motion.py "$site" --interrupt --webkit
+python3 tests/map_motion.py "$site" --buffers
+python3 tests/map_motion.py "$site" --buffers --webkit
 python3 tests/zoom_gallery.py "$site" /tmp/nagar-yatri-zoom
 python3 tests/bus_zoom.py "$site"
 python3 tests/street_scene.py "$site"

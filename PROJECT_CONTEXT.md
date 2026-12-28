@@ -4,6 +4,16 @@ Updated 28 December 2026 (IST). This is an edited project history for contributo
 
 **Design reviews.** The project owner wants candid critique before changes. Explain the rider problem, the trade-off and the evidence for a recommendation. Apply a suggestion when it improves the experience. If it would make the map harder to use, explain why and recommend a better option.
 
+## Following through a pinch · 28 December 2026
+
+**Release candidate.** Codex resumed from GitHub main and Site source `c5e5077`. Both matched the v50 handoff, with no intervening edits. The next step is to publish the same build to the existing public Site and verify its files, fleet endpoint and live Follow.
+
+**Rider problem.** An off-centre pinch swung the selected bus by 55 CSS pixels in WebKit and nearly 200 in Chromium before a return pan. A report arriving mid-zoom could change the pivot, and newly visible road tiles could move the camera twice for one distant fix. The map now holds the bus in place through pinch, rotation and inertia, applies the newest report when motion settles and keeps one anchor per followed GPS observation. Without road geometry at the time of the move, the marker stays at the reported position for that fix. A new observation can align to a road again. The route line stays visible while the stop highlight changes. A one-finger pan still exits Follow.
+
+**Rendering.** The 3D layer skips entire offscreen facade meshes within its single draw and uploads only the active portion of the bus buffers. For one bus with a heading, WebKit wrote 280 bytes per redraw instead of 100,800. At zoom 18.25 it submitted 768 of 18,834 buffered building indices. Zooming back restored the original visible set. Resolution, pitch, materials, scenery limits and lighting remain unchanged.
+
+**Evidence.** The [browser checks](docs/illustrated/zoom-checks.md#pinch-gps-changes-and-first-zoom--28-december-2026) cover gesture drift, updates during zoom, delayed roads, duplicate polls and drawing work. The controlled interrupt, zoom, rotation, reduced motion, fallback, day and night, route focus and recovery checks passed. All 48 Node tests, five Python tests and timetable validation passed. The changes affect presentation and browser tests. The server, permissions and dependencies are unchanged. Measurements use software graphics, with synthetic events for WebKit. Physical iPhone and Android performance remains unverified.
+
 ## First zoom and interruptible 3D scenes · 28 December 2026
 
 **Verified public v50.** Codex published [Nagar Yatri](https://nagar-yatri.beigemotor3.chatgpt.site/) from [`3acc700`](https://github.com/shubhfolio565/nagar-yatri/commit/3acc700e831e634a7eaaadc2d6fe5e69887e683e) at 14:14 IST. GitHub main and the Site source started at `87a70b5` with no intervening edits. The deployment used the same application commit as both source repositories. The archive matched the 685 client assets, migration files and manifests. The first public comparison had a mismatch on streets.js. A direct read returned the expected file, then all six changed assets matched byte for byte. At 14:15:07 IST the shared cache returned 3,582 vehicles. All 30 route 500-D results matched the same poll.

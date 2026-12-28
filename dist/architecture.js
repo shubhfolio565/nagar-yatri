@@ -95,8 +95,42 @@ const fragmentShader=`
 function tint(hex,light=1){
  return [1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255*light);
 }
+// The neighbourhood remains buffered while zooming. Keep one draw call
+// and the original triangle order, skipping only whole buildings outside
+// the camera. Bounds include roof trim and balconies as well as walls.
+function visibleBlocks(geometry,blocks){
+ const index=geometry.index.setUsage(T.DynamicDrawUsage);
+ const all=index.array.slice();
+ return frustum=>{
+  let changed=false;
+  for(const block of blocks){
+   const visible=frustum.intersectsBox(block.bounds);
+   if(visible!==block.visible){block.visible=visible;changed=true}
+  }
+  if(!changed)return;
+  let count=0;
+  for(const {start,end,visible} of blocks){
+   if(!visible)continue;
+   index.array.set(all.subarray(start,end),count);
+   count+=end-start;
+  }
+  geometry.setDrawRange(0,count);
+  if(count){
+   index.clearUpdateRanges();
+   index.addUpdateRange(0,count);
+   index.needsUpdate=true;
+  }
+ };
+}
 function meshData(){
  const positions=[],colors=[],uv=[],styles=[],indices=[];
+ const blocks=[],vertex=new T.Vector3();
+ let cursor=0;
+ function finishBlock(){
+  const bounds=new T.Box3();
+  for(;cursor<positions.length;cursor+=3)bounds.expandByPoint(vertex.fromArray(positions,cursor));
+  blocks.push({bounds,start:blocks.at(-1)?.end??0,end:indices.length,visible:true});
+ }
  function point(p,z,rgb,u,v,style){
   positions.push(p.x,p.y,z);
   colors.push(...rgb);
@@ -134,7 +168,7 @@ function meshData(){
   }
   return g;
  }
- return {geometry,quad,roof};
+ return {geometry,quad,roof,blocks,finishBlock};
 }
 
 // Keep every rooftop accessory on a generous interior patch of its own roof.
@@ -204,6 +238,7 @@ export function architecture(scene){
  const mesh=new T.Mesh(new T.BufferGeometry(),material);
  mesh.frustumCulled=false;
  scene.add(mesh);
+ let cull;
  function* rebuild(map,origin,units,limit,buildings){
   const data=meshData(),props=[],seen=new Set();
   const {clientWidth:w,clientHeight:h}=map.getContainer();
@@ -253,6 +288,7 @@ export function architecture(scene){
      const hash=Math.imul(Math.round(lng*1e6),374761393)+Math.imul(Math.round(lat*1e6),668265263);
      const seed=(Math.imul(hash^(hash>>>13),1274126177)>>>0)/4294967296;
      block(data,rings,base,top,seed,zoom>=16.65);
+     data.finishBlock();
      if(zoom>=16&&props.length<360&&seed*37%1>(top>18?.39:.75)){
       const fixture=equipment(rings,top,seed);
       if(fixture)props.push({...fixture,scale:.72+.28*(seed*11%1)});
@@ -264,8 +300,9 @@ export function architecture(scene){
   }
   mesh.geometry.dispose();
   mesh.geometry=data.geometry();
+  cull=visibleBlocks(mesh.geometry,data.blocks);
   map.getContainer().dataset.facades=count;
   return props;
  }
- return {rebuild,mesh,dispose(){mesh.geometry.dispose();material.dispose()}};
+ return {rebuild,mesh,update(frustum){if(mesh.visible)cull(frustum)},dispose(){mesh.geometry.dispose();material.dispose()}};
 }

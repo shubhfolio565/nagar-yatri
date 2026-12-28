@@ -2,7 +2,7 @@
 // context. HTML markers remain the accessible selection and fallback layer.
 import * as T from './vendor/three.module.min.js';
 import {plant,lampSites} from './groves.js?v=20261228-scenes';
-import {architecture} from './architecture.js?v=20261228-scenes';
+import {architecture} from './architecture.js?v=20261228-follow';
 
 const PI=Math.PI, markerLimit=360;
 function litScene(){
@@ -168,10 +168,18 @@ function lighting(scene,limit){
  return lamps;
 }
 function reset(parts){for(const part of Object.values(parts))part.count=0}
+// Upload only the active prefix. The rest of each fleet buffer reserves
+// space for citywide views and is usually empty while following one bus.
+function upload(attribute,count){
+ if(!attribute || !count)return;
+ attribute.clearUpdateRanges();
+ attribute.addUpdateRange(0,count*attribute.itemSize);
+ attribute.needsUpdate=true;
+}
 function flush(parts){
  for(const mesh of Object.values(parts)){
-  mesh.instanceMatrix.needsUpdate=true;
-  if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
+  upload(mesh.instanceMatrix,mesh.count);
+  upload(mesh.instanceColor,mesh.count);
  }
 }
 function add(mesh,matrix,color){
@@ -373,6 +381,7 @@ export function mount(map){
     camera.projectionMatrix.fromArray(m).multiply(matrix);
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     frustum.setFromProjectionMatrix(camera.projectionMatrix);
+    buildings.update(frustum);
     for(const update of cull)update(frustum);
     prepare(gl);renderer.render(forest,camera);
    }catch(err){fallback(err)}
@@ -409,6 +418,7 @@ export function mount(map){
      if(heading)add(fleet.arrow,pose.matrix,color);
      if(!el.classList.contains('mesh'))el.classList.add('mesh');
     }
+    if(!fleet.body.count)return;
     flush(fleet);
     prepare(gl);renderer.clearDepth();renderer.render(traffic,screen);
    }catch(err){fallback(err)}
