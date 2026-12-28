@@ -172,6 +172,8 @@ const Landscape=(()=>{
     'background-pattern':'city-ground','background-opacity':['interpolate',['linear'],['zoom'],11,0,14,.13,16,.24,18,.31]}},'park');
  }
  function add(map){
+  // Keep road, park and water colours, without the full-screen grain passes.
+  if(matchMedia('(pointer:coarse)').matches)return;
   patchwork(map);
   const layers=map.getStyle().layers;
   map.addImage('paper-wash',grain(),{pixelRatio:1});

@@ -142,16 +142,37 @@ function startRadar(){
  revealMap();
  const camera = canvasMap || {
   project:point=>{const {x,y}=map.project(point);return [x,y]},
+  bounds:()=>map.getBounds(),
   zoom:()=>map.getZoom(),
   moving:()=>map.isMoving(),
-  focus:(point,zoom,duration)=>map.easeTo({center:point,zoom,padding:selectionPadding(),retainPadding:false,duration}),
+  focus(point,zoom,duration,pin){
+   if(pin && duration){
+    // Keep the model, badge and hit target together while the ground
+    // moves under a followed bus. Never change the reported coordinate.
+    const {el,x,y}=pin;
+    function place(){
+     const p=map.project(point),dx=x-p.x,dy=y-p.y;
+     el.style.translate=dx+'px '+dy+'px';
+     if(el.cityBus){el.cityBus.dx=dx;el.cityBus.dy=dy}
+    }
+    place();
+    map.on('move',place);
+    map.once('moveend',()=>{
+     map.off('move',place);
+     el.style.translate='';
+     if(el.cityBus){el.cityBus.dx=0;el.cityBus.dy=0}
+    });
+   }
+   map.easeTo({center:point,zoom,padding:selectionPadding(),retainPadding:false,duration});
+  },
   go:(point,zoom,duration)=>map.easeTo({center:point,zoom,duration}),
-  zoomBy:(delta,duration,center)=>map.easeTo({
+  turn:(around,duration)=>map.rotateTo(map.getBearing()+45,{around,duration}),
+  zoomBy:(delta,duration,center,following)=>map.easeTo({
    zoom:map.getZoom()+delta,duration:duration?340:0,easing:t=>1-(1-t)**3,
-   ...(center && {center,padding:selectionPadding(),retainPadding:false})
+   ...(center && (following?{around:center}:{center,padding:selectionPadding(),retainPadding:false}))
   }),
   onMove:fn=>map.on('moveend',fn),
-  addVehicle:(element,point)=>new maplibregl.Marker({element}).setLngLat(point).addTo(map)
+  addVehicle:(element,point)=>new maplibregl.Marker({element,subpixelPositioning:true}).setLngLat(point).addTo(map)
  };
  City.controls(camera);
  radar=initializeRadar(camera,showBusPath);
@@ -827,10 +848,10 @@ async function initializeWebGL() {
  // MapLibre requires absolute sprite URLs, including the Site's own highway shields.
  for (const sprite of style.sprite) sprite.url = new URL(sprite.url, document.baseURI).href;
  // Resolve Site-hosted tile URLs before passing them to a Web Worker.
- // Bound the 3D drawing buffer on high-density touch screens. Controls,
+ // Bound the 3D drawing buffer once, without resizing mid-gesture. Controls,
  // route labels on buses and the touch coordinate system stay in CSS pixels.
- const pixelRatio=matchMedia('(pointer:coarse)').matches?Math.min(devicePixelRatio,1.5):undefined;
- map=new maplibregl.Map({pixelRatio,container:'map',style,transformRequest:url=>({url:new URL(url,document.baseURI).href}),center:City.home,zoom:City.zoom,pitch:City.tilt,bearing:City.angle,minPitch:25,maxPitch:64,canvasContextAttributes:{antialias:devicePixelRatio<=1.25}});
+ const pixelRatio=Math.min(devicePixelRatio,matchMedia('(pointer:coarse)').matches?1.125:1.5);
+ map=new maplibregl.Map({pixelRatio,fadeDuration:100,container:'map',style,transformRequest:url=>({url:new URL(url,document.baseURI).href}),center:City.home,zoom:City.zoom,pitch:City.tilt,bearing:City.angle,minPitch:25,maxPitch:64,canvasContextAttributes:{antialias:devicePixelRatio<=1.25}});
  map.on('moveend',()=>{if(!radarMode)demo()});
  map.on('zoomend',()=>{if(map.getZoom()<14)popup?.remove()});
  if($('welcome-stage'))$('welcome-stage').textContent='Drawing the streets…';

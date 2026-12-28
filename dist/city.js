@@ -104,18 +104,17 @@ const City = (()=>{
   const top=['max',nominal,minimum];
   const baseHeight=['case',['>=',minimum,nominal],0,minimum];
   const building=style.layers.find(l=>l.id==='building');
+  building.maxzoom=13.7;
   const features={source:building.source,'source-layer':'building',minzoom:13.7};
   const extra=[];
   Landscape.styleMap(style,extra);
   style.light={anchor:'viewport',color:'#ffffff',intensity:.47,position:[1.4,205,40]};
-  // Spread the ground shadow across two offset washes, below carriageways.
-  function shadow(id,opacity,offset){
-   const shift=(x,y)=>['literal',[x*offset,y*offset]];
-   return {...features,id,type:'fill',paint:{'fill-color':'#385a77','fill-opacity':opacity,
-    'fill-translate':['interpolate',['exponential',1.8],['zoom'],13,shift(1,1),16,shift(5,7),18,shift(17,22),20,shift(62,78)],
-    'fill-translate-anchor':'viewport'}};
-  }
-  style.layers.splice(style.layers.indexOf(building),0,shadow('block-shadow',.11,1.1),shadow('block-shadow-inner',.17,.82));
+  // Use a single shadow below carriageways and avoid drawing the footprint twice.
+  const shift=(x,y)=>['literal',[x,y]];
+  style.layers.splice(style.layers.indexOf(building),0,
+   {...features,id:'block-shadow',type:'fill',paint:{'fill-color':'#385a77','fill-opacity':.18,
+    'fill-translate':['interpolate',['exponential',1.8],['zoom'],13,shift(1,1),16,shift(5,7),18,shift(16,21),20,shift(60,75)],
+    'fill-translate-anchor':'viewport'}});
   const pos=style.layers.findIndex(l=>l.type==='symbol' && l.id.includes('road_one_way'));
   style.layers.splice(pos<0?style.layers.indexOf(building)+1:pos,0,...extra,
    {...features,id:layer,type:'fill-extrusion',paint:{
@@ -144,13 +143,14 @@ const City = (()=>{
   illuminate();
   document.addEventListener('citylight',illuminate);
   scene.once('remove',()=>document.removeEventListener('citylight',illuminate));
-  import('./streets.js?v=20261226-city').then(module=>module.mount(scene)).catch(error=>{
+  import('./streets.js?v=20261228-motion').then(module=>module.mount(scene)).catch(error=>{
    console.warn('Detailed streets unavailable. Keeping simple markers.',error);
   });
   $('turn-city').hidden=false;
-  $('turn-city').onclick=()=>scene.rotateTo(scene.getBearing()+45,{duration:reduced.matches?0:340});
   function updateNorth(){
-   document.body.style.setProperty('--north',-scene.getBearing()+'deg');
+   const north=-scene.getBearing()+'deg';
+   $('turn-city').style.setProperty('--north',north);
+   $('map').style.setProperty('--north',north);
   }
   updateNorth();
   scene.on('rotate',updateNorth);
@@ -161,7 +161,8 @@ const City = (()=>{
   updateSky();
  }
  function updateSky(){
-  document.body.style.setProperty('--cloudiness',Math.min(1,Math.max(0,(17.85-scene.getZoom())/1.85)));
+  const sky=document.querySelector('.weather-edge') || document.body;
+  sky.style.setProperty('--cloudiness',Math.min(1,Math.max(0,(17.85-scene.getZoom())/1.85)));
  }
  function controls(camera){
   cameraZoom=camera.zoom;
@@ -194,7 +195,9 @@ const City = (()=>{
   const root=$('map'),h=root.clientHeight;
   limit=Math.min(3.2,Math.max(2.1,Math.min(root.clientWidth,h)/160));
   // Very short maps have a search bar above the centre and a sheet below.
-  clearance=Math.max(1.25,(h/2-68)/30);
+  // Allow 64px for the bar, 6px for the ring and 4px of breathing room.
+  // Fractional anchors must clear the bar even on short landscape maps.
+  clearance=Math.max(1,(h/2-74)/30);
   root.classList.toggle('compact-badges',h<350);
   sizeBuses();
  }

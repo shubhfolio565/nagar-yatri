@@ -115,6 +115,21 @@ On 27 December, Chromium kept Follow active and the selected zoom through a 483-
 
 On 28 December, WebKit passed a live update without buffering. The marker settled within three CSS pixels of centre at the selected zoom. MapLibre emitted one intermediate render over 479 ms for a requested 380 ms correction. The positioning check passed, but motion still looked abrupt in software rendering. The first Chromium trial timed out after 150 seconds waiting for a changed position and centred camera. It did not capture enough information to identify the cause. The isolated Chromium run passed on a subsequent live position. The camera used an immediate correction, retained its zoom and settled within three CSS pixels of centre. Future follow timeouts log the fix age, whether the report moved, marker selection, Follow state and the number of camera moves. They omit identifiers and coordinates.
 
+### 3D motion · 28 December 2026
+
+One controlled report near KR Circle, the same public map data, 47° pitch, zoom 16.25 to 18.25, a 90° turn, then back to 16.25. Each move requested 2.5 seconds. Each profile ran alone using Linux software graphics. Playwright served the two versions of the browser files from the checkout. These single runs show frame delivery under this workload. Host load and tile requests can change the results.
+
+| Profile and revision | Zoom in (fps) | Turn (fps) | Zoom out (fps) | 95th percentile frame gaps in that order (ms) |
+| --- | ---: | ---: | ---: | --- |
+| Chromium · Pixel 7 · v48 | 2.2 | 3.9 | 2.8 | 643 / 418 / 759 |
+| Chromium · Pixel 7 · candidate | 4.6 | 11.7 | 6.7 | 455 / 149 / 318 |
+| WebKit · iPhone 13 · v48 | 3.3 | 8.0 | 2.8 | 842 / 204 / 561 |
+| WebKit · iPhone 13 · candidate | 4.1 | 7.8 | 4.0 | 483 / 167 / 470 |
+
+With Follow active, v48 showed 9.6 CSS pixels of temporary drift in WebKit. Chromium rendered no intermediate frame for that update. The new check measures the 3D position at movement start and both the model and touch target on subsequent moving frames. It also checks that each zoom button and a 45° turn finish in one camera move. Both profiles showed zero measured drift through those controls and a short correction. The correction produced five intermediate frames in Chromium and two in WebKit. The 380 ms request took 456 ms and 674 ms respectively. Reduced motion and long jumps centred directly. A run that lost the detailed 3D layer was discarded and the test now checks for renderer warnings.
+
+An earlier experiment hid rooftop details and shadows during gestures. WebKit rotation reached 13 fps, but objects vanished and reappeared on each turn. The candidate keeps them visible. All six 95th percentile gaps fell in this comparison. Average WebKit rotation stayed close to 8 fps. Frame gaps remain visible on this renderer.
+
 ### Reproduce the checks
 
 From the repository root, use Node 24 and Python with Playwright and system Chromium. Install the locked backend packages and start the development server.

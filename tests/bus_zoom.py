@@ -82,7 +82,7 @@ def check(browser, url, lightweight):
           const hit=getComputedStyle(el,'::before'), box=el.getBoundingClientRect();
           const mid=box.y+parseFloat(hit.top), r=parseFloat(hit.height)/2+6;
           const top=Math.max(...['.intro','#radar-bar'].map(s=>document.querySelector(s).getBoundingClientRect().bottom));
-          return Math.min(mid-r,badge.top)>top && (badge.bottom<mid-r || badge.top>mid+r) &&
+          return Math.min(mid-r,badge.top)>top+2 && (badge.bottom<mid-r || badge.top>mid+r) &&
             Math.max(mid+r,badge.bottom)<document.querySelector('#radar-card').getBoundingClientRect().top;
         }""", timeout=12000)
     page.locator("#radar-close").click()

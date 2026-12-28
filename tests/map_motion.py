@@ -25,6 +25,9 @@ def run(url, webkit, live):
         page.set_default_timeout(120000)
         errors=[]
         page.on("pageerror",lambda e:errors.append(str(e)))
+        page.on("console",lambda message:errors.append(message.text) if message.type=="warning" and
+                message.text.startswith(("Using the lightweight street view","Street details unavailable",
+                                         "Detailed streets unavailable")) else None)
         if not live:
             bus=dict(id="fixture",route="500-D",longitude=77.5886,latitude=12.9744,bearing=25,fixAt=int(time.time())-10)
             def sample(r):
@@ -94,14 +97,48 @@ def run(url, webkit, live):
             cameraRuns.push({duration:options.duration,start:performance.now(),frames:0});
             return ease.call(this,options,...args);
           };
-          map.on('render',()=>{const run=cameraRuns.at(-1);if(run && run.elapsed===undefined)run.frames++});
+          window.drift=[];
+          function checkAnchor(starting){
+            const run=cameraRuns.at(-1);
+            if(!run || run.elapsed!==undefined)return;
+            if(!starting)run.frames++;
+            const el=document.querySelector('.radar-marker[aria-pressed=true]');
+            // A new marker may be waiting for its first WebGL pass.
+            if(!el?.cityBus)return;
+            const root=map.getContainer(), {left,right,top,bottom}=selectionPadding();
+            const x=(root.clientWidth+left-right)/2,y=(root.clientHeight+top-bottom)/2;
+            const model=el.cityBus,p=map.project(model.point);
+            drift.push(Math.hypot(p.x+(model.dx||0)-x,p.y+(model.dy||0)-y));
+            if(starting)return;
+            const b=el.getBoundingClientRect(),box=root.getBoundingClientRect();
+            drift.push(Math.hypot(b.x+b.width/2-box.x-x,b.y+b.height/2-box.y-y));
+          }
+          map.on('movestart',()=>checkAnchor(true));
+          map.on('render',()=>checkAnchor(false));
           map.on('moveend',()=>{const run=cameraRuns.at(-1);if(run)run.elapsed=Math.round(performance.now()-run.start)});
         }""")
+        if not live:
+            # Rotation and zoom should orbit the selected bus in a single move.
+            for control,dz,turn in [("zoom-in",1,0),("turn-city",0,45),("zoom-out",-1,0)]:
+                start_zoom,start_angle=page.evaluate("""()=>{
+                  cameraRuns.length=0;drift.length=0;
+                  return [map.getZoom(),map.getBearing()];
+                }""")
+                page.locator("#"+control).evaluate("el=>el.click()")
+                page.wait_for_function("!map.isMoving() && cameraRuns.length>0 && cameraRuns.at(-1).elapsed!==undefined")
+                page.wait_for_timeout(400)
+                offsets=page.evaluate("drift")
+                assert offsets and max(offsets)<3,(control,offsets)
+                assert page.evaluate("cameraRuns.length===1 && !map.isMoving()"),control
+                zoom,angle=page.evaluate("[map.getZoom(),map.getBearing()]")
+                assert abs(zoom-start_zoom-dz)<.02 and abs(angle-start_angle-turn)<.02,control
+                print("PASS",control,"follow drift (CSS pixels)",round(max(offsets),2),flush=True)
         cases=["live"] if live else ["short","reduced motion","long"]
         for case in cases:
             page.evaluate("""()=>{
               window.startBus=radar.reports().find(v=>v.id===observed);
               cameraRuns.length=0;
+              drift.length=0;
             }""")
             if not live:
                 page.emulate_media(reduced_motion="reduce" if case=="reduced motion" else "no-preference")
@@ -141,6 +178,10 @@ def run(url, webkit, live):
             assert page.locator('#follow-bus').get_attribute('aria-pressed')=='true'
             assert page.evaluate("Math.abs(map.getZoom()-followZoom)<.05")
             runs=page.evaluate("cameraRuns.map(({duration,frames,elapsed})=>({duration,frames,elapsed}))")
+            if case=="short":
+                offsets=page.evaluate("drift")
+                assert offsets and max(offsets)<3,offsets
+                print("Maximum follow drift (CSS pixels)",round(max(offsets),2),flush=True)
             if not live:
                 assert [r['duration'] for r in runs]==[380 if case=="short" else 0],runs
             print("PASS",case,"bus centred after new position",runs,flush=True)

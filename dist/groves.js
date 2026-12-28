@@ -65,7 +65,8 @@ export function plant(map,limit,onRoads){
  const span=Math.min(4500,Math.max(650,b[0]-a[0],b[1]-a[1])*1.12);
  const cx=(a[0]+b[0])/2,cy=(a[1]+b[1])/2;
  const mask=maskFeatures(map,{x:cx,y:cy,span},onRoads);
- const half=span/2, gap=13, trees=[];
+ const {clientWidth:w,clientHeight:h}=map.getContainer();
+ const half=span/2, gap=16, trees=[];
  const lowZoom=Math.min(1,2**((map.getZoom()-16)*1.7));
  for(let i=Math.floor((cx-half)/gap);i<(cx+half)/gap;i++){
   for(let j=Math.floor((cy-half)/gap);j<(cy+half)/gap;j++){
@@ -77,7 +78,6 @@ export function plant(map,limit,onRoads){
    const chance=kind===3?.92:kind===2?Math.max(.065,.31+patch*.21):.39;
    if(noise(i,j,532)>chance*lowZoom)continue;
    const point=location(u,v),pixel=map.project(point);
-   const w=map.getContainer().clientWidth,h=map.getContainer().clientHeight;
    if(pixel.x<-.16*w || pixel.x>w*1.16 || pixel.y<-.2*h || pixel.y>h*1.22)continue;
    trees.push({point,size:(kind===1?.83:1.04)*(.7+noise(i,j,115)*.64),
     variety:noise(i,j,1400),angle:noise(i,j,820)*6.28,distance:(u-x)**2+(v-y)**2});

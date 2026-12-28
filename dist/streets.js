@@ -1,7 +1,7 @@
 // Original miniature models, batched by material. Share MapLibre's WebGL
 // context. HTML markers remain the accessible selection and fallback layer.
 import * as T from './vendor/three.module.min.js';
-import {plant,lampSites} from './groves.js?v=20261215-light';
+import {plant,lampSites} from './groves.js?v=20261228-motion';
 import {architecture} from './architecture.js?v=20261226-city';
 
 const PI=Math.PI, markerLimit=360;
@@ -99,27 +99,23 @@ function roofs(scene,limit){
 function greenery(scene,limit){
  const leaves=parts(),trunk=parts(),flower=parts(),shade=parts(),palm=parts();
  trunk.box([0,0,3.5],[.85,.85,7],'#82583b');
- // Lobes have independent shapes and progressively warmer highlights.
- for(const [x,y,z,r,c] of [
-  [0,0,7.6,4.75,'#c4c8ac'],[-2.9,1,7.2,3.16,'#e1e7d2'],[1,2.8,7.2,2.84,'#e7eac2'],
-  [2.35,-1.9,6.7,3.36,'#b5c9b8'],[-.4,.2,9.8,3.7,'#fffac8'],[-2.35,-2,8.6,2.37,'#edf0be']
- ]){
-  leaves.crown([x,y,z],[r,r*.94,r*.92],c,[.08*y,.16*x,z]);
- }
- for(let i=0;i<9;i++){
-  const a=i*PI*2/9;
+ // The same two overlapping crowns in motion and at rest. Changing
+ // silhouettes on gesture start makes a whole park appear to flicker.
+ leaves.crown([.8,0,7.3],[5.1,4.9,4.6],'#c3ceb6',[.1,.15,.3]);
+ leaves.crown([-1.65,.3,9.5],[4,3.95,3.7],'#fffac8',[.25,.14,.6]);
+ for(let i=0;i<7;i++){
+  const a=i*PI*2/7;
   palm.crown([Math.cos(a)*2.4,Math.sin(a)*2.4,7.75],[3.03,.88,.53],i%2?'#8da353':'#608445',[0,.35,a]);
  }
  for(const [x,y,z,r,c] of [[2,-.6,11,2,'#e5683c'],[-1,2,12,1.8,'#fc9053'],
-    [-3,0,9,2.33,'#df562f'],[0,-2,11.6,1.6,'#ef6730'],[.85,2,10.57,1.23,'#ec7b3d']]){
+    [-3,0,9,2.33,'#df562f']]){
   flower.crown([x,y,z],[r,r*.85,r*.77],c);
  }
- // Blended footprints share a world-space sun direction even when the
+ // Tree shadows share a world-space sun direction even when the
  // individual trees are rotated. Keep shadow vertices close to grade.
- shade.solid(new T.CircleGeometry(1,12),[2.7,-2.7,.07],[7.3,6.52,1],'#343a20');
- shade.solid(new T.CircleGeometry(1,12),[2.3,-2.3,.08],[5.6,4.98,1],'#403d25');
+ shade.solid(new T.CircleGeometry(1,10),[2.5,-2.5,.07],[6.6,5.9,1],'#343a20');
  return {leaves:leaves.batch(scene,limit),trunk:trunk.batch(scene,limit),
-  shade:shade.batch(scene,limit,.092),flowers:flower.batch(scene,limit),palm:palm.batch(scene,limit)};
+  shade:shade.batch(scene,limit,.13),flowers:flower.batch(scene,limit),palm:palm.batch(scene,limit)};
 }
 // A single instanced draw for all lamps. The lower quads lie on the
 // pavement. Posts and raised bulbs face the viewer.
@@ -188,12 +184,12 @@ export function mount(map){
  const forest=litScene(),traffic=litScene(),root=map.getContainer();
  const buildings=architecture(forest);
  const camera=new T.Camera(),screen=new T.OrthographicCamera();
- const maxTrees=matchMedia('(max-width:700px)').matches?800:1650;
+ const maxTrees=matchMedia('(max-width:700px)').matches?380:960;
  const maxLamps=Math.floor(maxTrees*.5);
  const grove={...greenery(forest,maxTrees),...roofs(forest,360),lamps:lighting(forest,maxLamps)},fleet=busParts(traffic);
  const pose=new T.Object3D(),color=new T.Color(),matrix=new T.Matrix4();
  const merc=maplibregl.MercatorCoordinate;
- let renderer,origin,units,disabled=false,dirty=true,timeout;
+ let renderer,origin,units,disabled=false,dirty=true,timeout,view;
  function evening(){
   if(Daylight.current.night>0 && grove.lamps.count===0){dirty=true;queue()}
  }
@@ -205,6 +201,8 @@ export function mount(map){
    if(Daylight.current.night>0)lamps=lampSites(roads,box,maxLamps);
   });
   origin=merc.fromLngLat(map.getCenter());units=origin.meterInMercatorCoordinateUnits();
+  view={zoom:map.getZoom(),bearing:map.getBearing(),pitch:map.getPitch(),
+   width:root.clientWidth,height:root.clientHeight};
   reset(grove);
   for(const {point,size,variety,angle} of trees){
    const pos=merc.fromLngLat(point);
@@ -245,16 +243,26 @@ export function mount(map){
   timeout=setTimeout(()=>{try{populate()}catch(err){dirty=false;console.warn('Street details unavailable',err)}},90);
  }
  function moved(){
+  // The extra margin in plant() and rebuild() covers small follow pans.
+  // Measure from the last build so successive updates cannot drift outside it.
+  if(!dirty && view && view.zoom===map.getZoom() && view.bearing===map.getBearing() &&
+     view.pitch===map.getPitch() && view.width===root.clientWidth && view.height===root.clientHeight){
+   const {x,y}=map.project(origin.toLngLat());
+   if(Math.hypot(x-view.width/2,y-view.height/2)<Math.min(48,view.width*.1,view.height*.1))return;
+  }
   dirty=true;
   clearTimeout(timeout);
   // Wait for the new viewport, including any tiles served directly from
   // MapLibre's cache. A moveend can still expose the previous source set.
-  map.once('render',queue);
+  map.off('render',queue);
+  if(!map.isMoving())map.once('render',queue);
  }
  // A jump can finish before MapLibre has even started loading the new
  // viewport. Refresh after content arrives as well as on camera changes.
  function refreshed(event){
-  if(event.sourceId==='openmaptiles'&&(event.tile||event.sourceDataType==='content'))moved();
+  if(event.sourceId!=='openmaptiles'||(!event.tile&&event.sourceDataType!=='content'))return;
+  dirty=true;
+  queue();
  }
  function unload(){
   document.removeEventListener('citylight',evening);

@@ -4,9 +4,19 @@ Updated 28 December 2026 (IST). This is an edited project history for contributo
 
 **Design reviews.** The project owner wants candid critique before changes. Explain the rider problem, the trade-off and the evidence for a recommendation. Apply a suggestion when it improves the experience. If it would make the map harder to use, explain why and recommend a better option.
 
+## 3D movement and Follow · 28 December 2026
+
+**Candidate for v49.** Codex checked the public v48 deployment and both source repositories before editing. GitHub main and the Site source were at `7b38b4b` with no intervening commits. Publication and live follow checks are pending.
+
+**Rider experience.** In WebKit a short fix put the bus 9.6 CSS pixels away from the follow point before the camera caught up. For short, compatible fixes the model, label and touch target now stay together at that point as the camera moves. Zoom and rotate buttons pivot around a followed bus. Pinch and pan keep their existing behaviour. With fractional positioning the ring touched the search bar on a 568 × 320 screen at zoom 22. Very short maps now reserve additional headroom. No route or GPS data changed. Long jumps still centre directly to avoid implying a path across buildings.
+
+**Rendering.** Reuse scenery on small pans, skip distant reports before projection and avoid redrawing building footprints underneath the extrusions. The map uses one building shadow and simpler tree crowns. After a visual comparison Codex kept shadows and roof details present throughout rotation. The trade-off is fewer decorative objects, no grain overlay on touch screens and a softer map on dense displays. The drawing buffer ratio is bounded once at 1.125 for coarse pointers and 1.5 elsewhere. HTML labels and buttons retain their native resolution.
+
+**Checks.** The 48 Node and five Python tests passed. The timetable has no broken stop references or invalid stop coordinates. WebGL and Canvas passed the touch and feed recovery test. The [browser motion results](docs/illustrated/zoom-checks.md#3d-motion--28-december-2026) distinguish controlled and real reports. The tests now measure in-flight drift, check for extra camera moves and fail if the detailed 3D layer drops out. Software graphics still show frame gaps. The owner chose browser testing. Device frame rates and battery use remain unmeasured.
+
 ## Browser follow verification · 28 December 2026
 
-**Public v48 remains current.** Codex checked GitHub main, the Site Git repository and the successful public deployment. All three referenced application commit `db0df36` before this handoff update. No intervening edits were present. All five public files changed since v45 matched the checkout. At 07:28:57 IST the shared cache served 3,200 distinct reports, and all 28 route 500-D matches agreed with the citywide snapshot.
+**At the start of 28 December, v48 was current.** Codex checked GitHub main, the Site Git repository and the successful public deployment. All three referenced application commit `db0df36` before this handoff update. No intervening edits were present. All five public files changed since v45 matched the checkout. At 07:28:57 IST the shared cache served 3,200 distinct reports, and all 28 route 500-D matches agreed with the citywide snapshot.
 
 **Previous run.** The Pixel 7 Chromium profile retained Follow and its zoom when a fresh report arrived 483 metres away. The WebKit run kept Follow active but timed out after receiving a position already 115 seconds old. A separate test in both profiles held the second of two real API responses in the browser until Follow was active. Both centred a 359-metre change within three CSS pixels. The large changes used an immediate correction to avoid showing an invented path through buildings.
 

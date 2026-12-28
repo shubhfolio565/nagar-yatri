@@ -27,6 +27,10 @@ function initializeRadar(camera,showPath) {
    Boolean(next.route) && previous.route===next.route && previous.routeId===next.routeId &&
    previous.shapeId===next.shapeId && previous.direction===next.direction;
  }
+ function shortStep(before,after){
+  const turn=Math.abs(((after.bearing-before.bearing+540)%360)-180);
+  return (!Number.isFinite(turn) || turn<=45) && Trip.meters(displayPoint(before),displayPoint(after))<=50;
+ }
  let lastPositions=new Map();
  let snapshot, markers = [], timer, selected, selectedMarker;
  function ageText(seconds) {
@@ -41,7 +45,7 @@ function initializeRadar(camera,showPath) {
  const track=get('follow-bus');
  // Defer until the sheet and gesture have settled. A second camera move
  // inside a feed render can otherwise create duplicate markers.
- function centerFollow(duration,start=false){
+ function centerFollow(duration,start=false,previous=null){
   if(!following || !lastVehicle || (!start && camera.moving()))return;
   const point=displayPoint(lastVehicle), pixel=camera.project(point);
   const {top,left,bottom,right}=selectionPadding();
@@ -50,7 +54,9 @@ function initializeRadar(camera,showPath) {
   const zoom=camera.zoom();
   if(!start && distance<1)return;
   const glide=!reduceMotion.matches && (start || distance<Math.min(map.clientWidth,map.clientHeight)*.6);
-  camera.focus(point,start?Math.max(16.5,zoom):zoom,glide?duration:0);
+  const pin=previous && selectedMarker && duration && glide && shortStep(previous,lastVehicle)
+   ? {el:selectedMarker,x,y} : null;
+  camera.focus(point,start?Math.max(16.5,zoom):zoom,glide?duration:0,pin);
  }
  function follow(active){
   following=active;
@@ -178,7 +184,7 @@ function initializeRadar(camera,showPath) {
   lastVehicle=vehicle;reportStatus('');
   // Give a short GPS correction the same time as initial focus. A
   // gesture settles faster, and a stale or reassigned fix never glides.
-  if(moved && isRecent(vehicle))queueMicrotask(()=>centerFollow(compatible(previous,vehicle)?380:0));
+  if(moved && isRecent(vehicle))queueMicrotask(()=>centerFollow(compatible(previous,vehicle)?380:0,false,previous));
   if(marker){
    selectedMarker?.setAttribute('aria-pressed','false');
    selectedMarker=marker;
@@ -278,11 +284,19 @@ function initializeRadar(camera,showPath) {
   const overview=zoom<14 && !focusedRoute;
   const radius=overview?Math.min(104,Math.max(80,104-24*(zoom-12))):zoom<14?39:City.spacing(54);
   const grid=new Map(),groups=[];
+  // Reject distant reports before doing a perspective projection. Keep
+  // enough extra space for a nearby road to move a GPS anchor into view.
+  const bounds=camera.bounds?.();
+  const west=bounds?.getWest()-.001,east=bounds?.getEast()+.001;
+  const south=bounds?.getSouth()-.001,north=bounds?.getNorth()+.001;
+  const localBounds=west>0 && west<east && east<180;
   let visible=0, eligible=0, selectedGroup;
   for(const vehicle of snapshot.vehicles){
    if(focusedRoute && vehicle.route!==focusedRoute)continue;
    if((assignedOnly.checked && !vehicle.route) || (recentOnly.checked && !isRecent(vehicle)))continue;
    eligible++;
+   if(localBounds && (vehicle.longitude<west || vehicle.longitude>east ||
+      vehicle.latitude<south || vehicle.latitude>north))continue;
    const pixel=camera.project([vehicle.longitude,vehicle.latitude]);
    if(!pixel)continue;
    if(pixel[0]<-32 || pixel[1]<-32 || pixel[0]>=width+32 || pixel[1]>=height+32)continue;
@@ -371,9 +385,7 @@ function initializeRadar(camera,showPath) {
       const dx=before[0]-after[0],dy=before[1]-after[1],distance=Math.hypot(dx,dy);
       // Long straight tweens cut across buildings on turns. Only ease
       // short, consistent fixes and let follow mode move the camera.
-      const turn=Math.abs(((v.bearing-old.bearing+540)%360)-180);
-      if(distance>1 && distance<120 && !(following && isSelected) &&
-         Trip.meters(displayPoint(old),point)<=50 && (!Number.isFinite(turn) || turn<=45)){
+      if(distance>1 && distance<120 && !(following && isSelected) && shortStep(old,v)){
        City.glide(el,dx,dy,old.bearing);
       }
      }
@@ -490,13 +502,18 @@ function initializeRadar(camera,showPath) {
     error.code===3?'Location timed out. Tap My location to retry.':'Your device could not determine its location. Try again.',8000);
   },{timeout:10000,maximumAge:15000,enableHighAccuracy:true});
  };
+ // Orbit a followed bus directly instead of moving it off centre and
+ // needing a second camera animation to bring it back.
+ if(camera.turn)get('turn-city').onclick=()=>{
+  camera.turn(following && lastVehicle?displayPoint(lastVehicle):undefined,reduceMotion.matches?0:340);
+ };
  for(const [id,delta] of [['zoom-in',1],['zoom-out',-1]]){
   const button=get(id);button.disabled=false;
   button.onclick=()=>{
    // Zoom buttons keep a visible selection in the exposed map area. Once
    // a rider pans away, zoom around their new view instead.
    const center=selectedMarker?.isConnected && lastVehicle ? displayPoint(lastVehicle) : null;
-   camera.zoomBy(delta,reduceMotion.matches?0:180,center);
+   camera.zoomBy(delta,reduceMotion.matches?0:180,center,following);
   };
  }
  assignedOnly.onchange=recentOnly.onchange=()=>{
